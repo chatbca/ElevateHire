@@ -1,0 +1,322 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'college_repository.dart';
+
+// Repository Provider
+final collegeRepositoryProvider = Provider<CollegeRepository>((ref) {
+  return CollegeRepository(Supabase.instance.client);
+});
+
+// Current College Provider
+final currentCollegeProvider = FutureProvider<Map<String, dynamic>?>((ref) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final currentUser = Supabase.instance.client.auth.currentUser;
+  
+  if (currentUser == null) return null;
+  
+  return await repository.getOrganizationByUserId(currentUser.id);
+});
+
+// =====================================================
+// EVENTS PROVIDERS
+// =====================================================
+
+final eventsProvider = FutureProvider.family<List<Map<String, dynamic>>, Map<String, String?>>((ref, filters) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return [];
+  
+  return await repository.getEvents(
+    collegeId: college['id'],
+    eventType: filters['eventType'],
+    status: filters['status'],
+  );
+});
+
+final eventStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return {};
+  
+  return await repository.getEventStats(college['id']);
+});
+
+// =====================================================
+// ASSESSMENTS PROVIDERS
+// =====================================================
+
+final assessmentsProvider = FutureProvider.family<List<Map<String, dynamic>>, Map<String, String?>>((ref, filters) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return [];
+  
+  return await repository.getAssessments(
+    collegeId: college['id'],
+    category: filters['category'],
+    isActive: filters['isActive'] == 'true',
+  );
+});
+
+final assessmentStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return {};
+  
+  return await repository.getAssessmentStats(college['id']);
+});
+
+final skillsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  return await repository.getSkills();
+});
+
+// =====================================================
+// STUDENTS PROVIDERS
+// =====================================================
+
+final studentsProvider = FutureProvider.family<List<Map<String, dynamic>>, Map<String, String?>>((ref, filters) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return [];
+  
+  return await repository.getStudents(
+    collegeId: college['id'],
+    department: filters['department'],
+    batch: filters['batch'],
+    placementStatus: filters['placementStatus'],
+    searchQuery: filters['searchQuery'],
+  );
+});
+
+final studentStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return {};
+  
+  return await repository.getStudentStats(college['id']);
+});
+
+// =====================================================
+// LEARNING PATHS PROVIDERS
+// =====================================================
+
+final learningPathsProvider = FutureProvider.family<List<Map<String, dynamic>>, Map<String, String?>>((ref, filters) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return [];
+  
+  return await repository.getLearningPaths(
+    collegeId: college['id'],
+    category: filters['category'],
+    isPublished: filters['isPublished'] == 'true',
+  );
+});
+
+// =====================================================
+// ANNOUNCEMENTS PROVIDERS
+// =====================================================
+
+final announcementsProvider = FutureProvider.family<List<Map<String, dynamic>>, Map<String, String?>>((ref, filters) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return [];
+  
+  return await repository.getAnnouncements(
+    collegeId: college['id'],
+    type: filters['type'],
+    isPublished: filters['isPublished'] == 'true',
+  );
+});
+
+// =====================================================
+// ANALYTICS PROVIDERS
+// =====================================================
+
+final collegeAnalyticsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return {};
+  
+  return await repository.getCollegeAnalytics(college['id']);
+});
+
+// =====================================================
+// DEPARTMENTS & PROGRAMS PROVIDERS
+// =====================================================
+
+final departmentsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+  
+  if (college == null) return [];
+  
+  return await repository.getDepartments(college['id']);
+});
+
+final programsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, departmentId) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  return await repository.getPrograms(departmentId);
+});
+
+final batchesProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, programId) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  return await repository.getBatches(programId);
+});
+
+// =====================================================
+// NOTIFIERS FOR MUTATIONS
+// =====================================================
+
+class EventsNotifier extends Notifier<AsyncValue<List<Map<String, dynamic>>>> {
+  late CollegeRepository _repository;
+
+  @override
+  AsyncValue<List<Map<String, dynamic>>> build() {
+    _repository = ref.watch(collegeRepositoryProvider);
+    return const AsyncValue.loading();
+  }
+
+  Future<void> createEvent(Map<String, dynamic> eventData) async {
+    try {
+      await _repository.createEvent(eventData);
+      // Refresh the events list
+      ref.invalidate(eventsProvider);
+      ref.invalidate(eventStatsProvider);
+    } catch (e) {
+      // Handle error
+      rethrow;
+    }
+  }
+
+  Future<void> updateEvent(String eventId, Map<String, dynamic> updates) async {
+    try {
+      await _repository.updateEvent(eventId, updates);
+      ref.invalidate(eventsProvider);
+      ref.invalidate(eventStatsProvider);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> deleteEvent(String eventId) async {
+    try {
+      await _repository.deleteEvent(eventId);
+      ref.invalidate(eventsProvider);
+      ref.invalidate(eventStatsProvider);
+    } catch (e) {
+      rethrow;
+    }
+  }
+}
+
+final eventsNotifierProvider = NotifierProvider<EventsNotifier, AsyncValue<List<Map<String, dynamic>>>>(() {
+  return EventsNotifier();
+});
+
+class AssessmentsNotifier extends Notifier<AsyncValue<List<Map<String, dynamic>>>> {
+  late CollegeRepository _repository;
+
+  @override
+  AsyncValue<List<Map<String, dynamic>>> build() {
+    _repository = ref.watch(collegeRepositoryProvider);
+    return const AsyncValue.loading();
+  }
+
+  Future<void> createAssessment(Map<String, dynamic> assessmentData) async {
+    try {
+      await _repository.createAssessment(assessmentData);
+      ref.invalidate(assessmentsProvider);
+      ref.invalidate(assessmentStatsProvider);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> updateAssessment(String assessmentId, Map<String, dynamic> updates) async {
+    try {
+      await _repository.updateAssessment(assessmentId, updates);
+      ref.invalidate(assessmentsProvider);
+      ref.invalidate(assessmentStatsProvider);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> deleteAssessment(String assessmentId) async {
+    try {
+      await _repository.deleteAssessment(assessmentId);
+      ref.invalidate(assessmentsProvider);
+      ref.invalidate(assessmentStatsProvider);
+    } catch (e) {
+      rethrow;
+    }
+  }
+}
+
+final assessmentsNotifierProvider = NotifierProvider<AssessmentsNotifier, AsyncValue<List<Map<String, dynamic>>>>(() {
+  return AssessmentsNotifier();
+});
+
+class StudentsNotifier extends Notifier<AsyncValue<List<Map<String, dynamic>>>> {
+  late CollegeRepository _repository;
+
+  @override
+  AsyncValue<List<Map<String, dynamic>>> build() {
+    _repository = ref.watch(collegeRepositoryProvider);
+    return const AsyncValue.loading();
+  }
+
+  Future<void> updateStudentStatus(String studentId, Map<String, dynamic> updates) async {
+    try {
+      await _repository.updateStudentStatus(studentId, updates);
+      ref.invalidate(studentsProvider);
+      ref.invalidate(studentStatsProvider);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<void> sendBulkMessage(List<String> studentIds, String message) async {
+    try {
+      await _repository.sendBulkMessage(studentIds, message);
+    } catch (e) {
+      rethrow;
+    }
+  }
+}
+
+final studentsNotifierProvider = NotifierProvider<StudentsNotifier, AsyncValue<List<Map<String, dynamic>>>>(() {
+  return StudentsNotifier();
+});
+
+class AnnouncementsNotifier extends Notifier<AsyncValue<List<Map<String, dynamic>>>> {
+  late CollegeRepository _repository;
+
+  @override
+  AsyncValue<List<Map<String, dynamic>>> build() {
+    _repository = ref.watch(collegeRepositoryProvider);
+    return const AsyncValue.loading();
+  }
+
+  Future<void> createAnnouncement(Map<String, dynamic> announcementData) async {
+    try {
+      await _repository.createAnnouncement(announcementData);
+      ref.invalidate(announcementsProvider);
+    } catch (e) {
+      rethrow;
+    }
+  }
+}
+
+final announcementsNotifierProvider = NotifierProvider<AnnouncementsNotifier, AsyncValue<List<Map<String, dynamic>>>>(() {
+  return AnnouncementsNotifier();
+});

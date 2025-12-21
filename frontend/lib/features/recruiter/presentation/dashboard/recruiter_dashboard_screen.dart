@@ -1,0 +1,117 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class RecruiterDashboardScreen extends StatefulWidget {
+  const RecruiterDashboardScreen({super.key});
+
+  @override
+  State<RecruiterDashboardScreen> createState() =>
+      _RecruiterDashboardScreenState();
+}
+
+class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
+  int _selectedIndex = 0;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkCompanySetup();
+  }
+
+  Future<void> _checkCompanySetup() async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    try {
+      final recruiterData = await Supabase.instance.client
+          .from('recruiters')
+          .select('company_id')
+          .eq('id', userId)
+          .maybeSingle();
+
+      if (recruiterData == null || recruiterData['company_id'] == null) {
+        // No company linked? Redirect to setup
+        if (mounted) {
+          context.go('/recruiter-setup');
+        }
+      } else {
+        setState(() => _isLoading = false);
+      }
+    } catch (e) {
+      // Handle error or just let them see empty dashboard?
+      // For now, let's just stop loading so they aren't stuck on white screen
+      setState(() => _isLoading = false);
+    }
+  }
+
+  final List<Widget> _screens = [
+    const Center(child: Text('Recruiter Home - Coming Soon')),
+    const Center(child: Text('Job Postings - Coming Soon')),
+    const Center(child: Text('Candidates - Coming Soon')),
+    const Center(child: Text('Interviews - Coming Soon')),
+    const Center(child: Text('Profile - Coming Soon')),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'ElevateHire Recruiter',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () async {
+              await Supabase.instance.client.auth.signOut();
+            },
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
+      body: _screens[_selectedIndex],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() {
+            _selectedIndex = index;
+          });
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.work_outline_rounded),
+            selectedIcon: Icon(Icons.work_rounded),
+            label: 'Jobs',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.people_outline_rounded),
+            selectedIcon: Icon(Icons.people_rounded),
+            label: 'Candidates',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_today_outlined),
+            selectedIcon: Icon(Icons.calendar_today_rounded),
+            label: 'Interviews',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
+          ),
+        ],
+      ),
+    );
+  }
+}
