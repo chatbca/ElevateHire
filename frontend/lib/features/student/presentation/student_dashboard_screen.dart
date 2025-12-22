@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import 'student_profile_screen.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -43,7 +44,6 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
         _isLoading = false;
       });
     } catch (e) {
-      print('Error loading student profile: $e');
       setState(() => _isLoading = false);
     }
   }
@@ -322,7 +322,12 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                   Icons.person_rounded,
                   Colors.blue,
                   () {
-                    Navigator.pushNamed(context, '/student-profile-setup');
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const StudentProfileScreen(),
+                      ),
+                    );
                   },
                 ),
                 _buildActionCard(

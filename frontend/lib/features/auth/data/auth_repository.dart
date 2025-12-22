@@ -78,14 +78,12 @@ class AuthRepository {
               'studentName': additionalData['full_name'],
               'studentEmail': email,
             });
-            print('College notification sent successfully');
           } catch (e) {
-            print('Error sending college notification: $e');
             // Don't fail registration if notification fails
           }
         }
       } catch (e) {
-        print('Error updating student profile: $e');
+        // Error updating student profile - continue with registration
       }
     }
 

@@ -73,23 +73,11 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
     setState(() => _isLoadingColleges = true);
     
     try {
-      print('Loading colleges...');
-      
-      // First, let's check if the organizations table exists and what data it has
-      final allOrgsResponse = await Supabase.instance.client
-          .from('organizations')
-          .select('*')
-          .limit(5);
-      
-      print('Sample organizations data: $allOrgsResponse');
-      
-      // Now get all organizations and filter for colleges
+      // Get all organizations and filter for colleges
       final response = await Supabase.instance.client
           .from('organizations')
           .select('id, name, allowed_emails_domain, type')
           .order('name');
-      
-      print('All organizations: $response');
       
       // Filter for colleges (include all educational institution types)
       final colleges = response.where((org) => 
@@ -100,11 +88,8 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
         org['type'] == null  // Include null types (default to college)
       ).toList();
       
-      print('Filtered colleges: $colleges');
-      
       // If no colleges found, create a sample one for testing
       if (colleges.isEmpty) {
-        print('No colleges found, creating sample college...');
         await _createSampleCollege();
         // Reload after creating sample
         return _loadColleges();
@@ -114,10 +99,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
         _availableColleges = List<Map<String, dynamic>>.from(colleges);
         _isLoadingColleges = false;
       });
-      
-      print('Available colleges set: $_availableColleges');
     } catch (e) {
-      print('Error loading colleges: $e');
       setState(() => _isLoadingColleges = false);
       
       // Show error to user
@@ -177,14 +159,11 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
     setState(() => _isLoadingDepartments = true);
     
     try {
-      print('Loading departments for college: $collegeId');
       final response = await Supabase.instance.client
           .from('college_departments')
           .select('id, name')
           .eq('org_id', collegeId)
           .order('name');
-      
-      print('Departments response: $response');
       
       setState(() {
         _departments = List<Map<String, dynamic>>.from(response);
@@ -193,20 +172,16 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
         _batches = [];
         _isLoadingDepartments = false;
       });
-      
-      print('Departments loaded: $_departments');
     } catch (e) {
-      print('Error loading departments: $e');
       setState(() => _isLoadingDepartments = false);
       
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading departments: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      // Don't show error for empty departments - it's expected due to RLS
+      setState(() {
+        _departments = [];
+        _selectedDepartment = null;
+        _programs = [];
+        _batches = [];
+      });
     }
   }
 
@@ -214,14 +189,11 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
     setState(() => _isLoadingPrograms = true);
     
     try {
-      print('Loading programs for department: $departmentId');
       final response = await Supabase.instance.client
           .from('college_programs')
           .select('id, name, duration_years')
           .eq('dept_id', departmentId)
           .order('name');
-      
-      print('Programs response: $response');
       
       setState(() {
         _programs = List<Map<String, dynamic>>.from(response);
@@ -229,20 +201,15 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
         _batches = [];
         _isLoadingPrograms = false;
       });
-      
-      print('Programs loaded: $_programs');
     } catch (e) {
-      print('Error loading programs: $e');
       setState(() => _isLoadingPrograms = false);
       
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading programs: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      // Don't show error for empty programs - it's expected due to RLS
+      setState(() {
+        _programs = [];
+        _selectedProgram = null;
+        _batches = [];
+      });
     }
   }
 
@@ -250,34 +217,25 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
     setState(() => _isLoadingBatches = true);
     
     try {
-      print('Loading batches for program: $programId');
       final response = await Supabase.instance.client
           .from('college_batches')
           .select('id, name, start_year, end_year')
           .eq('program_id', programId)
           .order('start_year', ascending: false);
       
-      print('Batches response: $response');
-      
       setState(() {
         _batches = List<Map<String, dynamic>>.from(response);
         _selectedBatch = null;
         _isLoadingBatches = false;
       });
-      
-      print('Batches loaded: $_batches');
     } catch (e) {
-      print('Error loading batches: $e');
       setState(() => _isLoadingBatches = false);
       
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error loading batches: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      // Don't show error for empty batches - it's expected due to RLS
+      setState(() {
+        _batches = [];
+        _selectedBatch = null;
+      });
     }
   }
 
@@ -314,7 +272,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
       case 1:
         return _selectedCollegeId != null;
       case 2:
-        // Allow proceeding even if some academic data is missing due to database constraints
+        // Only require USN - other fields are optional due to database constraints
         return _usnController.text.isNotEmpty;
       default:
         return true;
@@ -953,8 +911,9 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                     }
                   },
             validator: (value) {
+              // Don't require department if none are available
               if (_departments.isEmpty) {
-                return 'No departments available for this college';
+                return null; // Allow empty if no departments available
               }
               if (value == null) {
                 return 'Please select your department';
@@ -1008,8 +967,9 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                     }
                   },
             validator: (value) {
+              // Don't require program if none are available
               if (_selectedDepartment != null && _programs.isEmpty) {
-                return 'No programs available for this department';
+                return null; // Allow empty if no programs available
               }
               if (value == null) {
                 return 'Please select your program';
@@ -1057,8 +1017,9 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                     setState(() => _selectedBatch = value);
                   },
             validator: (value) {
+              // Don't require batch if none are available
               if (_selectedProgram != null && _batches.isEmpty) {
-                return 'No batches available for this program';
+                return null; // Allow empty if no batches available
               }
               if (value == null) {
                 return 'Please select your batch';

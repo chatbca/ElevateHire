@@ -6,6 +6,7 @@ import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/presentation/student_registration_screen.dart';
 import 'features/student/presentation/student_profile_setup_screen.dart';
 import 'features/student/presentation/student_dashboard_screen.dart';
+import 'features/student/presentation/student_profile_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,7 +18,7 @@ void main() async {
       anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwanlxZ3N1cXNpaHJ5eGN3YXp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2NTIyMTUsImV4cCI6MjA4MDIyODIxNX0.mGiKMA33vOSQU2O7NQRpO5UIXQSuOTWJ-7sQ22BKMw4', // Your anon key
     );
   } catch (e) {
-    print('Supabase initialization error: $e');
+    // Supabase initialization error - app will handle gracefully
   }
   
   runApp(const ProviderScope(child: ElevateHireApp()));
@@ -42,6 +43,7 @@ class ElevateHireApp extends StatelessWidget {
         '/student-register': (context) => const StudentRegistrationScreen(),
         '/student-profile-setup': (context) => const StudentProfileSetupScreen(),
         '/student-dashboard': (context) => const StudentDashboardScreen(),
+        '/student-profile': (context) => const StudentProfileScreen(),
       },
       debugShowCheckedModeBanner: false,
     );

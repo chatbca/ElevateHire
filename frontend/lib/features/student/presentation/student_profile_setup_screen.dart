@@ -226,6 +226,13 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
         try {
           final fileName = '${user.id}_profile_${DateTime.now().millisecondsSinceEpoch}_$_profileImageName';
           
+          // Create the bucket if it doesn't exist
+          try {
+            await Supabase.instance.client.storage.createBucket('profile-images');
+          } catch (e) {
+            // Bucket might already exist, continue
+          }
+          
           await Supabase.instance.client.storage
               .from('profile-images')
               .uploadBinary(fileName, _profileImageBytes!);
@@ -233,11 +240,16 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
           profileImageUrl = Supabase.instance.client.storage
               .from('profile-images')
               .getPublicUrl(fileName);
-              
-          print('Profile image uploaded: $profileImageUrl');
         } catch (e) {
-          print('Error uploading image: $e');
           // Continue without image if upload fails
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Image upload failed, continuing without profile photo'),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          }
         }
       }
 
@@ -260,6 +272,14 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
       }).eq('id', user.id);
 
       if (mounted) {
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profile completed successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        
         // Navigate to student dashboard
         Navigator.pushNamedAndRemoveUntil(
           context,
