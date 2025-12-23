@@ -12,9 +12,17 @@ final currentCollegeProvider = FutureProvider<Map<String, dynamic>?>((ref) async
   final repository = ref.watch(collegeRepositoryProvider);
   final currentUser = Supabase.instance.client.auth.currentUser;
   
-  if (currentUser == null) return null;
+  print('CurrentCollegeProvider - User: ${currentUser?.id}');
   
-  return await repository.getOrganizationByUserId(currentUser.id);
+  if (currentUser == null) {
+    print('CurrentCollegeProvider - No user, returning null');
+    return null;
+  }
+  
+  final result = await repository.getOrganizationByUserId(currentUser.id);
+  print('CurrentCollegeProvider - College: ${result?['id']} (${result?['name']})');
+  
+  return result;
 });
 
 // =====================================================
@@ -78,19 +86,15 @@ final skillsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
 // STUDENTS PROVIDERS
 // =====================================================
 
-final studentsProvider = FutureProvider.family<List<Map<String, dynamic>>, Map<String, String?>>((ref, filters) async {
+final studentsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, collegeId) async {
+  print('StudentsProvider called for college: $collegeId');
+  
   final repository = ref.watch(collegeRepositoryProvider);
-  final college = await ref.watch(currentCollegeProvider.future);
   
-  if (college == null) return [];
+  final result = await repository.getStudents(collegeId: collegeId);
   
-  return await repository.getStudents(
-    collegeId: college['id'],
-    department: filters['department'],
-    batch: filters['batch'],
-    placementStatus: filters['placementStatus'],
-    searchQuery: filters['searchQuery'],
-  );
+  print('StudentsProvider - Returning ${result.length} students');
+  return result;
 });
 
 final studentStatsProvider = FutureProvider<Map<String, dynamic>>((ref) async {

@@ -1,54 +1,146 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../../core/theme/app_theme.dart';
+import '../../../data/college_providers.dart';
 
-class StudentStatsPanel extends StatelessWidget {
+class StudentStatsPanel extends ConsumerWidget {
   const StudentStatsPanel({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildStatCard(
-            'Total Students',
-            '1,247',
-            'Active: 1,156',
-            Icons.people_rounded,
-            AppTheme.primaryColor,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final studentStatsAsync = ref.watch(studentStatsProvider);
+
+    return studentStatsAsync.when(
+      data: (stats) => Row(
+        children: [
+          Expanded(
+            child: _buildStatCard(
+              'Total Students',
+              '${stats['total_students'] ?? 0}',
+              'Active: ${stats['active_students'] ?? 0}',
+              Icons.people_rounded,
+              AppTheme.primaryColor,
+            ),
           ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            'Placement Rate',
-            '78%',
-            'Target: 85%',
-            Icons.trending_up_rounded,
-            Colors.green,
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Placement Rate',
+              '${stats['placement_rate'] ?? 0}%',
+              'Target: 85%',
+              Icons.trending_up_rounded,
+              Colors.green,
+            ),
           ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            'Avg CGPA',
-            '8.2',
-            'This semester',
-            Icons.grade_rounded,
-            Colors.orange,
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Avg CGPA',
+              '${(stats['average_cgpa'] ?? 0.0).toStringAsFixed(1)}',
+              'This semester',
+              Icons.grade_rounded,
+              Colors.orange,
+            ),
           ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            'Profile Completion',
-            '84%',
-            'Average across all',
-            Icons.account_circle_rounded,
-            Colors.purple,
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Profile Completion',
+              '${stats['average_completion'] ?? 0}%',
+              'Average across all',
+              Icons.account_circle_rounded,
+              Colors.purple,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
+      loading: () => Row(
+        children: [
+          Expanded(
+            child: _buildStatCard(
+              'Total Students',
+              '...',
+              'Loading...',
+              Icons.people_rounded,
+              AppTheme.primaryColor,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Placement Rate',
+              '...',
+              'Loading...',
+              Icons.trending_up_rounded,
+              Colors.green,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Avg CGPA',
+              '...',
+              'Loading...',
+              Icons.grade_rounded,
+              Colors.orange,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Profile Completion',
+              '...',
+              'Loading...',
+              Icons.account_circle_rounded,
+              Colors.purple,
+            ),
+          ),
+        ],
+      ),
+      error: (error, stack) => Row(
+        children: [
+          Expanded(
+            child: _buildStatCard(
+              'Total Students',
+              '0',
+              'Error loading',
+              Icons.people_rounded,
+              AppTheme.primaryColor,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Placement Rate',
+              '0%',
+              'Error loading',
+              Icons.trending_up_rounded,
+              Colors.green,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Avg CGPA',
+              '0.0',
+              'Error loading',
+              Icons.grade_rounded,
+              Colors.orange,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _buildStatCard(
+              'Profile Completion',
+              '0%',
+              'Error loading',
+              Icons.account_circle_rounded,
+              Colors.purple,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -45,7 +45,7 @@ class StudentHomeScreen extends ConsumerWidget {
                   child: _buildProgressCard(
                     'Skill Score',
                     stats.skillScore,
-                    AppTheme.accentColor,
+                    Colors.orange,
                   ),
                 ),
               ],

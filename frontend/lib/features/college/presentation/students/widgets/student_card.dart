@@ -22,12 +22,42 @@ class StudentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final status = student['status'] as String;
-    final placementStatus = student['placement_status'] as String;
-    final profileCompletion = student['profile_completion'] as int;
-    final cgpa = student['cgpa'] as double;
-    final verifiedSkills = student['verified_skills'] as List;
-    final totalSkills = student['skills'] as List;
+    // Extract data from the new structure - handle null student_profiles
+    final studentProfile = student['student_profiles'] is List 
+        ? (student['student_profiles'] as List).isNotEmpty 
+            ? (student['student_profiles'] as List)[0] 
+            : null
+        : student['student_profiles'];
+    
+    final organization = student['organizations'] is List
+        ? (student['organizations'] as List).isNotEmpty
+            ? (student['organizations'] as List)[0]
+            : null
+        : student['organizations'];
+    
+    final placementStatus = studentProfile?['placement_status'] ?? 'seeking';
+    final cgpa = studentProfile?['cgpa'] ?? 0.0;
+    final usn = studentProfile?['usn'] ?? 'N/A';
+    final semester = studentProfile?['semester'] ?? 0;
+    final placedCompany = studentProfile?['placed_company'] ?? '';
+    final placedPackage = studentProfile?['placed_package'] ?? 0;
+    
+    final fullName = student['full_name'] ?? 'Unknown';
+    final email = student['email'] ?? '';
+    final phone = student['phone'] ?? '';
+    
+    // Mock data for skills (since we don't have this in the current structure)
+    final verifiedSkills = <String>['Java', 'Python']; // Mock data
+    final totalSkills = <String>['Java', 'Python', 'JavaScript', 'React']; // Mock data
+    
+    // Calculate profile completion based on real data
+    int profileCompletion = 0;
+    if (fullName.isNotEmpty) profileCompletion += 15;
+    if (email.isNotEmpty) profileCompletion += 15;
+    if (phone.isNotEmpty) profileCompletion += 15;
+    if (usn != 'N/A' && usn.isNotEmpty && !usn.startsWith('USN')) profileCompletion += 20;
+    if (cgpa > 0) profileCompletion += 20;
+    if (placementStatus != 'seeking') profileCompletion += 15;
     
     return Container(
       decoration: BoxDecoration(
@@ -70,15 +100,15 @@ class StudentCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _getStatusColor(status).withValues(alpha: 0.1),
+                        color: _getStatusColor(placementStatus).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        _getStatusLabel(status),
+                        _getStatusLabel(placementStatus),
                         style: GoogleFonts.outfit(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: _getStatusColor(status),
+                          color: _getStatusColor(placementStatus),
                         ),
                       ),
                     ),
@@ -94,7 +124,7 @@ class StudentCard extends StatelessWidget {
                       radius: 24,
                       backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                       child: Text(
-                        student['full_name'][0].toUpperCase(),
+                        fullName[0].toUpperCase(),
                         style: GoogleFonts.outfit(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -108,7 +138,7 @@ class StudentCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            student['full_name'],
+                            fullName,
                             style: GoogleFonts.outfit(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -118,7 +148,7 @@ class StudentCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            student['usn'],
+                            usn,
                             style: GoogleFonts.outfit(
                               fontSize: 12,
                               color: Colors.grey[600],
@@ -134,7 +164,7 @@ class StudentCard extends StatelessWidget {
                 
                 // Department and Batch
                 Text(
-                  '${student['department']} • ${student['batch']}',
+                  'Computer Science • 2024-26', // Mock data for now
                   style: GoogleFonts.outfit(
                     fontSize: 12,
                     color: Colors.grey[600],
@@ -198,7 +228,7 @@ class StudentCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Placed at ${student['company']}',
+                            'Placed at ${placedCompany.isNotEmpty ? placedCompany : 'Unknown Company'}',
                             style: GoogleFonts.outfit(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,

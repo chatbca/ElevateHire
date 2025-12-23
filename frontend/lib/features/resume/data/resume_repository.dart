@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,7 +16,7 @@ class ModernTemplate extends ResumeTemplate {
   String get description => 'A clean, two-column layout with blue accents.';
 
   @override
-  String get thumbnailAsset => 'assets/templates/modern.png'; // Placeholder
+  String get thumbnailAsset => 'assets/templates/modern.png';
 
   @override
   Future<Uint8List> generatePdf(ResumeData data) async {
@@ -32,7 +32,7 @@ class ModernTemplate extends ResumeTemplate {
               pw.Container(
                 width: 180,
                 padding: const pw.EdgeInsets.all(20),
-                color: PdfColors.blueGrey900,
+                color: PdfColors.blue900,
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
@@ -46,7 +46,7 @@ class ModernTemplate extends ResumeTemplate {
                     ),
                     pw.SizedBox(height: 20),
                     pw.Text(
-                      'Contact',
+                      'CONTACT',
                       style: pw.TextStyle(
                         color: PdfColors.blue100,
                         fontSize: 14,
@@ -78,7 +78,7 @@ class ModernTemplate extends ResumeTemplate {
                       ),
                     pw.SizedBox(height: 20),
                     pw.Text(
-                      'Skills',
+                      'SKILLS',
                       style: pw.TextStyle(
                         color: PdfColors.blue100,
                         fontSize: 14,
@@ -87,11 +87,14 @@ class ModernTemplate extends ResumeTemplate {
                     ),
                     pw.Divider(color: PdfColors.blue100),
                     ...data.skills.map(
-                      (s) => pw.Text(
-                        s,
-                        style: const pw.TextStyle(
-                          color: PdfColors.white,
-                          fontSize: 10,
+                      (s) => pw.Padding(
+                        padding: const pw.EdgeInsets.only(bottom: 4),
+                        child: pw.Text(
+                          '• $s',
+                          style: const pw.TextStyle(
+                            color: PdfColors.white,
+                            fontSize: 10,
+                          ),
                         ),
                       ),
                     ),
@@ -107,27 +110,37 @@ class ModernTemplate extends ResumeTemplate {
                     children: [
                       if (data.summary.isNotEmpty) ...[
                         pw.Text(
-                          'Professional Summary',
+                          'PROFESSIONAL SUMMARY',
                           style: pw.TextStyle(
                             color: PdfColors.blue900,
                             fontSize: 16,
                             fontWeight: pw.FontWeight.bold,
                           ),
                         ),
-                        pw.SizedBox(height: 5),
-                        pw.Text(data.summary),
+                        pw.Container(
+                          height: 2,
+                          width: 50,
+                          color: PdfColors.blue900,
+                          margin: const pw.EdgeInsets.only(top: 5, bottom: 10),
+                        ),
+                        pw.Text(data.summary, style: const pw.TextStyle(fontSize: 11)),
                         pw.SizedBox(height: 20),
                       ],
                       if (data.experience.isNotEmpty) ...[
                         pw.Text(
-                          'Experience',
+                          'EXPERIENCE',
                           style: pw.TextStyle(
                             color: PdfColors.blue900,
                             fontSize: 16,
                             fontWeight: pw.FontWeight.bold,
                           ),
                         ),
-                        pw.Divider(color: PdfColors.blue900),
+                        pw.Container(
+                          height: 2,
+                          width: 50,
+                          color: PdfColors.blue900,
+                          margin: const pw.EdgeInsets.only(top: 5, bottom: 10),
+                        ),
                         ...data.experience.map((exp) {
                           return pw.Column(
                             crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -136,38 +149,45 @@ class ModernTemplate extends ResumeTemplate {
                                 exp.jobTitle,
                                 style: pw.TextStyle(
                                   fontWeight: pw.FontWeight.bold,
+                                  fontSize: 12,
                                 ),
                               ),
                               pw.Text(
                                 exp.company,
-                                style: const pw.TextStyle(
-                                  color: PdfColors.grey700,
+                                style: pw.TextStyle(
+                                  color: PdfColors.blue700,
+                                  fontSize: 11,
                                 ),
                               ),
                               pw.Text(
                                 '${exp.startDate} - ${exp.isCurrent ? "Present" : exp.endDate}',
-                                style: const pw.TextStyle(fontSize: 10),
+                                style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
                               ),
+                              pw.SizedBox(height: 5),
                               pw.Text(
                                 exp.description,
                                 style: const pw.TextStyle(fontSize: 10),
                               ),
-                              pw.SizedBox(height: 10),
+                              pw.SizedBox(height: 15),
                             ],
                           );
                         }),
-                        pw.SizedBox(height: 20),
                       ],
                       if (data.education.isNotEmpty) ...[
                         pw.Text(
-                          'Education',
+                          'EDUCATION',
                           style: pw.TextStyle(
                             color: PdfColors.blue900,
                             fontSize: 16,
                             fontWeight: pw.FontWeight.bold,
                           ),
                         ),
-                        pw.Divider(color: PdfColors.blue900),
+                        pw.Container(
+                          height: 2,
+                          width: 50,
+                          color: PdfColors.blue900,
+                          margin: const pw.EdgeInsets.only(top: 5, bottom: 10),
+                        ),
                         ...data.education.map((edu) {
                           return pw.Column(
                             crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -176,62 +196,26 @@ class ModernTemplate extends ResumeTemplate {
                                 edu.degree,
                                 style: pw.TextStyle(
                                   fontWeight: pw.FontWeight.bold,
+                                  fontSize: 12,
                                 ),
                               ),
                               pw.Text(
                                 edu.school,
-                                style: const pw.TextStyle(
-                                  color: PdfColors.grey700,
+                                style: pw.TextStyle(
+                                  color: PdfColors.blue700,
+                                  fontSize: 11,
                                 ),
                               ),
                               pw.Text(
                                 '${edu.startDate} - ${edu.endDate}',
-                                style: const pw.TextStyle(fontSize: 10),
+                                style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey600),
                               ),
                               if (edu.grade != null)
                                 pw.Text(
                                   'Grade: ${edu.grade}',
                                   style: const pw.TextStyle(fontSize: 10),
                                 ),
-                              pw.SizedBox(height: 10),
-                            ],
-                          );
-                        }),
-                      ],
-                      if (data.projects.isNotEmpty) ...[
-                        pw.SizedBox(height: 20),
-                        pw.Text(
-                          'Projects',
-                          style: pw.TextStyle(
-                            color: PdfColors.blue900,
-                            fontSize: 16,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                        pw.Divider(color: PdfColors.blue900),
-                        ...data.projects.map((proj) {
-                          return pw.Column(
-                            crossAxisAlignment: pw.CrossAxisAlignment.start,
-                            children: [
-                              pw.Text(
-                                proj.title,
-                                style: pw.TextStyle(
-                                  fontWeight: pw.FontWeight.bold,
-                                ),
-                              ),
-                              pw.Text(
-                                proj.description,
-                                style: const pw.TextStyle(fontSize: 10),
-                              ),
-                              if (proj.link != null)
-                                pw.Text(
-                                  proj.link!,
-                                  style: const pw.TextStyle(
-                                    fontSize: 10,
-                                    color: PdfColors.blue,
-                                  ),
-                                ),
-                              pw.SizedBox(height: 10),
+                              pw.SizedBox(height: 15),
                             ],
                           );
                         }),
@@ -249,7 +233,6 @@ class ModernTemplate extends ResumeTemplate {
     return pdf.save();
   }
 }
-
 class ClassicTemplate extends ResumeTemplate {
   @override
   String get id => 'classic';
@@ -258,11 +241,10 @@ class ClassicTemplate extends ResumeTemplate {
   String get name => 'Classic Minimal';
 
   @override
-  String get description =>
-      'A traditional, single-column layout suitable for formal applications.';
+  String get description => 'Traditional single-column format suitable for all industries.';
 
   @override
-  String get thumbnailAsset => 'assets/templates/classic.png'; // Placeholder
+  String get thumbnailAsset => 'assets/templates/classic.png';
 
   @override
   Future<Uint8List> generatePdf(ResumeData data) async {
@@ -292,20 +274,11 @@ class ClassicTemplate extends ResumeTemplate {
                         color: PdfColors.grey700,
                       ),
                     ),
-                    if (data.personalDetails.linkedinUrl != null)
-                      pw.Text(
-                        data.personalDetails.linkedinUrl!,
-                        style: const pw.TextStyle(
-                          fontSize: 12,
-                          color: PdfColors.grey700,
-                        ),
-                      ),
                   ],
                 ),
               ),
               pw.SizedBox(height: 20),
               pw.Divider(),
-              pw.SizedBox(height: 10),
               if (data.summary.isNotEmpty) ...[
                 pw.Text(
                   'Professional Summary',
@@ -318,7 +291,6 @@ class ClassicTemplate extends ResumeTemplate {
                 pw.Text(data.summary),
                 pw.SizedBox(height: 15),
               ],
-
               if (data.experience.isNotEmpty) ...[
                 pw.Text(
                   'Experience',
@@ -341,7 +313,7 @@ class ClassicTemplate extends ResumeTemplate {
                           ),
                           pw.Text(
                             exp.company,
-                            style: const pw.TextStyle(
+                            style: pw.TextStyle(
                               fontStyle: pw.FontStyle.italic,
                             ),
                           ),
@@ -364,7 +336,6 @@ class ClassicTemplate extends ResumeTemplate {
                 }),
                 pw.SizedBox(height: 15),
               ],
-
               if (data.education.isNotEmpty) ...[
                 pw.Text(
                   'Education',
@@ -390,7 +361,7 @@ class ClassicTemplate extends ResumeTemplate {
                       ),
                       pw.Text(
                         edu.school,
-                        style: const pw.TextStyle(
+                        style: pw.TextStyle(
                           fontStyle: pw.FontStyle.italic,
                         ),
                       ),
@@ -405,7 +376,6 @@ class ClassicTemplate extends ResumeTemplate {
                 }),
                 pw.SizedBox(height: 15),
               ],
-
               if (data.skills.isNotEmpty) ...[
                 pw.Text(
                   'Skills',
@@ -426,9 +396,11 @@ class ClassicTemplate extends ResumeTemplate {
     return pdf.save();
   }
 }
-
 class ResumeRepository {
-  final List<ResumeTemplate> _templates = [ModernTemplate(), ClassicTemplate()];
+  final List<ResumeTemplate> _templates = [
+    ModernTemplate(), 
+    ClassicTemplate()
+  ];
   final SupabaseClient _supabase = Supabase.instance.client;
 
   List<ResumeTemplate> getTemplates() => _templates;
@@ -457,7 +429,7 @@ class ResumeRepository {
       data.id = response['id'];
     } catch (e) {
       // Handle error (e.g., if table doesn't exist yet)
-      print('Error saving resume: $e');
+      debugPrint('Error saving resume: $e');
       rethrow;
     }
   }
@@ -472,7 +444,7 @@ class ResumeRepository {
 
       return (response as List).map((e) => ResumeData.fromJson(e)).toList();
     } catch (e) {
-      print('Error fetching resumes: $e');
+      debugPrint('Error fetching resumes: $e');
       return [];
     }
   }
@@ -488,7 +460,7 @@ class ResumeRepository {
       if (response == null) return null;
       return ResumeData.fromJson(response);
     } catch (e) {
-      print('Error fetching resume by id: $e');
+      debugPrint('Error fetching resume by id: $e');
       return null;
     }
   }

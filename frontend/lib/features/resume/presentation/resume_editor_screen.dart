@@ -9,7 +9,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../data/resume_repository.dart';
 import '../domain/resume_template.dart';
 import '../domain/resume_model.dart';
-import '../../profile/data/profile_repository.dart';
 
 class ResumeEditorScreen extends ConsumerStatefulWidget {
   final String templateId;
@@ -57,23 +56,23 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
       _resumeData.templateId = widget.templateId;
 
       try {
-        final profile = await ProfileRepository(
-          Supabase.instance.client,
-        ).getStudentProfile(userId);
-        if (profile != null) {
-          // Pre-fill from profile
-          // Note: This depends on what fields are available in profile.
-          // Based on previous files, we have: phone, skills.
-          // We might also have metadata from auth user for email/name
-          final user = Supabase.instance.client.auth.currentUser;
-          _resumeData.personalDetails.email = user?.email ?? '';
-          _resumeData.personalDetails.fullName =
-              user?.userMetadata?['full_name'] ?? '';
-          _resumeData.personalDetails.phone = profile['phone'] ?? '';
+        // Get profile data directly from Supabase
+        final profileResponse = await Supabase.instance.client
+            .from('profiles')
+            .select('*')
+            .eq('id', userId)
+            .single();
 
-          if (profile['skills'] != null) {
-            _resumeData.skills = List<String>.from(profile['skills']);
-          }
+        // Pre-fill from profile
+        final user = Supabase.instance.client.auth.currentUser;
+        _resumeData.personalDetails.email = user?.email ?? '';
+        _resumeData.personalDetails.fullName =
+            user?.userMetadata?['full_name'] ?? profileResponse['full_name'] ?? '';
+        _resumeData.personalDetails.phone = profileResponse['phone'] ?? '';
+
+        // Handle skills if they exist in profile
+        if (profileResponse['skills'] != null) {
+          _resumeData.skills = List<String>.from(profileResponse['skills']);
         }
       } catch (e) {
         debugPrint('Error loading profile for resume: $e');

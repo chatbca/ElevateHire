@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/services/image_service.dart';
 
 class StudentProfileSetupScreen extends ConsumerStatefulWidget {
   const StudentProfileSetupScreen({super.key});
@@ -21,6 +22,8 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
   // Profile Photo
   Uint8List? _profileImageBytes;
   String? _profileImageName;
+  String? _profilePhotoUrl;
+  bool _isUploadingPhoto = false;
 
   // Personal Details
   final _bioController = TextEditingController();
@@ -83,32 +86,93 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
     super.dispose();
   }
 
-  Future<void> _pickImage() async {
+  Future<void> _selectProfilePhoto() async {
+    // Show image source selection
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Select Profile Photo',
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 20),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded),
+              title: const Text('Camera'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
+    setState(() {
+      _isUploadingPhoto = true;
+    });
+
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.image,
-        allowMultiple: false,
-        withData: true,
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return;
+
+      final String? photoUrl = await ImageService().updateProfilePicture(
+        user.id,
+        source: source,
       );
 
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.first;
-        if (file.bytes != null) {
-          setState(() {
-            _profileImageBytes = file.bytes;
-            _profileImageName = file.name;
-          });
+      if (photoUrl != null) {
+        setState(() {
+          _profilePhotoUrl = photoUrl;
+          _profileImageBytes = null; // Clear old file picker data
+          _profileImageName = null;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Profile photo selected successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to select profile photo'),
+              backgroundColor: Colors.red,
+            ),
+          );
         }
       }
     } catch (e) {
-      print('Error picking image: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error selecting image: $e'),
+            content: Text('Error selecting profile photo: $e'),
             backgroundColor: Colors.red,
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploadingPhoto = false;
+        });
       }
     }
   }
@@ -219,40 +283,6 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
       final user = Supabase.instance.client.auth.currentUser;
       if (user == null) throw Exception('User not authenticated');
 
-      String? profileImageUrl;
-      
-      // Upload profile image if selected
-      if (_profileImageBytes != null && _profileImageName != null) {
-        try {
-          final fileName = '${user.id}_profile_${DateTime.now().millisecondsSinceEpoch}_$_profileImageName';
-          
-          // Create the bucket if it doesn't exist
-          try {
-            await Supabase.instance.client.storage.createBucket('profile-images');
-          } catch (e) {
-            // Bucket might already exist, continue
-          }
-          
-          await Supabase.instance.client.storage
-              .from('profile-images')
-              .uploadBinary(fileName, _profileImageBytes!);
-          
-          profileImageUrl = Supabase.instance.client.storage
-              .from('profile-images')
-              .getPublicUrl(fileName);
-        } catch (e) {
-          // Continue without image if upload fails
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Image upload failed, continuing without profile photo'),
-                backgroundColor: Colors.orange,
-              ),
-            );
-          }
-        }
-      }
-
       // Update profile
       await Supabase.instance.client.from('profiles').update({
         'bio': _bioController.text.trim(),
@@ -260,7 +290,7 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
         'linkedin_url': _linkedinController.text.trim(),
         'github_url': _githubController.text.trim(),
         'portfolio_url': _portfolioController.text.trim(),
-        'profile_image_url': profileImageUrl,
+        'profile_photo_url': _profilePhotoUrl, // Use the new field
         'skills': _skills,
         'interests': _interests,
         'academic_history': _academicHistory,
@@ -280,10 +310,10 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
           ),
         );
         
-        // Navigate to student dashboard
+        // Navigate to dashboard through AppWrapper for proper routing
         Navigator.pushNamedAndRemoveUntil(
           context,
-          '/student-dashboard',
+          '/dashboard',
           (route) => false,
         );
       }
@@ -330,54 +360,87 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
           
           // Profile Photo Picker
           GestureDetector(
-            onTap: _pickImage,
+            onTap: _isUploadingPhoto ? null : _selectProfilePhoto,
             child: Container(
               width: 150,
               height: 150,
               decoration: BoxDecoration(
-                color: _profileImageBytes != null ? Colors.transparent : Colors.grey[100],
+                color: (_profilePhotoUrl != null || _profileImageBytes != null) ? Colors.transparent : Colors.grey[100],
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: _profileImageBytes != null ? AppTheme.primaryColor : Colors.grey[300]!, 
+                  color: (_profilePhotoUrl != null || _profileImageBytes != null) ? AppTheme.primaryColor : Colors.grey[300]!, 
                   width: 2
                 ),
               ),
-              child: _profileImageBytes != null
-                  ? ClipOval(
-                      child: Image.memory(
-                        _profileImageBytes!,
-                        fit: BoxFit.cover,
-                        width: 150,
-                        height: 150,
-                      ),
+              child: _isUploadingPhoto
+                  ? const Center(
+                      child: CircularProgressIndicator(),
                     )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.add_a_photo_outlined,
-                          size: 48,
-                          color: Colors.grey[600],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Add Photo',
-                          style: GoogleFonts.outfit(
-                            fontSize: 16,
-                            color: Colors.grey[600],
+                  : _profilePhotoUrl != null
+                      ? ClipOval(
+                          child: Image.network(
+                            _profilePhotoUrl!,
+                            fit: BoxFit.cover,
+                            width: 150,
+                            height: 150,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.error_outline,
+                                    size: 48,
+                                    color: Colors.grey[600],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Error loading photo',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 12,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
-                        ),
-                      ],
-                    ),
+                        )
+                      : _profileImageBytes != null
+                          ? ClipOval(
+                              child: Image.memory(
+                                _profileImageBytes!,
+                                fit: BoxFit.cover,
+                                width: 150,
+                                height: 150,
+                              ),
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.add_a_photo_outlined,
+                                  size: 48,
+                                  color: Colors.grey[600],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Add Photo',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 16,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                              ],
+                            ),
             ),
           ),
           const SizedBox(height: 24),
           
-          if (_profileImageBytes != null)
+          if (_profilePhotoUrl != null || _profileImageBytes != null)
             Column(
               children: [
                 Text(
-                  _profileImageName ?? 'Selected Image',
+                  _profilePhotoUrl != null ? 'Profile photo uploaded' : (_profileImageName ?? 'Selected Image'),
                   style: GoogleFonts.outfit(
                     fontSize: 14,
                     color: Colors.grey[600],
@@ -386,6 +449,7 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
                 const SizedBox(height: 8),
                 TextButton.icon(
                   onPressed: () => setState(() {
+                    _profilePhotoUrl = null;
                     _profileImageBytes = null;
                     _profileImageName = null;
                   }),
@@ -1157,10 +1221,10 @@ class _StudentProfileSetupScreenState extends ConsumerState<StudentProfileSetupS
         actions: [
           TextButton(
             onPressed: () {
-              // Skip profile setup
+              // Skip profile setup - go through AppWrapper for proper routing
               Navigator.pushNamedAndRemoveUntil(
                 context,
-                '/student-dashboard',
+                '/dashboard',
                 (route) => false,
               );
             },

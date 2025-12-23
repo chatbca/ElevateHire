@@ -10,19 +10,6 @@ import 'widgets/student_filters_panel.dart';
 import 'widgets/bulk_message_dialog.dart';
 import '../../data/college_providers.dart';
 
-// Students Provider - fetches real data from database
-final studentsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final repository = ref.watch(collegeRepositoryProvider);
-  final college = await ref.watch(currentCollegeProvider.future);
-  
-  if (college == null) return [];
-  
-  // Fetch real students from database
-  return await repository.getStudents(
-    collegeId: college['id'],
-  );
-});
-
 class StudentManagementScreen extends ConsumerStatefulWidget {
   const StudentManagementScreen({super.key});
 
@@ -67,8 +54,6 @@ class _StudentManagementScreenState
 
   @override
   Widget build(BuildContext context) {
-    final studentsAsync = ref.watch(studentsProvider);
-
     return Scaffold(
       backgroundColor: Colors.grey[50],
       body: Column(
@@ -119,6 +104,17 @@ class _StudentManagementScreenState
                           onPressed: () => _exportStudentData(),
                           icon: const Icon(Icons.download_rounded),
                           label: const Text('Export Data'),
+                        ),
+                        const SizedBox(width: 16),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            // Force refresh the providers
+                            ref.invalidate(studentsProvider);
+                            ref.invalidate(studentStatsProvider);
+                            ref.invalidate(currentCollegeProvider);
+                          },
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Refresh'),
                         ),
                         const SizedBox(width: 16),
                         FilledButton.icon(
@@ -261,68 +257,189 @@ class _StudentManagementScreenState
           
           // Content Area
           Expanded(
-            child: studentsAsync.when(
-              data: (students) {
-                final filteredStudents = _filterAndSortStudents(students);
-                return TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildStudentGrid(filteredStudents, 'all'),
-                    _buildStudentGrid(filteredStudents, 'pending'),
-                    _buildStudentGrid(filteredStudents, 'verified'),
-                    _buildStudentGrid(filteredStudents, 'placed'),
-                    _buildStudentGrid(filteredStudents, 'attention'),
-                  ],
+            child: Consumer(
+              builder: (context, ref, child) {
+                print('UI: Building student management screen');
+                
+                // Get college first
+                final collegeAsync = ref.watch(currentCollegeProvider);
+                
+                return collegeAsync.when(
+                  data: (college) {
+                    if (college == null) {
+                      return const Center(
+                        child: Text('No college found for current user'),
+                      );
+                    }
+                    
+                    print('UI: College found: ${college['id']}');
+                    final studentsAsync = ref.watch(studentsProvider(college['id']));
+                    
+                    return studentsAsync.when(
+                      data: (students) {
+                        print('UI: Received ${students.length} students in UI');
+                        if (students.isEmpty) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.people_outline_rounded,
+                                  size: 64,
+                                  color: Colors.grey[400],
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'No students found',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Students will appear here once they register for your college.',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 14,
+                                    color: Colors.grey[500],
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 24),
+                                FilledButton.icon(
+                                  onPressed: () => _showInviteStudentsDialog(),
+                                  icon: const Icon(Icons.person_add_rounded),
+                                  label: const Text('Invite Students'),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                        
+                        final filteredStudents = _filterAndSortStudents(students);
+                        print('UI: After filtering: ${filteredStudents.length} students');
+                        
+                        return TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildStudentGrid(filteredStudents, 'all'),
+                            _buildStudentGrid(filteredStudents, 'pending'),
+                            _buildStudentGrid(filteredStudents, 'verified'),
+                            _buildStudentGrid(filteredStudents, 'placed'),
+                            _buildStudentGrid(filteredStudents, 'attention'),
+                          ],
+                        );
+                      },
+                      loading: () {
+                        print('UI: Students still loading...');
+                        return const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: 16),
+                              Text('Loading students...'),
+                            ],
+                          ),
+                        );
+                      },
+                      error: (err, stack) {
+                        print('UI: Error in students: $err');
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Error loading students',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.red[600],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Please check your connection and try again.',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 14,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              FilledButton.icon(
+                                onPressed: () {
+                                  // Refresh the data
+                                  ref.invalidate(studentsProvider);
+                                },
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    );
+                  },
+                  loading: () {
+                    print('UI: College still loading...');
+                    return const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(height: 16),
+                          Text('Loading college information...'),
+                        ],
+                      ),
+                    );
+                  },
+                  error: (err, stack) {
+                    print('UI: Error in college: $err');
+                    return Center(
+                      child: Text('Error loading college: $err'),
+                    );
+                  },
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
-                    const SizedBox(height: 16),
-                    Text('Error loading students: $err'),
-                  ],
-                ),
-              ),
             ),
           ),
         ],
       ),
     );
-  }  List<Map
-<String, dynamic>> _filterAndSortStudents(List<Map<String, dynamic>> students) {
+  }
+
+  List<Map<String, dynamic>> _filterAndSortStudents(List<Map<String, dynamic>> students) {
     var filtered = students.where((student) {
+      // Extract nested data safely
+      final studentProfile = student['student_profiles'] is List 
+          ? (student['student_profiles'] as List).isNotEmpty 
+              ? (student['student_profiles'] as List)[0] 
+              : {}
+          : student['student_profiles'] ?? {};
+      
       // Search filter
       if (_searchQuery.isNotEmpty) {
         final query = _searchQuery.toLowerCase();
-        final name = student['full_name'].toString().toLowerCase();
-        final email = student['email'].toString().toLowerCase();
-        final usn = student['usn'].toString().toLowerCase();
-        final skills = (student['skills'] as List).join(' ').toLowerCase();
+        final name = (student['full_name'] ?? '').toString().toLowerCase();
+        final email = (student['email'] ?? '').toString().toLowerCase();
+        final usn = (studentProfile['usn'] ?? '').toString().toLowerCase();
         
         if (!name.contains(query) && 
             !email.contains(query) && 
-            !usn.contains(query) && 
-            !skills.contains(query)) {
+            !usn.contains(query)) {
           return false;
         }
       }
       
-      // Department filter
-      if (_selectedDepartment != 'All' && student['department'] != _selectedDepartment) {
-        return false;
-      }
-      
-      // Batch filter
-      if (_selectedBatch != 'All' && student['batch'] != _selectedBatch) {
-        return false;
-      }
-      
       // Placement status filter
-      if (_selectedPlacementStatus != 'All' && student['placement_status'] != _selectedPlacementStatus) {
-        return false;
+      if (_selectedPlacementStatus != 'All') {
+        final status = studentProfile['placement_status'] ?? 'seeking';
+        if (status != _selectedPlacementStatus) {
+          return false;
+        }
       }
       
       return true;
@@ -332,18 +449,35 @@ class _StudentManagementScreenState
     filtered.sort((a, b) {
       int comparison = 0;
       
+      final aProfile = a['student_profiles'] is List 
+          ? (a['student_profiles'] as List).isNotEmpty 
+              ? (a['student_profiles'] as List)[0] 
+              : {}
+          : a['student_profiles'] ?? {};
+      final bProfile = b['student_profiles'] is List 
+          ? (b['student_profiles'] as List).isNotEmpty 
+              ? (b['student_profiles'] as List)[0] 
+              : {}
+          : b['student_profiles'] ?? {};
+      
       switch (_sortBy) {
         case 'name':
-          comparison = a['full_name'].compareTo(b['full_name']);
+          comparison = (a['full_name'] ?? '').compareTo(b['full_name'] ?? '');
           break;
         case 'cgpa':
-          comparison = (a['cgpa'] as double).compareTo(b['cgpa'] as double);
+          final aCgpa = (aProfile['cgpa'] ?? 0.0) as num;
+          final bCgpa = (bProfile['cgpa'] ?? 0.0) as num;
+          comparison = aCgpa.compareTo(bCgpa);
           break;
         case 'completion':
-          comparison = (a['profiles']['profile_completion'] as int).compareTo(b['profiles']['profile_completion'] as int);
+          final aCompletion = (a['profile_completion'] ?? 0) as int;
+          final bCompletion = (b['profile_completion'] ?? 0) as int;
+          comparison = aCompletion.compareTo(bCompletion);
           break;
         case 'last_active':
-          comparison = (a['last_active'] as DateTime).compareTo(b['last_active'] as DateTime);
+          final aActive = DateTime.tryParse(a['updated_at'] ?? '') ?? DateTime.now();
+          final bActive = DateTime.tryParse(b['updated_at'] ?? '') ?? DateTime.now();
+          comparison = aActive.compareTo(bActive);
           break;
       }
       
@@ -356,19 +490,24 @@ class _StudentManagementScreenState
   Widget _buildStudentGrid(List<Map<String, dynamic>> allStudents, String filterStatus) {
     // Filter by tab status
     final filtered = allStudents.where((student) {
+      final studentProfile = student['student_profiles'] is List 
+          ? (student['student_profiles'] as List).isNotEmpty 
+              ? (student['student_profiles'] as List)[0] 
+              : {}
+          : student['student_profiles'] ?? {};
+      
       switch (filterStatus) {
         case 'all':
           return true;
         case 'pending':
-          return student['profiles']['is_verified'] == false;
+          return (student['is_verified'] ?? false) == false;
         case 'verified':
-          return student['profiles']['is_verified'] == true && student['placement_status'] != 'placed';
+          return (student['is_verified'] ?? false) == true && 
+                 (studentProfile['placement_status'] ?? 'seeking') != 'placed';
         case 'placed':
-          return student['placement_status'] == 'placed';
+          return (studentProfile['placement_status'] ?? 'seeking') == 'placed';
         case 'attention':
-          return (student['profiles']['profile_completion'] as int) < 70 || 
-                 (student['test_scores']['aptitude'] as int) < 60 ||
-                 (student['last_active'] as DateTime).isBefore(DateTime.now().subtract(const Duration(days: 7)));
+          return (student['profile_completion'] ?? 0) < 70;
         default:
           return true;
       }

@@ -13,6 +13,8 @@ import 'widgets/dashboard_stats_card.dart';
 import 'widgets/student_snapshot_panel.dart';
 import '../team/team_management_screen.dart';
 import '../students/student_management_screen.dart';
+import '../students/student_management_debug.dart';
+import '../students/student_test_simple.dart';
 import '../settings/college_settings_screen.dart';
 import '../events/events_manager_screen.dart';
 import '../assessments/skill_assessments_screen.dart';
@@ -41,59 +43,63 @@ class _CollegeDashboardScreenState
     const TeamManagementScreen(),
     // 2. Students
     const StudentManagementScreen(),
-    // 3. Placement Drives
+    // 3. Students Debug
+    const StudentManagementDebug(),
+    // 4. Students Simple Test
+    const StudentTestSimple(),
+    // 5. Placement Drives
     const Center(child: Text("Placement Drives Module")),
-    // 4. Resume Hub
+    // 5. Resume Hub
     const Center(child: Text("Resume Hub Module")),
-    // 5. Skill Assessments
+    // 6. Skill Assessments
     const SkillAssessmentsScreen(),
-    // 6. Mock Interviews
+    // 7. Mock Interviews
     const Center(child: Text("Mock Interviews Module")),
-    // 7. Learning Paths
+    // 8. Learning Paths
     const Center(child: Text("Learning Paths Module")),
-    // 8. Skill Validation
+    // 9. Skill Validation
     const Center(child: Text("Skill Validation Module")),
-    // 9. Practice Arena
+    // 10. Practice Arena
     const Center(child: Text("Practice Arena Module")),
-    // 10. Certifications
+    // 11. Certifications
     const Center(child: Text("Certifications Module")),
-    // 11. Events Manager
+    // 12. Events Manager
     const EventsManagerScreen(),
-    // 12. Hackathons
+    // 13. Hackathons
     const Center(child: Text("Hackathons Module")),
-    // 13. Workshops
+    // 14. Workshops
     const Center(child: Text("Workshops Module")),
-    // 14. Guest Lectures
+    // 15. Guest Lectures
     const Center(child: Text("Guest Lectures Module")),
-    // 15. Company Network
+    // 16. Company Network
     const Center(child: Text("Company Network Module")),
-    // 16. Alumni Connect
+    // 17. Alumni Connect
     const Center(child: Text("Alumni Connect Module")),
-    // 17. Mentorship
+    // 18. Mentorship
     const Center(child: Text("Mentorship Module")),
-    // 18. Announcements
+    // 19. Announcements
     const Center(child: Text("Announcements Module")),
-    // 19. Messaging Hub
+    // 20. Messaging Hub
     const Center(child: Text("Messaging Hub Module")),
-    // 20. Notifications
+    // 21. Notifications
     const Center(child: Text("Notifications Module")),
-    // 21. Analytics Dashboard
+    // 22. Analytics Dashboard
     const Center(child: Text("Analytics Dashboard Module")),
-    // 22. Placement Reports
+    // 23. Placement Reports
     const Center(child: Text("Placement Reports Module")),
-    // 23. Skill Analytics
+    // 24. Skill Analytics
     const Center(child: Text("Skill Analytics Module")),
-    // 24. NAAC Reports
+    // 25. NAAC Reports
     const Center(child: Text("NAAC Reports Module")),
-    // 25. Question Bank
+    // 26. Question Bank
     const Center(child: Text("Question Bank Module")),
-    // 26. Learning Content
+    // 27. Learning Content
     const Center(child: Text("Learning Content Module")),
-    // 27. Templates
+    // 28. Templates
     const Center(child: Text("Templates Module")),
-    // 28. Documents
+    // 29. Documents
     const Center(child: Text("Documents Module")),
-    // 29. Settings
+    // 30. Settings
     const CollegeSettingsScreen(),
   ];
 
@@ -387,6 +393,37 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                     ),
                   ),
                   const SizedBox(width: 8),
+                  // Debug button for student management
+                  IconButton(
+                    onPressed: () {
+                      // Navigate to debug screen (index 3)
+                      if (context.mounted) {
+                        // Find the parent dashboard and set index to 3
+                        final dashboardState = context.findAncestorStateOfType<_CollegeDashboardScreenState>();
+                        dashboardState?.setState(() {
+                          dashboardState._selectedIndex = 3;
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.bug_report, size: 24),
+                    tooltip: 'Debug Students',
+                  ),
+                  const SizedBox(width: 8),
+                  // Simple test button
+                  IconButton(
+                    onPressed: () {
+                      // Navigate to simple test screen (index 4)
+                      if (context.mounted) {
+                        final dashboardState = context.findAncestorStateOfType<_CollegeDashboardScreenState>();
+                        dashboardState?.setState(() {
+                          dashboardState._selectedIndex = 4;
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.science, size: 24),
+                    tooltip: 'Simple Test',
+                  ),
+                  const SizedBox(width: 8),
                   IconButton(
                     onPressed: _handleLogout,
                     icon: const Icon(Icons.logout_rounded, size: 24),
@@ -502,63 +539,142 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
             ),
           ],
 
-          // B. Highlight Cards
-          // Use LayoutBuilder to determine available width and size cards dynamically
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return Wrap(
-                spacing: 20,
-                runSpacing: 20,
-                alignment: WrapAlignment.start,
-                children: [
-                  _buildStatCardWrapper(
-                    context,
-                    DashboardStatsCard(
-                      title: 'Total Students',
-                      value: '0',
-                      subtitle: 'New Session',
-                      icon: Icons.people_outline_rounded,
-                      color: Colors.blue,
-                      onTap: () {},
-                    ),
-                    constraints.maxWidth,
-                  ),
-                  _buildStatCardWrapper(
-                    context,
-                    DashboardStatsCard(
-                      title: 'Placement Rate',
-                      value: '0%',
-                      subtitle: 'Target: 100%',
-                      icon: Icons.trending_up_rounded,
-                      color: Colors.green,
-                      onTap: () {},
-                    ),
-                    constraints.maxWidth,
-                  ),
-                  _buildStatCardWrapper(
-                    context,
-                    DashboardStatsCard(
-                      title: 'Active Drives',
-                      value: '0',
-                      icon: Icons.work_outline_rounded,
-                      color: Colors.orange,
-                      onTap: () {},
-                    ),
-                    constraints.maxWidth,
-                  ),
-                  _buildStatCardWrapper(
-                    context,
-                    DashboardStatsCard(
-                      title: 'Active Partners',
-                      value: '0',
-                      subtitle: 'Invite Companies',
-                      icon: Icons.business_rounded,
-                      color: Colors.purple,
-                      onTap: () {},
-                    ),
-                    constraints.maxWidth,
-                  ),
-                ],
+          // B. Highlight Cards - Real Data from Database
+          Consumer(
+            builder: (context, ref, child) {
+              final studentStatsAsync = ref.watch(studentStatsProvider);
+              final eventStatsAsync = ref.watch(eventStatsProvider);
+              
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  return Wrap(
+                    spacing: 20,
+                    runSpacing: 20,
+                    alignment: WrapAlignment.start,
+                    children: [
+                      _buildStatCardWrapper(
+                        context,
+                        studentStatsAsync.when(
+                          data: (stats) => DashboardStatsCard(
+                            title: 'Total Students',
+                            value: '${stats['total_students'] ?? 0}',
+                            subtitle: 'Registered',
+                            icon: Icons.people_outline_rounded,
+                            color: Colors.blue,
+                            onTap: () {},
+                          ),
+                          loading: () => DashboardStatsCard(
+                            title: 'Total Students',
+                            value: '...',
+                            subtitle: 'Loading',
+                            icon: Icons.people_outline_rounded,
+                            color: Colors.blue,
+                            onTap: () {},
+                          ),
+                          error: (_, __) => DashboardStatsCard(
+                            title: 'Total Students',
+                            value: '0',
+                            subtitle: 'Error',
+                            icon: Icons.people_outline_rounded,
+                            color: Colors.blue,
+                            onTap: () {},
+                          ),
+                        ),
+                        constraints.maxWidth,
+                      ),
+                      _buildStatCardWrapper(
+                        context,
+                        studentStatsAsync.when(
+                          data: (stats) => DashboardStatsCard(
+                            title: 'Placement Rate',
+                            value: '${stats['placement_rate'] ?? 0}%',
+                            subtitle: 'Target: 100%',
+                            icon: Icons.trending_up_rounded,
+                            color: Colors.green,
+                            onTap: () {},
+                          ),
+                          loading: () => DashboardStatsCard(
+                            title: 'Placement Rate',
+                            value: '...',
+                            subtitle: 'Loading',
+                            icon: Icons.trending_up_rounded,
+                            color: Colors.green,
+                            onTap: () {},
+                          ),
+                          error: (_, __) => DashboardStatsCard(
+                            title: 'Placement Rate',
+                            value: '0%',
+                            subtitle: 'Error',
+                            icon: Icons.trending_up_rounded,
+                            color: Colors.green,
+                            onTap: () {},
+                          ),
+                        ),
+                        constraints.maxWidth,
+                      ),
+                      _buildStatCardWrapper(
+                        context,
+                        eventStatsAsync.when(
+                          data: (stats) => DashboardStatsCard(
+                            title: 'Active Events',
+                            value: '${stats['active_events'] ?? 0}',
+                            subtitle: 'Ongoing',
+                            icon: Icons.event_rounded,
+                            color: Colors.orange,
+                            onTap: () {},
+                          ),
+                          loading: () => DashboardStatsCard(
+                            title: 'Active Events',
+                            value: '...',
+                            subtitle: 'Loading',
+                            icon: Icons.event_rounded,
+                            color: Colors.orange,
+                            onTap: () {},
+                          ),
+                          error: (_, __) => DashboardStatsCard(
+                            title: 'Active Events',
+                            value: '0',
+                            subtitle: 'Error',
+                            icon: Icons.event_rounded,
+                            color: Colors.orange,
+                            onTap: () {},
+                          ),
+                        ),
+                        constraints.maxWidth,
+                      ),
+                      _buildStatCardWrapper(
+                        context,
+                        studentStatsAsync.when(
+                          data: (stats) => DashboardStatsCard(
+                            title: 'Active Students',
+                            value: '${stats['active_students'] ?? 0}',
+                            subtitle: 'Seeking Jobs',
+                            icon: Icons.business_rounded,
+                            color: Colors.purple,
+                            onTap: () {},
+                          ),
+                          loading: () => DashboardStatsCard(
+                            title: 'Active Students',
+                            value: '...',
+                            subtitle: 'Loading',
+                            icon: Icons.business_rounded,
+                            color: Colors.purple,
+                            onTap: () {},
+                          ),
+                          error: (_, __) => DashboardStatsCard(
+                            title: 'Active Students',
+                            value: '0',
+                            subtitle: 'Error',
+                            icon: Icons.business_rounded,
+                            color: Colors.purple,
+                            onTap: () {},
+                          ),
+                        ),
+                        constraints.maxWidth,
+                      ),
+                    ],
+                  );
+                },
               );
             },
           ),

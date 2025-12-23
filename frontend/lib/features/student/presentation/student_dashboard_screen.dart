@@ -3,7 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
-import 'student_profile_screen.dart';
+import 'student_profile_screen_simple.dart';
+import 'resume_builder_launcher.dart';
+import 'widgets/student_sidebar.dart';
+import 'widgets/student_stats_card.dart';
+import 'widgets/recent_activities_panel.dart';
+import 'widgets/upcoming_events_panel.dart';
+import 'widgets/quick_actions_panel.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -13,7 +19,150 @@ class StudentDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen> {
+  int _selectedIndex = 0;
+  bool _isSidebarCollapsed = false;
+
+  // Placeholder Screens for navigation
+  List<Widget> get _screens => [
+    // 0. Dashboard Home
+    const _StudentDashboardHomeContent(),
+    // 1. My Profile
+    Builder(
+      builder: (context) {
+        return const StudentProfileScreenSimple();
+      },
+    ),
+    // 2. Resume Builder
+    const ResumeBuilderLauncher(),
+    // 3. Job Applications
+    const Center(child: Text("Job Applications Module")),
+    // 4. Interview Prep
+    const Center(child: Text("Interview Prep Module")),
+    // 5. Skill Assessments
+    const Center(child: Text("Skill Assessments Module")),
+    // 6. Learning Paths
+    const Center(child: Text("Learning Paths Module")),
+    // 7. Certifications
+    const Center(child: Text("Certifications Module")),
+    // 8. Practice Arena
+    const Center(child: Text("Practice Arena Module")),
+    // 9. Mock Tests
+    const Center(child: Text("Mock Tests Module")),
+    // 10. Campus Events
+    const Center(child: Text("Campus Events Module")),
+    // 11. Hackathons
+    const Center(child: Text("Hackathons Module")),
+    // 12. Workshops
+    const Center(child: Text("Workshops Module")),
+    // 13. Webinars
+    const Center(child: Text("Webinars Module")),
+    // 14. Alumni Network
+    const Center(child: Text("Alumni Network Module")),
+    // 15. Mentorship
+    const Center(child: Text("Mentorship Module")),
+    // 16. Study Groups
+    const Center(child: Text("Study Groups Module")),
+    // 17. Messages
+    const Center(child: Text("Messages Module")),
+    // 18. My Progress
+    const Center(child: Text("My Progress Module")),
+    // 19. Achievements
+    const Center(child: Text("Achievements Module")),
+    // 20. Skill Analytics
+    const Center(child: Text("Skill Analytics Module")),
+    // 21. Notifications
+    const Center(child: Text("Notifications Module")),
+    // 22. Settings
+    const Center(child: Text("Settings Module")),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey[50],
+      body: Row(
+        children: [
+          // Sidebar
+          StudentSidebar(
+            selectedIndex: _selectedIndex,
+            isCollapsed: _isSidebarCollapsed,
+            onToggleCollapse: () {
+              setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
+            },
+            onItemSelected: (index) {
+              if (index == 23) {
+                // Logout
+                _handleLogout();
+              } else {
+                setState(() => _selectedIndex = index);
+              }
+            },
+          ),
+
+          // Main Content
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: _selectedIndex < _screens.length ? _screens[_selectedIndex] : _screens[0],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleLogout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to sign out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            child: const Text('Sign Out'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldLogout == true) {
+      try {
+        await Supabase.instance.client.auth.signOut();
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error signing out: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+  }
+}
+
+class _StudentDashboardHomeContent extends ConsumerStatefulWidget {
+  const _StudentDashboardHomeContent();
+
+  @override
+  ConsumerState<_StudentDashboardHomeContent> createState() => _StudentDashboardHomeContentState();
+}
+
+class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardHomeContent> {
   Map<String, dynamic>? _studentProfile;
+  Map<String, dynamic>? _collegeInfo;
   bool _isLoading = true;
 
   @override
@@ -25,121 +174,359 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
   Future<void> _loadStudentProfile() async {
     try {
       final user = Supabase.instance.client.auth.currentUser;
-      if (user == null) return;
+      if (user == null) {
+        setState(() => _isLoading = false);
+        return;
+      }
 
-      final response = await Supabase.instance.client
+      print('Loading profile for user: ${user.id}');
+
+      // First get the basic profile
+      final profileResponse = await Supabase.instance.client
           .from('profiles')
-          .select('''
-            *,
-            organizations!inner(name, type),
-            college_departments(name),
-            college_programs(name, duration_years),
-            college_batches(name, start_year, end_year)
-          ''')
+          .select('*')
           .eq('id', user.id)
           .single();
 
+      print('Profile data: $profileResponse');
+
+      // Then get related data separately if IDs exist
+      Map<String, dynamic> enrichedProfile = Map<String, dynamic>.from(profileResponse);
+
+      // Get organization info if organization_id exists
+      if (profileResponse['organization_id'] != null) {
+        try {
+          print('Loading organization with ID: ${profileResponse['organization_id']}');
+          final orgResponse = await Supabase.instance.client
+              .from('organizations')
+              .select('name, type, logo_url')
+              .eq('id', profileResponse['organization_id'])
+              .single();
+          enrichedProfile['organization'] = orgResponse;
+          print('Organization loaded: $orgResponse');
+        } catch (e) {
+          print('Organization not found: $e');
+          // Organization not found, continue without it
+        }
+      } else {
+        print('No organization_id found in profile');
+      }
+
+      // Get department info if department_id exists
+      if (profileResponse['department_id'] != null) {
+        try {
+          final deptResponse = await Supabase.instance.client
+              .from('college_departments')
+              .select('name')
+              .eq('id', profileResponse['department_id'])
+              .single();
+          enrichedProfile['college_departments'] = deptResponse;
+        } catch (e) {
+          // Department not found, continue without it
+        }
+      }
+
+      // Get program info if program_id exists
+      if (profileResponse['program_id'] != null) {
+        try {
+          final programResponse = await Supabase.instance.client
+              .from('college_programs')
+              .select('name, duration_years')
+              .eq('id', profileResponse['program_id'])
+              .single();
+          enrichedProfile['college_programs'] = programResponse;
+        } catch (e) {
+          // Program not found, continue without it
+        }
+      }
+
+      // Get batch info if batch_id exists
+      if (profileResponse['batch_id'] != null) {
+        try {
+          final batchResponse = await Supabase.instance.client
+              .from('college_batches')
+              .select('name, start_year, end_year')
+              .eq('id', profileResponse['batch_id'])
+              .single();
+          enrichedProfile['college_batches'] = batchResponse;
+        } catch (e) {
+          // Batch not found, continue without it
+        }
+      }
+
       setState(() {
-        _studentProfile = response;
+        _studentProfile = enrichedProfile;
+        _collegeInfo = enrichedProfile['organization'];
         _isLoading = false;
       });
+
+      if (_collegeInfo == null) {
+        print('COLLEGE INFO NOT LOADING: No organization data found');
+      } else {
+        print('College info loaded successfully: ${_collegeInfo!['name']}');
+      }
     } catch (e) {
+      print('Error loading student profile: $e');
       setState(() => _isLoading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error loading profile: $e'),
+            backgroundColor: Colors.red,
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: _loadStudentProfile,
+            ),
+          ),
+        );
+      }
     }
   }
 
-  Future<void> _logout() async {
+  Future<void> _handleLogout() async {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to logout?'),
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to sign out?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.of(context).pop(false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Logout'),
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            child: const Text('Sign Out'),
           ),
         ],
       ),
     );
 
     if (shouldLogout == true) {
-      await Supabase.instance.client.auth.signOut();
-      if (mounted) {
-        Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+      try {
+        await Supabase.instance.client.auth.signOut();
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error signing out: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final user = Supabase.instance.client.auth.currentUser;
+    final userName = _studentProfile?['full_name'] ?? 
+                     user?.userMetadata?['full_name'] ?? 
+                     user?.email?.split('@')[0] ?? 
+                     'Student';
+    final collegeName = _collegeInfo?['name'] ?? 'Your College';
+
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
-    if (_studentProfile == null) {
-      return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top Bar with Profile Picture and College Verification
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Icon(Icons.error_outline, size: 64, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(
-                'Error loading profile',
-                style: GoogleFonts.outfit(fontSize: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      collegeName,
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Welcome back, $userName',
+                            style: GoogleFonts.outfit(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // College Logo as Verification Badge
+                        if (_collegeInfo?['logo_url'] != null && _collegeInfo!['logo_url'].isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    _collegeInfo!['logo_url'],
+                                    width: 20,
+                                    height: 20,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return const Icon(
+                                        Icons.verified_rounded,
+                                        color: Colors.green,
+                                        size: 20,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  color: Colors.green,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Student',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _loadStudentProfile,
-                child: const Text('Retry'),
+              const SizedBox(width: 16),
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () {},
+                    icon: Stack(
+                      children: [
+                        const Icon(Icons.notifications_outlined, size: 28),
+                        Positioned(
+                          right: 2,
+                          top: 2,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: _handleLogout,
+                    icon: const Icon(Icons.logout_rounded, size: 24),
+                    tooltip: 'Sign Out',
+                  ),
+                  const SizedBox(width: 16),
+                  GestureDetector(
+                    onTap: () {
+                      // Navigate to profile with edit option
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const StudentProfileScreenSimple(),
+                        ),
+                      );
+                    },
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 20,
+                          backgroundImage: _studentProfile?['profile_photo_url'] != null && _studentProfile!['profile_photo_url'].isNotEmpty
+                              ? NetworkImage(_studentProfile!['profile_photo_url'])
+                              : null,
+                          backgroundColor: AppTheme.primaryColor,
+                          child: _studentProfile?['profile_photo_url'] == null || _studentProfile!['profile_photo_url'].isEmpty
+                              ? Text(
+                                  userName.isNotEmpty ? userName[0].toUpperCase() : 'S',
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        // Edit indicator
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: Colors.green,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 1),
+                            ),
+                            child: const Icon(
+                              Icons.edit,
+                              color: Colors.white,
+                              size: 8,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ),
-      );
-    }
 
-    final profile = _studentProfile!;
-    final college = profile['organizations'];
-    final department = profile['college_departments'];
-    final program = profile['college_programs'];
-    final batch = profile['college_batches'];
+          const SizedBox(height: 32),
 
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryColor,
-        foregroundColor: Colors.white,
-        title: Text(
-          'Student Dashboard',
-          style: GoogleFonts.outfit(
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-        actions: [
-          IconButton(
-            onPressed: _logout,
-            icon: const Icon(Icons.logout_rounded),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Welcome Section
+          // Profile Completion Banner (if incomplete)
+          if ((_studentProfile?['profile_completion'] ?? 0) < 100) ...[
             Container(
-              width: double.infinity,
               padding: const EdgeInsets.all(24),
+              margin: const EdgeInsets.only(bottom: 32),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [AppTheme.primaryColor, AppTheme.primaryColor.withValues(alpha: 0.8)],
@@ -147,293 +534,197 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Welcome back,',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
-                  Text(
-                    profile['full_name'] ?? 'Student',
-                    style: GoogleFonts.outfit(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.person_rounded,
                       color: Colors.white,
+                      size: 28,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    college?['name'] ?? 'College',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            
-            const SizedBox(height: 24),
-            
-            // Academic Info
-            Text(
-              'Academic Information',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textColor,
-              ),
-            ),
-            const SizedBox(height: 16),
-            
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  _buildInfoRow('USN', profile['usn'] ?? 'N/A'),
-                  _buildInfoRow('Department', department?['name'] ?? 'N/A'),
-                  _buildInfoRow('Program', program != null 
-                      ? '${program['name']} (${program['duration_years']} years)' 
-                      : 'N/A'),
-                  _buildInfoRow('Batch', batch != null 
-                      ? '${batch['name']} (${batch['start_year']}-${batch['end_year']})' 
-                      : 'N/A'),
-                  _buildInfoRow('Current Semester', '${profile['current_semester'] ?? 'N/A'}'),
-                  _buildInfoRow('CGPA', '${profile['cgpa'] ?? 'N/A'}', isLast: true),
-                ],
-              ),
-            ),
-            
-            const SizedBox(height: 24),
-            
-            // Profile Completion
-            Text(
-              'Profile Status',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textColor,
-              ),
-            ),
-            const SizedBox(height: 16),
-            
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Profile Completion',
-                        style: GoogleFonts.outfit(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Complete Your Profile',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${profile['profile_completion'] ?? 30}%',
-                        style: GoogleFonts.outfit(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.primaryColor,
+                        Text(
+                          'Add skills, experience, and projects to boost your visibility.',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 14,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  
-                  LinearProgressIndicator(
-                    value: (profile['profile_completion'] ?? 30) / 100,
-                    backgroundColor: Colors.grey[200],
-                    valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primaryColor),
-                  ),
-                  
-                  const SizedBox(height: 16),
-                  
-                  if ((profile['profile_completion'] ?? 30) < 100)
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          Navigator.pushNamed(context, '/student-profile-setup');
-                        },
-                        icon: const Icon(Icons.edit_rounded),
-                        label: const Text('Complete Profile'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${_studentProfile?['profile_completion'] ?? 30}%',
+                      style: GoogleFonts.outfit(
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
+                  ),
                 ],
               ),
-            ),
-            
-            const SizedBox(height: 24),
-            
-            // Quick Actions
-            Text(
-              'Quick Actions',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textColor,
-              ),
-            ),
-            const SizedBox(height: 16),
-            
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
-              childAspectRatio: 1.2,
-              children: [
-                _buildActionCard(
-                  'View Profile',
-                  Icons.person_rounded,
-                  Colors.blue,
-                  () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const StudentProfileScreen(),
-                      ),
-                    );
-                  },
-                ),
-                _buildActionCard(
-                  'Job Applications',
-                  Icons.work_rounded,
-                  Colors.green,
-                  () {
-                    // TODO: Navigate to job applications
-                  },
-                ),
-                _buildActionCard(
-                  'Assessments',
-                  Icons.quiz_rounded,
-                  Colors.orange,
-                  () {
-                    // TODO: Navigate to assessments
-                  },
-                ),
-                _buildActionCard(
-                  'Events',
-                  Icons.event_rounded,
-                  Colors.purple,
-                  () {
-                    // TODO: Navigate to events
-                  },
-                ),
-              ],
             ),
           ],
-        ),
-      ),
-    );
-  }
 
-  Widget _buildInfoRow(String label, String value, {bool isLast = false}) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                color: Colors.grey[600],
-              ),
-            ),
-            Text(
-              value,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textColor,
-              ),
-            ),
-          ],
-        ),
-        if (!isLast) ...[
-          const SizedBox(height: 12),
-          Divider(color: Colors.grey[200]),
-          const SizedBox(height: 12),
+          // Stats Cards
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return Wrap(
+                spacing: 20,
+                runSpacing: 20,
+                alignment: WrapAlignment.start,
+                children: [
+                  _buildStatCardWrapper(
+                    context,
+                    StudentStatsCard(
+                      title: 'Applications Sent',
+                      value: '12',
+                      subtitle: 'This month',
+                      icon: Icons.work_outline_rounded,
+                      color: Colors.blue,
+                      onTap: () {},
+                    ),
+                    constraints.maxWidth,
+                  ),
+                  _buildStatCardWrapper(
+                    context,
+                    StudentStatsCard(
+                      title: 'Skill Score',
+                      value: '85%',
+                      subtitle: 'Above average',
+                      icon: Icons.trending_up_rounded,
+                      color: Colors.green,
+                      onTap: () {},
+                    ),
+                    constraints.maxWidth,
+                  ),
+                  _buildStatCardWrapper(
+                    context,
+                    StudentStatsCard(
+                      title: 'Assessments',
+                      value: '8',
+                      subtitle: 'Completed',
+                      icon: Icons.assignment_rounded,
+                      color: Colors.orange,
+                      onTap: () {},
+                    ),
+                    constraints.maxWidth,
+                  ),
+                  _buildStatCardWrapper(
+                    context,
+                    StudentStatsCard(
+                      title: 'Events Attended',
+                      value: '15',
+                      subtitle: 'This semester',
+                      icon: Icons.event_rounded,
+                      color: Colors.purple,
+                      onTap: () {},
+                    ),
+                    constraints.maxWidth,
+                  ),
+                ],
+              );
+            },
+          ),
+
+          const SizedBox(height: 32),
+
+          // Main Panels
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 1100) {
+                return const Column(
+                  children: [
+                    RecentActivitiesPanel(),
+                    SizedBox(height: 24),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: UpcomingEventsPanel()),
+                        SizedBox(width: 24),
+                        Expanded(child: QuickActionsPanel()),
+                      ],
+                    ),
+                  ],
+                );
+              } else {
+                return const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 5, child: RecentActivitiesPanel()),
+                    SizedBox(width: 24),
+                    Expanded(
+                      flex: 3,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          UpcomingEventsPanel(),
+                          SizedBox(height: 24),
+                          QuickActionsPanel(),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              }
+            },
+          ),
         ],
-      ],
+      ),
     );
   }
 
-  Widget _buildActionCard(String title, IconData icon, Color color, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 28),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textColor,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
+  Widget _buildStatCardWrapper(
+    BuildContext context,
+    Widget child,
+    double totalWidth,
+  ) {
+    double width;
+    if (totalWidth > 1200) {
+      width = (totalWidth - (3 * 20)) / 4; // 4 cards, 3 spaces
+    } else if (totalWidth > 700) {
+      width = (totalWidth - 20) / 2; // 2 cards, 1 space
+    } else {
+      width = totalWidth; // 1 card
+    }
+
+    if (width < 250) width = 250;
+
+    return SizedBox(width: width, child: child);
   }
 }

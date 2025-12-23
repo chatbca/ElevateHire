@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'features/college/presentation/dashboard/college_dashboard_screen.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'features/auth/presentation/role_selection_screen.dart';
 import 'features/auth/presentation/student_registration_screen.dart';
+import 'features/auth/presentation/college_registration_screen.dart';
+import 'features/auth/presentation/recruiter_registration_screen.dart';
 import 'features/student/presentation/student_profile_setup_screen.dart';
 import 'features/student/presentation/student_dashboard_screen.dart';
 import 'features/student/presentation/student_profile_screen.dart';
@@ -39,8 +42,11 @@ class ElevateHireApp extends StatelessWidget {
       routes: {
         '/': (context) => const AuthWrapper(),
         '/login': (context) => const LoginScreen(),
-        '/dashboard': (context) => const AppWrapper(),
+        '/role-selection': (context) => const RoleSelectionScreen(),
         '/student-register': (context) => const StudentRegistrationScreen(),
+        '/college-register': (context) => const CollegeRegistrationScreen(),
+        '/recruiter-register': (context) => const RecruiterRegistrationScreen(),
+        '/dashboard': (context) => const AppWrapper(),
         '/student-profile-setup': (context) => const StudentProfileSetupScreen(),
         '/student-dashboard': (context) => const StudentDashboardScreen(),
         '/student-profile': (context) => const StudentProfileScreen(),
@@ -111,16 +117,39 @@ class AppWrapper extends StatelessWidget {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () {
-                        // Restart the app
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (context) => const AppWrapper(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            // Restart the app
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (context) => const AppWrapper(),
+                              ),
+                            );
+                          },
+                          child: const Text('Retry'),
+                        ),
+                        const SizedBox(width: 16),
+                        ElevatedButton(
+                          onPressed: () async {
+                            // Force logout and go to login
+                            await Supabase.instance.client.auth.signOut();
+                            if (context.mounted) {
+                              Navigator.pushNamedAndRemoveUntil(
+                                context, 
+                                '/login', 
+                                (route) => false
+                              );
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange,
                           ),
-                        );
-                      },
-                      child: const Text('Retry'),
+                          child: const Text('Logout'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -135,8 +164,41 @@ class AppWrapper extends StatelessWidget {
               case 'student':
                 return const StudentDashboardScreen();
               case 'college':
+              case 'college_admin':
               case 'admin':
                 return const CollegeDashboardScreen();
+              case 'recruiter':
+              case 'HR':
+                // For now, redirect recruiters to a placeholder or college dashboard
+                // You can create a RecruiterDashboardScreen later
+                return const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.business_center_rounded,
+                        size: 64,
+                        color: Colors.orange,
+                      ),
+                      SizedBox(height: 16),
+                      Text(
+                        'Recruiter Dashboard',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'Coming Soon!',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
               default:
                 return Center(
                   child: Column(
@@ -189,6 +251,32 @@ class AppWrapper extends StatelessWidget {
       
       return response;
     } catch (e) {
+      // If profile doesn't exist, create a basic one
+      if (e.toString().contains('No rows found')) {
+        try {
+          // Create a basic profile for the user
+          await Supabase.instance.client.from('profiles').insert({
+            'id': user.id,
+            'email': user.email,
+            'role': user.userMetadata?['role'] ?? 'student',
+            'full_name': user.userMetadata?['full_name'] ?? 'User',
+            'profile_completion': 10,
+            'created_at': DateTime.now().toIso8601String(),
+            'updated_at': DateTime.now().toIso8601String(),
+          });
+          
+          // Try to fetch the profile again
+          final response = await Supabase.instance.client
+              .from('profiles')
+              .select('*')
+              .eq('id', user.id)
+              .single();
+          
+          return response;
+        } catch (createError) {
+          throw Exception('Failed to create user profile: $createError');
+        }
+      }
       throw Exception('Failed to load user profile: $e');
     }
   }

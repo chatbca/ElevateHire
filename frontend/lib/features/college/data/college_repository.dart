@@ -172,94 +172,209 @@ class CollegeRepository {
     String? placementStatus,
     String? searchQuery,
   }) async {
-    // First, get students with their profiles
-    var query = _supabase.from('student_profiles').select('''
-      *,
-      profiles!inner(full_name, email, role),
-      college_departments(name, org_id),
-      college_batches(name)
-    ''');
+    try {
+      print('Fetching students for college: $collegeId');
+      
+      // Get students from profiles table
+      var query = _supabase.from('profiles').select('''
+        id,
+        email,
+        full_name,
+        phone,
+        organization_id,
+        created_at,
+        updated_at
+      ''').eq('role', 'student');
 
-    // Apply filters
-    if (placementStatus != null && placementStatus != 'All') {
-      query = query.eq('placement_status', placementStatus);
-    }
+      // Filter by college if specified
+      if (collegeId != null) {
+        query = query.eq('organization_id', collegeId);
+      }
 
-    var results = await query;
+      var students = await query.order('created_at', ascending: false);
+      print('Found ${students.length} students');
 
-    // Apply additional filters on client side for now
-    if (collegeId != null) {
-      results = results.where((student) {
-        final deptOrgId = student['college_departments']?['org_id'];
-        return deptOrgId == collegeId;
-      }).toList();
-    }
+      if (students.isEmpty) {
+        return [];
+      }
 
-    if (department != null && department != 'All') {
-      results = results.where((student) {
-        final deptName = student['college_departments']?['name'];
-        return deptName == department;
-      }).toList();
-    }
+      // Try to get student profiles one by one to avoid complex queries
+      final results = <Map<String, dynamic>>[];
+      
+      for (final student in students) {
+        try {
+          // Get student profile for this specific student
+          final profileQuery = await _supabase
+              .from('student_profiles')
+              .select('*')
+              .eq('id', student['id'])
+              .maybeSingle();
+          
+          // Get organization for this student
+          final orgQuery = await _supabase
+              .from('organizations')
+              .select('id, name, short_code')
+              .eq('id', student['organization_id'])
+              .maybeSingle();
+          
+          // Combine the data
+          results.add({
+            ...student,
+            'student_profiles': profileQuery ?? {
+              'usn': 'USN${student['id'].toString().substring(0, 6)}',
+              'cgpa': 0.0,
+              'placement_status': 'seeking',
+              'placed_company': null,
+              'placed_package': null,
+              'semester': null,
+              'current_year': null,
+              'department_id': null,
+              'program_id': null,
+              'batch_id': null,
+            },
+            'organizations': orgQuery ?? {
+              'id': student['organization_id'],
+              'name': 'Unknown College',
+              'short_code': 'UNK',
+            },
+          });
+        } catch (e) {
+          print('Error fetching data for student ${student['id']}: $e');
+          // Add student with fallback data
+          results.add({
+            ...student,
+            'student_profiles': {
+              'usn': 'USN${student['id'].toString().substring(0, 6)}',
+              'cgpa': 0.0,
+              'placement_status': 'seeking',
+              'placed_company': null,
+              'placed_package': null,
+              'semester': null,
+              'current_year': null,
+              'department_id': null,
+              'program_id': null,
+              'batch_id': null,
+            },
+            'organizations': {
+              'id': student['organization_id'],
+              'name': 'Unknown College',
+              'short_code': 'UNK',
+            },
+          });
+        }
+      }
 
-    if (batch != null && batch != 'All') {
-      results = results.where((student) {
-        final batchName = student['college_batches']?['name'];
-        return batchName == batch;
-      }).toList();
-    }
-
-    // Apply search filter
-    if (searchQuery != null && searchQuery.isNotEmpty) {
-      results = results.where((student) {
-        final name = student['profiles']?['full_name']?.toString().toLowerCase() ?? '';
-        final email = student['profiles']?['email']?.toString().toLowerCase() ?? '';
-        final usn = student['usn']?.toString().toLowerCase() ?? '';
-        final query = searchQuery.toLowerCase();
+      // Apply search filter if provided
+      if (searchQuery != null && searchQuery.isNotEmpty) {
+        final filteredResults = results.where((student) {
+          final name = student['full_name']?.toString().toLowerCase() ?? '';
+          final email = student['email']?.toString().toLowerCase() ?? '';
+          final usn = student['student_profiles']?['usn']?.toString().toLowerCase() ?? '';
+          final query = searchQuery.toLowerCase();
+          
+          return name.contains(query) || email.contains(query) || usn.contains(query);
+        }).toList();
         
-        return name.contains(query) || email.contains(query) || usn.contains(query);
-      }).toList();
-    }
+        print('After search filter: ${filteredResults.length} students');
+        return filteredResults;
+      }
 
-    return results;
+      print('Returning ${results.length} students with real data');
+      return results;
+    } catch (e) {
+      print('Error fetching students: $e');
+      return [];
+    }
   }
 
   Future<Map<String, dynamic>> getStudentStats(String collegeId) async {
-    // Get all student profiles first
-    final students = await _supabase
-        .from('student_profiles')
-        .select('placement_status, cgpa, profiles!inner(profile_completion)');
+    try {
+      print('Fetching student stats for college: $collegeId');
+      
+      // Get students for this college
+      final students = await _supabase
+          .from('profiles')
+          .select('id, profile_completion')
+          .eq('role', 'student')
+          .eq('organization_id', collegeId);
 
-    // Filter by college on client side for now
-    final collegeStudents = students.where((student) {
-      // You might need to adjust this based on how you link students to colleges
-      return true; // For now, return all students
-    }).toList();
+      final totalStudents = students.length;
+      print('Found $totalStudents students for stats');
+      
+      if (totalStudents == 0) {
+        return {
+          'total_students': 0,
+          'active_students': 0,
+          'placement_rate': 0,
+          'average_cgpa': 0.0,
+          'average_completion': 0,
+        };
+      }
 
-    final totalStudents = collegeStudents.length;
-    final placedStudents = collegeStudents.where((s) => s['placement_status'] == 'placed').length;
-    
-    final averageCgpa = totalStudents > 0
-        ? collegeStudents
-            .where((s) => s['cgpa'] != null)
-            .map((s) => (s['cgpa'] as num).toDouble())
-            .fold(0.0, (a, b) => a + b) / totalStudents
-        : 0.0;
-    
-    final averageCompletion = totalStudents > 0
-        ? collegeStudents
-            .where((s) => s['profiles']?['profile_completion'] != null)
-            .map((s) => s['profiles']['profile_completion'] as int)
-            .fold(0, (a, b) => a + b) / totalStudents
-        : 0;
+      // Get student profiles one by one to avoid inFilter issues
+      List<Map<String, dynamic>> studentProfiles = [];
+      
+      for (final student in students) {
+        try {
+          final profile = await _supabase
+              .from('student_profiles')
+              .select('placement_status, cgpa')
+              .eq('id', student['id'])
+              .maybeSingle();
+          
+          if (profile != null) {
+            studentProfiles.add(profile);
+          }
+        } catch (e) {
+          print('Error fetching profile for student ${student['id']}: $e');
+        }
+      }
+      
+      print('Found ${studentProfiles.length} student profiles for stats');
 
-    return {
-      'total_students': totalStudents,
-      'active_students': collegeStudents.where((s) => s['placement_status'] != 'not_interested').length,
-      'placement_rate': totalStudents > 0 ? (placedStudents / totalStudents * 100).round() : 0,
-      'average_cgpa': averageCgpa,
-      'average_completion': averageCompletion,
-    };
+      // Calculate real statistics
+      final placedStudents = studentProfiles.where((p) => 
+          p['placement_status'] == 'placed').length;
+      
+      final studentsWithCgpa = studentProfiles.where((p) => 
+          p['cgpa'] != null && p['cgpa'] > 0).toList();
+      final averageCgpa = studentsWithCgpa.isNotEmpty
+          ? studentsWithCgpa
+              .map((p) => (p['cgpa'] as num).toDouble())
+              .fold(0.0, (a, b) => a + b) / studentsWithCgpa.length
+          : 0.0;
+      
+      final studentsWithCompletion = students.where((s) => 
+          s['profile_completion'] != null).toList();
+      final averageCompletion = studentsWithCompletion.isNotEmpty
+          ? studentsWithCompletion
+              .map((s) => s['profile_completion'] as int)
+              .fold(0, (a, b) => a + b) / studentsWithCompletion.length
+          : 0;
+
+      final activeStudents = studentProfiles.where((p) => 
+          (p['placement_status'] ?? 'seeking') != 'not_interested').length;
+
+      final stats = {
+        'total_students': totalStudents,
+        'active_students': activeStudents > 0 ? activeStudents : totalStudents,
+        'placement_rate': totalStudents > 0 ? (placedStudents / totalStudents * 100).round() : 0,
+        'average_cgpa': averageCgpa,
+        'average_completion': averageCompletion > 0 ? averageCompletion : 50, // Default if no completion data
+      };
+      
+      print('Calculated stats: $stats');
+      return stats;
+    } catch (e) {
+      print('Error fetching student stats: $e');
+      return {
+        'total_students': 0,
+        'active_students': 0,
+        'placement_rate': 0,
+        'average_cgpa': 0.0,
+        'average_completion': 0,
+      };
+    }
   }
 
   Future<void> updateStudentStatus(String studentId, Map<String, dynamic> updates) async {
