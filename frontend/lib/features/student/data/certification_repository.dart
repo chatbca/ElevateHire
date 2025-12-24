@@ -9,13 +9,21 @@ class CertificationRepository {
 
   // Get all certification providers
   Future<List<Map<String, dynamic>>> getCertificationProviders() async {
-    final response = await _supabase
-        .from('certification_providers')
-        .select()
-        .eq('is_active', true)
-        .order('trust_score', ascending: false);
-    
-    return response;
+    try {
+      final response = await _supabase
+          .from('certification_providers')
+          .select()
+          .eq('is_active', true)
+          .order('trust_score', ascending: false);
+      
+      return response;
+    } catch (e) {
+      // If table doesn't exist, throw a more descriptive error
+      if (e.toString().contains('relation "certification_providers" does not exist')) {
+        throw Exception('Certification system not set up. Please run the database migration first.');
+      }
+      rethrow;
+    }
   }
 
   // Get student's certifications

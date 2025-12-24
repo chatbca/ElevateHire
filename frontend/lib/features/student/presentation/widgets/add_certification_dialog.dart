@@ -85,66 +85,151 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                       ),
                       const SizedBox(height: 8),
                       providersAsync.when(
-                        data: (providers) => DropdownButtonFormField<String>(
-                          initialValue: _selectedProviderId,
-                          decoration: InputDecoration(
-                            hintText: 'Select certification provider',
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please select a provider';
-                            }
-                            return null;
-                          },
-                          items: providers.map((provider) {
-                            return DropdownMenuItem<String>(
-                              value: provider['id'],
+                        data: (providers) {
+                          if (providers.isEmpty) {
+                            return Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.orange[50],
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.orange[200]!),
+                              ),
                               child: Row(
                                 children: [
-                                  if (provider['logo_url'] != null)
-                                    Image.network(
-                                      provider['logo_url'],
-                                      width: 24,
-                                      height: 24,
-                                      errorBuilder: (_, __, ___) => const Icon(Icons.school, size: 24),
-                                    )
-                                  else
-                                    const Icon(Icons.school, size: 24),
+                                  Icon(Icons.warning, color: Colors.orange[600]),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          provider['name'],
-                                          style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
-                                        ),
-                                        Text(
-                                          'Trust Score: ${provider['trust_score']}%',
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 12,
-                                            color: Colors.grey[600],
-                                          ),
-                                        ),
-                                      ],
+                                    child: Text(
+                                      'No certification providers found. Please run the database migration first.',
+                                      style: GoogleFonts.outfit(color: Colors.orange[700]),
                                     ),
                                   ),
                                 ],
                               ),
                             );
-                          }).toList(),
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedProviderId = value;
-                            });
-                          },
+                          }
+                          
+                          return DropdownButtonFormField<String>(
+                            initialValue: _selectedProviderId,
+                            decoration: InputDecoration(
+                              hintText: 'Select certification provider',
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please select a provider';
+                              }
+                              return null;
+                            },
+                            items: providers.map((provider) {
+                              return DropdownMenuItem<String>(
+                                value: provider['id'],
+                                child: Row(
+                                  children: [
+                                    if (provider['logo_url'] != null)
+                                      Image.network(
+                                        provider['logo_url'],
+                                        width: 24,
+                                        height: 24,
+                                        errorBuilder: (_, __, ___) => const Icon(Icons.school, size: 24),
+                                      )
+                                    else
+                                      const Icon(Icons.school, size: 24),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            provider['name'],
+                                            style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+                                          ),
+                                          Text(
+                                            'Trust Score: ${provider['trust_score']}%',
+                                            style: GoogleFonts.outfit(
+                                              fontSize: 12,
+                                              color: Colors.grey[600],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedProviderId = value;
+                              });
+                            },
+                          );
+                        },
+                        loading: () => Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey[300]!),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            children: [
+                              SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              SizedBox(width: 12),
+                              Text('Loading providers...'),
+                            ],
+                          ),
                         ),
-                        loading: () => const CircularProgressIndicator(),
-                        error: (err, stack) => Text('Error loading providers: $err'),
+                        error: (err, stack) => Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.red[50],
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.red[200]!),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.error, color: Colors.red[600]),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      'Error loading providers',
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.red[700],
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Error: $err',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12,
+                                  color: Colors.red[600],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Please ensure the certification system database migration has been run.',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12,
+                                  color: Colors.red[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       
                       const SizedBox(height: 20),
