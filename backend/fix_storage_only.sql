@@ -22,7 +22,10 @@ CREATE POLICY "Users can upload their own profile photo" ON storage.objects
 
 CREATE POLICY "Users can update their own profile photo" ON storage.objects
   FOR UPDATE USING (
-    bucket_id = 'profile_photos' AND 
+    bucket_id = 'profile_photos' AND vojiogjiojrtortgopkrttgokefpfkd m mc f53poy876k99463
+    0  503
+    j62
+    5u4=t;l;mmzlma, .km4;4t6\=]\\ji,o2o'/5486
     (storage.foldername(name))[1] = auth.uid()::text
   );
 
@@ -45,4 +48,4 @@ VALUES (
   ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']
 ) ON CONFLICT (id) DO NOTHING;
 
-SELECT 'Storage policies fixed! Profile photo upload should work now.' as status;
+SELECT 'Storage policies fixed! Profile photo upload should work now.' as status;8io4ol57787+0opl/k6+6+03.0/.

@@ -58,6 +58,39 @@ class ImageService {
     }
   }
 
+  /// Upload certificate file to Supabase Storage and return the public URL
+  Future<String?> uploadCertificate(String filePath, String folderPath) async {
+    try {
+      // Generate unique filename
+      final String fileName = 'cert_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final String storagePath = '$folderPath/$fileName';
+
+      Uint8List fileBytes;
+      if (kIsWeb) {
+        // For web, filePath would be the XFile path
+        final XFile file = XFile(filePath);
+        fileBytes = await file.readAsBytes();
+      } else {
+        fileBytes = await File(filePath).readAsBytes();
+      }
+
+      // Upload to Supabase Storage
+      await _supabase.storage
+          .from('certificates')
+          .uploadBinary(storagePath, fileBytes);
+
+      // Get public URL
+      final String publicUrl = _supabase.storage
+          .from('certificates')
+          .getPublicUrl(storagePath);
+
+      return publicUrl;
+    } catch (e) {
+      debugPrint('Error uploading certificate: $e');
+      return null;
+    }
+  }
+
   /// Update user profile with new profile photo URL
   Future<bool> updateProfilePhoto(String userId, String photoUrl) async {
     try {

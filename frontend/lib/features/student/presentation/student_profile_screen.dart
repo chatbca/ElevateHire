@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 
 class StudentProfileScreen extends ConsumerStatefulWidget {
@@ -51,55 +52,129 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   Future<void> _loadStudentProfile() async {
     try {
       final user = Supabase.instance.client.auth.currentUser;
-      if (user == null) return;
-
-      // Load student profile with college information
-      final response = await Supabase.instance.client
-          .from('profiles')
-          .select('''
-            *,
-            organizations!inner(
-              id, name, type, logo_url, website, 
-              allowed_emails_domain, primary_color, tagline,
-              address_city, address_state, address_country
+      if (user == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No authenticated user found'),
+              backgroundColor: Colors.red,
             ),
-            college_departments(id, name),
-            college_programs(id, name, duration_years),
-            college_batches(id, name, start_year, end_year)
-          ''')
+          );
+        }
+        return;
+      }
+
+      // First get the basic profile
+      final profileResponse = await Supabase.instance.client
+          .from('profiles')
+          .select('*')
           .eq('id', user.id)
           .single();
 
-      setState(() {
-        _studentProfile = response;
-        _collegeInfo = response['organizations'];
-        _isLoading = false;
-        
-        // Populate controllers
-        _bioController.text = response['bio'] ?? '';
-        _phoneController.text = response['phone'] ?? '';
-        _addressController.text = response['address'] ?? '';
-        _linkedinController.text = response['linkedin_url'] ?? '';
-        _githubController.text = response['github_url'] ?? '';
-        _portfolioController.text = response['portfolio_url'] ?? '';
-        
-        // Populate skills and interests
-        if (response['skills'] != null) {
-          _skills.clear();
-          _skills.addAll(List<String>.from(response['skills']));
+      // Then get related data separately if IDs exist
+      Map<String, dynamic> enrichedProfile = Map<String, dynamic>.from(profileResponse);
+
+      // Get organization info if organization_id exists
+      if (profileResponse['organization_id'] != null) {
+        try {
+          final orgResponse = await Supabase.instance.client
+              .from('organizations')
+              .select('''
+                id, name, type, logo_url, website, 
+                allowed_emails_domain, primary_color, tagline,
+                address_city, address_state, address_country
+              ''')
+              .eq('id', profileResponse['organization_id'])
+              .single();
+          enrichedProfile['organizations'] = orgResponse;
+        } catch (e) {
+          // Organization not found, continue without it
+          print('Organization not found: $e');
         }
-        if (response['interests'] != null) {
-          _interests.clear();
-          _interests.addAll(List<String>.from(response['interests']));
+      }
+
+      // Get department info if department_id exists
+      if (profileResponse['department_id'] != null) {
+        try {
+          final deptResponse = await Supabase.instance.client
+              .from('college_departments')
+              .select('id, name')
+              .eq('id', profileResponse['department_id'])
+              .single();
+          enrichedProfile['college_departments'] = deptResponse;
+        } catch (e) {
+          // Department not found, continue without it
+          print('Department not found: $e');
         }
-      });
-    } catch (e) {
-      setState(() => _isLoading = false);
+      }
+
+      // Get program info if program_id exists
+      if (profileResponse['program_id'] != null) {
+        try {
+          final programResponse = await Supabase.instance.client
+              .from('college_programs')
+              .select('id, name, duration_years')
+              .eq('id', profileResponse['program_id'])
+              .single();
+          enrichedProfile['college_programs'] = programResponse;
+        } catch (e) {
+          // Program not found, continue without it
+          print('Program not found: $e');
+        }
+      }
+
+      // Get batch info if batch_id exists
+      if (profileResponse['batch_id'] != null) {
+        try {
+          final batchResponse = await Supabase.instance.client
+              .from('college_batches')
+              .select('id, name, start_year, end_year')
+              .eq('id', profileResponse['batch_id'])
+              .single();
+          enrichedProfile['college_batches'] = batchResponse;
+        } catch (e) {
+          // Batch not found, continue without it
+          print('Batch not found: $e');
+        }
+      }
+
       if (mounted) {
+        setState(() {
+          _studentProfile = enrichedProfile;
+          _collegeInfo = enrichedProfile['organizations'];
+          _isLoading = false;
+          
+          // Populate controllers
+          _bioController.text = enrichedProfile['bio'] ?? '';
+          _phoneController.text = enrichedProfile['phone'] ?? '';
+          _addressController.text = enrichedProfile['address'] ?? '';
+          _linkedinController.text = enrichedProfile['linkedin_url'] ?? '';
+          _githubController.text = enrichedProfile['github_url'] ?? '';
+          _portfolioController.text = enrichedProfile['portfolio_url'] ?? '';
+          
+          // Populate skills and interests
+          if (enrichedProfile['skills'] != null) {
+            _skills.clear();
+            _skills.addAll(List<String>.from(enrichedProfile['skills']));
+          }
+          if (enrichedProfile['interests'] != null) {
+            _interests.clear();
+            _interests.addAll(List<String>.from(enrichedProfile['interests']));
+          }
+        });
+      }
+    } catch (e) {
+      print('Error loading student profile: $e');
+      if (mounted) {
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error loading profile: $e'),
             backgroundColor: Colors.red,
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: _loadStudentProfile,
+            ),
           ),
         );
       }
@@ -164,6 +239,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         _interests.add(interest);
         _interestController.clear();
       });
+    }
+  }
+
+  Future<void> _launchUrl(String url) async {
+    if (await canLaunchUrl(Uri.parse(url))) {
+      await launchUrl(Uri.parse(url));
     }
   }
 
@@ -237,6 +318,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             
             // Skills & Interests
             _buildSkillsCard(),
+            const SizedBox(height: 24),
+            
+            // Social Links
+            _buildSocialLinksCard(),
           ],
         ),
       ),
@@ -461,6 +546,39 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               ),
             ],
           ),
+          
+          if (_collegeInfo!['website'] != null) ...[
+            const SizedBox(height: 16),
+            InkWell(
+              onTap: () => _launchUrl(_collegeInfo!['website']),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.language_rounded,
+                      size: 16,
+                      color: AppTheme.primaryColor,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Visit Website',
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -753,6 +871,84 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     );
   }
 
+  Widget _buildSocialLinksCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Social Links',
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textColor,
+            ),
+          ),
+          const SizedBox(height: 16),
+          
+          // LinkedIn
+          if (_isEditing)
+            TextFormField(
+              controller: _linkedinController,
+              decoration: const InputDecoration(
+                labelText: 'LinkedIn Profile',
+                hintText: 'https://linkedin.com/in/yourprofile',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.work_outline_rounded),
+              ),
+            )
+          else if (_studentProfile!['linkedin_url'] != null && _studentProfile!['linkedin_url'].isNotEmpty)
+            _buildSocialLinkRow('LinkedIn', _studentProfile!['linkedin_url'], Icons.work_outline_rounded),
+          
+          const SizedBox(height: 12),
+          
+          // GitHub
+          if (_isEditing)
+            TextFormField(
+              controller: _githubController,
+              decoration: const InputDecoration(
+                labelText: 'GitHub Profile',
+                hintText: 'https://github.com/yourusername',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.code_rounded),
+              ),
+            )
+          else if (_studentProfile!['github_url'] != null && _studentProfile!['github_url'].isNotEmpty)
+            _buildSocialLinkRow('GitHub', _studentProfile!['github_url'], Icons.code_rounded),
+          
+          const SizedBox(height: 12),
+          
+          // Portfolio
+          if (_isEditing)
+            TextFormField(
+              controller: _portfolioController,
+              decoration: const InputDecoration(
+                labelText: 'Portfolio Website',
+                hintText: 'https://yourportfolio.com',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.web_rounded),
+              ),
+            )
+          else if (_studentProfile!['portfolio_url'] != null && _studentProfile!['portfolio_url'].isNotEmpty)
+            _buildSocialLinkRow('Portfolio', _studentProfile!['portfolio_url'], Icons.web_rounded),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInfoRow(String label, String value, {bool isLast = false}) {
     return Column(
       children: [
@@ -788,6 +984,53 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           const SizedBox(height: 12),
         ],
       ],
+    );
+  }
+
+  Widget _buildSocialLinkRow(String label, String url, IconData icon) {
+    return InkWell(
+      onTap: () => _launchUrl(url),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.grey[50],
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey[200]!),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AppTheme.primaryColor),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    url,
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      color: Colors.grey[600],
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.open_in_new_rounded,
+              size: 16,
+              color: Colors.grey[600],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

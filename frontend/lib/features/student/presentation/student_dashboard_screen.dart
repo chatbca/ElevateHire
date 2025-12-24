@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import 'student_profile_screen_simple.dart';
 import 'resume_builder_launcher.dart';
+import 'certifications_screen.dart';
 import 'widgets/student_sidebar.dart';
 import 'widgets/student_stats_card.dart';
 import 'widgets/recent_activities_panel.dart';
@@ -43,7 +44,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
     // 6. Learning Paths
     const Center(child: Text("Learning Paths Module")),
     // 7. Certifications
-    const Center(child: Text("Certifications Module")),
+    const CertificationsScreen(),
     // 8. Practice Arena
     const Center(child: Text("Practice Arena Module")),
     // 9. Mock Tests
