@@ -51,6 +51,10 @@ dependencies:
   image_picker: ^1.0.4
   flutter_animate: ^4.5.2
   url_launcher: ^6.2.2
+  timeago: ^3.7.1
+  intl: ^0.20.2
+  share_plus: ^12.0.1
+  photo_view: ^0.15.0
 
 
 # For information on the generic Dart part of this file, see the
@@ -66,6 +70,7 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
+    - assets/images/
     - assets/images/logo.png
     - assets/templates/modern.png
     - assets/templates/classic.png
@@ -95,3 +100,4 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+  

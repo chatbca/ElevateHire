@@ -7,6 +7,7 @@ class StudentSidebar extends StatefulWidget {
   final Function(int) onItemSelected;
   final bool isCollapsed;
   final VoidCallback onToggleCollapse;
+  final bool isMobile; // New parameter
 
   const StudentSidebar({
     super.key,
@@ -14,6 +15,7 @@ class StudentSidebar extends StatefulWidget {
     required this.onItemSelected,
     required this.isCollapsed,
     required this.onToggleCollapse,
+    this.isMobile = false, // Default to false
   });
 
   @override
@@ -147,35 +149,47 @@ class _StudentSidebarState extends State<StudentSidebar> {
                 _buildSectionHeader('Dashboard'),
                 _buildNavItem(0, 'Home', Icons.dashboard_rounded),
                 _buildNavItem(1, 'My Profile', Icons.person_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Career Tools'),
                 _buildNavItem(2, 'Resume Builder', Icons.description_rounded),
                 _buildNavItem(3, 'Job Applications', Icons.work_rounded),
                 _buildNavItem(4, 'Interview Prep', Icons.video_call_rounded),
                 _buildNavItem(5, 'Skill Assessments', Icons.assignment_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Learning & Growth'),
                 _buildNavItem(6, 'Learning Paths', Icons.school_rounded),
-                _buildNavItem(7, 'Certifications', Icons.workspace_premium_rounded),
-                _buildNavItem(8, 'Practice Arena', Icons.sports_esports_rounded),
+                _buildNavItem(
+                  7,
+                  'Certifications',
+                  Icons.workspace_premium_rounded,
+                ),
+                _buildNavItem(
+                  8,
+                  'Practice Arena',
+                  Icons.sports_esports_rounded,
+                ),
                 _buildNavItem(9, 'Mock Tests', Icons.quiz_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Events & Opportunities'),
                 _buildNavItem(10, 'Campus Events', Icons.event_rounded),
                 _buildNavItem(11, 'Hackathons', Icons.code_rounded),
                 _buildNavItem(12, 'Workshops', Icons.build_rounded),
                 _buildNavItem(13, 'Webinars', Icons.record_voice_over_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Network & Connect'),
-                _buildNavItem(14, 'Alumni Network', Icons.connect_without_contact_rounded),
+                _buildNavItem(
+                  14,
+                  'Alumni Network',
+                  Icons.connect_without_contact_rounded,
+                ),
                 _buildNavItem(15, 'Mentorship', Icons.psychology_rounded),
                 _buildNavItem(16, 'Study Groups', Icons.group_rounded),
                 _buildNavItem(17, 'Messages', Icons.chat_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Progress & Analytics'),
                 _buildNavItem(18, 'My Progress', Icons.trending_up_rounded),

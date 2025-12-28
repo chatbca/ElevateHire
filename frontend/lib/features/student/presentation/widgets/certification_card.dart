@@ -18,7 +18,8 @@ class CertificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final certificateName = certification['certificate_name'] ?? 'Unknown Certificate';
+    final certificateName =
+        certification['certificate_name'] ?? 'Unknown Certificate';
     final validationStatus = certification['validation_status'] ?? 'pending';
     final validationScore = certification['validation_score'] ?? 0;
     final skillPointsAwarded = certification['skill_points_awarded'] ?? 0;
@@ -28,13 +29,16 @@ class CertificationCard extends StatelessWidget {
     final trustScore = provider?['trust_score'] ?? 0;
     final issueDate = certification['issue_date'];
     final expiryDate = certification['expiry_date'];
-    final extractedSkills = certification['extracted_skills'] as Map<String, dynamic>? ?? {};
+    final extractedSkills =
+        certification['extracted_skills'] as Map<String, dynamic>? ?? {};
 
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _getStatusColor(validationStatus).withValues(alpha: 0.3)),
+        border: Border.all(
+          color: _getStatusColor(validationStatus).withValues(alpha: 0.3),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -58,9 +62,14 @@ class CertificationCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: _getStatusColor(validationStatus).withValues(alpha: 0.1),
+                        color: _getStatusColor(
+                          validationStatus,
+                        ).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -95,7 +104,8 @@ class CertificationCard extends StatelessWidget {
                         }
                       },
                       itemBuilder: (context) => [
-                        if (validationStatus == 'pending' || validationStatus == 'rejected')
+                        if (validationStatus == 'pending' ||
+                            validationStatus == 'rejected')
                           const PopupMenuItem(
                             value: 'validate',
                             child: Row(
@@ -110,9 +120,16 @@ class CertificationCard extends StatelessWidget {
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete_rounded, size: 16, color: Colors.red),
+                              Icon(
+                                Icons.delete_rounded,
+                                size: 16,
+                                color: Colors.red,
+                              ),
                               SizedBox(width: 8),
-                              Text('Delete', style: TextStyle(color: Colors.red)),
+                              Text(
+                                'Delete',
+                                style: TextStyle(color: Colors.red),
+                              ),
                             ],
                           ),
                         ),
@@ -121,9 +138,9 @@ class CertificationCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Provider Info
                 Row(
                   children: [
@@ -146,10 +163,7 @@ class CertificationCard extends StatelessWidget {
                                 ),
                               ),
                             )
-                          : Icon(
-                              Icons.school_rounded,
-                              color: Colors.grey[600],
-                            ),
+                          : Icon(Icons.school_rounded, color: Colors.grey[600]),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -168,7 +182,11 @@ class CertificationCard extends StatelessWidget {
                           ),
                           Row(
                             children: [
-                              Icon(Icons.verified_rounded, size: 12, color: Colors.green[600]),
+                              Icon(
+                                Icons.verified_rounded,
+                                size: 12,
+                                color: Colors.green[600],
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 'Trust: ${trustScore}%',
@@ -184,9 +202,9 @@ class CertificationCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Certificate Name
                 Text(
                   certificateName,
@@ -198,14 +216,65 @@ class CertificationCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                
+
                 const SizedBox(height: 12),
-                
+
+                // Rejection Reason (if rejected)
+                if (validationStatus == 'rejected') ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red[50],
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.red[100]!),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 14,
+                              color: Colors.red[700],
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Reason for Rejection',
+                              style: GoogleFonts.outfit(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.red[700],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          (certification['validation_details']
+                                  as Map<String, dynamic>?)?['message'] ??
+                              'Unable to verify authenticity.',
+                          style: GoogleFonts.outfit(
+                            fontSize: 11,
+                            color: Colors.red[800],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+
                 // Validation Score (if validated)
                 if (validationStatus == 'validated' && validationScore > 0) ...[
                   Row(
                     children: [
-                      Icon(Icons.security_rounded, size: 16, color: Colors.green[600]),
+                      Icon(
+                        Icons.security_rounded,
+                        size: 16,
+                        color: Colors.green[600],
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         'Confidence: ${validationScore}%',
@@ -219,7 +288,7 @@ class CertificationCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
-                
+
                 // Skills Gained
                 if (extractedSkills.isNotEmpty) ...[
                   Text(
@@ -236,7 +305,10 @@ class CertificationCard extends StatelessWidget {
                     runSpacing: 4,
                     children: extractedSkills.keys.take(3).map((skill) {
                       return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.blue[50],
                           borderRadius: BorderRadius.circular(8),
@@ -254,12 +326,16 @@ class CertificationCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
-                
+
                 // Points Awarded
                 if (skillPointsAwarded > 0) ...[
                   Row(
                     children: [
-                      Icon(Icons.stars_rounded, size: 16, color: Colors.amber[600]),
+                      Icon(
+                        Icons.stars_rounded,
+                        size: 16,
+                        color: Colors.amber[600],
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         '+${skillPointsAwarded} skill points',
@@ -273,9 +349,9 @@ class CertificationCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                 ],
-                
+
                 const Spacer(),
-                
+
                 // Dates
                 if (issueDate != null || expiryDate != null) ...[
                   const Divider(),
@@ -319,7 +395,9 @@ class CertificationCard extends StatelessWidget {
                               style: GoogleFonts.outfit(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: _isExpired(expiryDate) ? Colors.red[600] : AppTheme.textColor,
+                                color: _isExpired(expiryDate)
+                                    ? Colors.red[600]
+                                    : AppTheme.textColor,
                               ),
                             ),
                           ],

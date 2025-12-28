@@ -10,7 +10,8 @@ class CertificationsScreen extends ConsumerStatefulWidget {
   const CertificationsScreen({super.key});
 
   @override
-  ConsumerState<CertificationsScreen> createState() => _CertificationsScreenState();
+  ConsumerState<CertificationsScreen> createState() =>
+      _CertificationsScreenState();
 }
 
 class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
@@ -35,254 +36,400 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      body: Column(
-        children: [
-          // Header Section
-          Container(
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'My Certifications',
-                          style: GoogleFonts.outfit(
-                            fontSize: 32,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textColor,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Upload and validate your professional certifications',
-                          style: GoogleFonts.outfit(
-                            fontSize: 16,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: () => _showSkillsBreakdown(),
-                          icon: const Icon(Icons.analytics_rounded),
-                          label: const Text('Skills Analytics'),
-                        ),
-                        const SizedBox(width: 16),
-                        FilledButton.icon(
-                          onPressed: () => _showAddCertificationDialog(),
-                          icon: const Icon(Icons.add_rounded),
-                          label: const Text('Add Certificate'),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 16,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                
-                const SizedBox(height: 24),
-                
-                // Stats Cards
-                certificationsAsync.when(
-                  data: (certifications) => _buildStatsCards(certifications),
-                  loading: () => _buildLoadingStats(),
-                  error: (_, __) => _buildErrorStats(),
-                ),
-              ],
-            ),
-          ),
-          
-          // Tab Bar
-          Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: AppTheme.primaryColor,
-              unselectedLabelColor: Colors.grey[600],
-              indicatorColor: AppTheme.primaryColor,
-              labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600),
-              tabs: const [
-                Tab(text: 'All Certificates'),
-                Tab(text: 'Validated'),
-                Tab(text: 'Pending'),
-                Tab(text: 'Skills Gained'),
-              ],
-            ),
-          ),
-          
-          // Content Area
-          Expanded(
-            child: certificationsAsync.when(
-              data: (certifications) => TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildCertificationsList(certifications, 'all'),
-                  _buildCertificationsList(certifications, 'validated'),
-                  _buildCertificationsList(certifications, 'pending'),
-                  _buildSkillsView(),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header Section
+            Container(
+              padding: const EdgeInsets.all(32),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
                 ],
               ),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(
-                child: Container(
-                  padding: const EdgeInsets.all(32),
-                  margin: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: Colors.red[50],
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.red[200]!),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.error_outline, size: 64, color: Colors.red[400]),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Database Setup Required',
-                        style: GoogleFonts.outfit(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.red[700],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'The certification system database tables are not set up yet.',
-                        style: GoogleFonts.outfit(
-                          fontSize: 14,
-                          color: Colors.red[600],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Error: $err',
-                        style: GoogleFonts.robotoMono(
-                          fontSize: 12,
-                          color: Colors.red[500],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth < 900) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'My Certifications',
+                              style: GoogleFonts.outfit(
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.textColor,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Upload and validate your professional certifications',
+                              style: GoogleFonts.outfit(
+                                fontSize: 16,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () => _showSkillsBreakdown(),
+                                  icon: const Icon(Icons.analytics_rounded),
+                                  label: const Text('Analytics'),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () => _showValidationInfo(context),
+                                  icon: const Icon(Icons.info_outline_rounded),
+                                  label: const Text('How it Works'),
+                                ),
+                                FilledButton.icon(
+                                  onPressed: () =>
+                                      _showAddCertificationDialog(),
+                                  icon: const Icon(Icons.add_rounded),
+                                  label: const Text('Add Certificate'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        );
+                      }
+
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          FilledButton.icon(
-                            onPressed: () => ref.invalidate(certificationsProvider),
-                            icon: const Icon(Icons.refresh_rounded),
-                            label: const Text('Retry'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Colors.red[600],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'My Certifications',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.textColor,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Upload and validate your professional certifications',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 16,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 16),
-                          OutlinedButton.icon(
-                            onPressed: () => _showSetupInstructions(context),
-                            icon: const Icon(Icons.help_outline),
-                            label: const Text('Setup Guide'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.red[600],
-                              side: BorderSide(color: Colors.red[600]!),
+                          Row(
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: () => _showSkillsBreakdown(),
+                                icon: const Icon(Icons.analytics_rounded),
+                                label: const Text('Skills Analytics'),
+                              ),
+                              const SizedBox(width: 16),
+                              OutlinedButton.icon(
+                                onPressed: () => _showValidationInfo(context),
+                                icon: const Icon(Icons.info_outline_rounded),
+                                label: const Text('How it Works'),
+                              ),
+                              const SizedBox(width: 16),
+                              FilledButton.icon(
+                                onPressed: () => _showAddCertificationDialog(),
+                                icon: const Icon(Icons.add_rounded),
+                                label: const Text('Add Certificate'),
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                    vertical: 16,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+
+                  const SizedBox(height: 24),
+
+                  // Stats Cards
+                  certificationsAsync.when(
+                    data: (certifications) => _buildStatsCards(certifications),
+                    loading: () => _buildLoadingStats(),
+                    error: (_, __) => _buildErrorStats(),
+                  ),
+                ],
+              ),
+            ),
+
+            // Tab Bar
+            Container(
+              color: Colors.white,
+              child: TabBar(
+                controller: _tabController,
+                labelColor: AppTheme.primaryColor,
+                unselectedLabelColor: Colors.grey[600],
+                indicatorColor: AppTheme.primaryColor,
+                labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+                tabs: const [
+                  Tab(text: 'All Certificates'),
+                  Tab(text: 'Validated'),
+                  Tab(text: 'Pending'),
+                  Tab(text: 'Skills Gained'),
+                ],
+              ),
+            ),
+
+            // Content Area
+            Expanded(
+              child: certificationsAsync.when(
+                data: (certifications) => TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildCertificationsList(certifications, 'all'),
+                    _buildCertificationsList(certifications, 'validated'),
+                    _buildCertificationsList(certifications, 'pending'),
+                    _buildSkillsView(),
+                  ],
+                ),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, stack) => SingleChildScrollView(
+                  padding: const EdgeInsets.all(32),
+                  child: Center(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 600),
+                      padding: const EdgeInsets.all(32),
+                      decoration: BoxDecoration(
+                        color: Colors.red[50],
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.red[200]!),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 64,
+                            color: Colors.red[400],
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Database Setup Required',
+                            style: GoogleFonts.outfit(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red[700],
                             ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'The certification system database tables are not set up yet.',
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              color: Colors.red[600],
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.red[100],
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'Error: $err',
+                              style: GoogleFonts.robotoMono(
+                                fontSize: 12,
+                                color: Colors.red[700],
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: () =>
+                                    ref.invalidate(certificationsProvider),
+                                icon: const Icon(Icons.refresh_rounded),
+                                label: const Text('Retry'),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.red[600],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    _showSetupInstructions(context),
+                                icon: const Icon(Icons.help_outline),
+                                label: const Text('Setup Guide'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.red[600],
+                                  side: BorderSide(color: Colors.red[600]!),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Please run the certification system migration in Supabase SQL Editor',
+                            style: GoogleFonts.outfit(
+                              fontSize: 12,
+                              color: Colors.red[600],
+                            ),
+                            textAlign: TextAlign.center,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Please run the certification system migration in Supabase SQL Editor',
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          color: Colors.red[600],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildStatsCards(List<Map<String, dynamic>> certifications) {
     final totalCerts = certifications.length;
-    final validatedCerts = certifications.where((c) => c['validation_status'] == 'validated').length;
-    final pendingCerts = certifications.where((c) => c['validation_status'] == 'pending').length;
-    final totalPoints = certifications.fold<int>(0, (sum, c) => sum + (c['skill_points_awarded'] as int? ?? 0));
+    final validatedCerts = certifications
+        .where((c) => c['validation_status'] == 'validated')
+        .length;
+    final pendingCerts = certifications
+        .where((c) => c['validation_status'] == 'pending')
+        .length;
+    final totalPoints = certifications.fold<int>(
+      0,
+      (sum, c) => sum + (c['skill_points_awarded'] as int? ?? 0),
+    );
 
-    return Row(
-      children: [
-        Expanded(
-          child: _buildStatCard(
-            'Total Certificates',
-            totalCerts.toString(),
-            'Uploaded',
-            Icons.workspace_premium_rounded,
-            AppTheme.primaryColor,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            'Validated',
-            validatedCerts.toString(),
-            '${totalCerts > 0 ? ((validatedCerts / totalCerts) * 100).round() : 0}% success rate',
-            Icons.verified_rounded,
-            Colors.green,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            'Pending Review',
-            pendingCerts.toString(),
-            'Awaiting validation',
-            Icons.pending_rounded,
-            Colors.orange,
-          ),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildStatCard(
-            'Skill Points',
-            totalPoints.toString(),
-            'Total earned',
-            Icons.stars_rounded,
-            Colors.purple,
-          ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 800) {
+          // Mobile/Tablet: 2x2 Grid
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      'Total Certificates',
+                      totalCerts.toString(),
+                      'Uploaded',
+                      Icons.workspace_premium_rounded,
+                      AppTheme.primaryColor,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildStatCard(
+                      'Validated',
+                      validatedCerts.toString(),
+                      '${totalCerts > 0 ? ((validatedCerts / totalCerts) * 100).round() : 0}% success rate',
+                      Icons.verified_rounded,
+                      Colors.green,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      'Pending Review',
+                      pendingCerts.toString(),
+                      'Awaiting validation',
+                      Icons.pending_rounded,
+                      Colors.orange,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildStatCard(
+                      'Skill Points',
+                      totalPoints.toString(),
+                      'Total earned',
+                      Icons.stars_rounded,
+                      Colors.purple,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }
+
+        // Desktop: 1 Row
+        return Row(
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                'Total Certificates',
+                totalCerts.toString(),
+                'Uploaded',
+                Icons.workspace_premium_rounded,
+                AppTheme.primaryColor,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _buildStatCard(
+                'Validated',
+                validatedCerts.toString(),
+                '${totalCerts > 0 ? ((validatedCerts / totalCerts) * 100).round() : 0}% success rate',
+                Icons.verified_rounded,
+                Colors.green,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _buildStatCard(
+                'Pending Review',
+                pendingCerts.toString(),
+                'Awaiting validation',
+                Icons.pending_rounded,
+                Colors.orange,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _buildStatCard(
+                'Skill Points',
+                totalPoints.toString(),
+                'Total earned',
+                Icons.stars_rounded,
+                Colors.purple,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildLoadingStats() {
     return Row(
-      children: List.generate(4, (index) => 
-        Expanded(
+      children: List.generate(
+        4,
+        (index) => Expanded(
           child: Container(
             margin: EdgeInsets.only(right: index < 3 ? 16 : 0),
             height: 100,
@@ -318,7 +465,13 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
     );
   }
 
-  Widget _buildStatCard(String title, String value, String subtitle, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String title,
+    String value,
+    String subtitle,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -368,25 +521,29 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
           ),
           Text(
             subtitle,
-            style: GoogleFonts.outfit(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[600]),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCertificationsList(List<Map<String, dynamic>> allCertifications, String filter) {
+  Widget _buildCertificationsList(
+    List<Map<String, dynamic>> allCertifications,
+    String filter,
+  ) {
     List<Map<String, dynamic>> filteredCertifications;
-    
+
     switch (filter) {
       case 'validated':
-        filteredCertifications = allCertifications.where((c) => c['validation_status'] == 'validated').toList();
+        filteredCertifications = allCertifications
+            .where((c) => c['validation_status'] == 'validated')
+            .toList();
         break;
       case 'pending':
-        filteredCertifications = allCertifications.where((c) => c['validation_status'] == 'pending').toList();
+        filteredCertifications = allCertifications
+            .where((c) => c['validation_status'] == 'pending')
+            .toList();
         break;
       default:
         filteredCertifications = allCertifications;
@@ -404,7 +561,9 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
             ),
             const SizedBox(height: 16),
             Text(
-              filter == 'all' ? 'No certificates uploaded yet' : 'No ${filter} certificates',
+              filter == 'all'
+                  ? 'No certificates uploaded yet'
+                  : 'No ${filter} certificates',
               style: GoogleFonts.outfit(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -414,10 +573,7 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
             const SizedBox(height: 8),
             Text(
               'Upload your first certificate to get started',
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                color: Colors.grey[500],
-              ),
+              style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[500]),
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
@@ -432,21 +588,33 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
 
     return Padding(
       padding: const EdgeInsets.all(24),
-      child: GridView.builder(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 24,
-          mainAxisSpacing: 24,
-          childAspectRatio: 1.2,
-        ),
-        itemCount: filteredCertifications.length,
-        itemBuilder: (context, index) {
-          final certification = filteredCertifications[index];
-          return CertificationCard(
-            certification: certification,
-            onTap: () => _viewCertificationDetails(certification),
-            onValidate: () => _validateCertification(certification),
-            onDelete: () => _deleteCertification(certification),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Determine number of columns based on available width
+          int crossAxisCount = 2;
+          if (constraints.maxWidth > 1200) {
+            crossAxisCount = 3;
+          } else if (constraints.maxWidth < 800) {
+            crossAxisCount = 1;
+          }
+
+          return GridView.builder(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              crossAxisSpacing: 24,
+              mainAxisSpacing: 24,
+              childAspectRatio: 1.2,
+            ),
+            itemCount: filteredCertifications.length,
+            itemBuilder: (context, index) {
+              final certification = filteredCertifications[index];
+              return CertificationCard(
+                certification: certification,
+                onTap: () => _viewCertificationDetails(certification),
+                onValidate: () => _validateCertification(certification),
+                onDelete: () => _deleteCertification(certification),
+              );
+            },
           );
         },
       ),
@@ -455,42 +623,94 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
 
   Widget _buildSkillsView() {
     final skillsAsync = ref.watch(studentSkillsProvider);
-    
+
     return skillsAsync.when(
-      data: (skills) => Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      data: (skills) {
+        if (skills.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.psychology_outlined,
+                  size: 64,
+                  color: Colors.grey[400],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'No skills gained yet',
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Upload and validate certificates to gain skill points',
+                  style: GoogleFonts.outfit(
+                    fontSize: 14,
+                    color: Colors.grey[500],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Column(
           children: [
-            Text(
-              'Skills Gained from Certifications',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textColor,
+            Container(
+              padding: const EdgeInsets.all(24),
+              child: Row(
+                children: [
+                  Text(
+                    'Skills Gained from Certifications',
+                    style: GoogleFonts.outfit(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textColor,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${skills.length} skills',
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
             Expanded(
-              child: GridView.builder(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 2.5,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: 2.5,
+                  ),
+                  itemCount: skills.length,
+                  itemBuilder: (context, index) {
+                    final skill = skills[index];
+                    return _buildSkillCard(skill);
+                  },
                 ),
-                itemCount: skills.length,
-                itemBuilder: (context, index) {
-                  final skill = skills[index];
-                  return _buildSkillCard(skill);
-                },
               ),
             ),
           ],
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, stack) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('Error loading skills: $err'),
         ),
       ),
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) => Center(child: Text('Error loading skills: $err')),
     );
   }
 
@@ -613,9 +833,11 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
 
   void _validateCertification(Map<String, dynamic> certification) async {
     try {
-      await ref.read(certificationRepositoryProvider).validateCertification(certification['id']);
+      await ref
+          .read(certificationRepositoryProvider)
+          .validateCertification(certification['id']);
       ref.invalidate(certificationsProvider);
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Certificate validation initiated')),
@@ -623,9 +845,9 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Validation failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Validation failed: $e')));
       }
     }
   }
@@ -635,7 +857,9 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Certificate'),
-        content: Text('Are you sure you want to delete "${certification['certificate_name']}"?'),
+        content: Text(
+          'Are you sure you want to delete "${certification['certificate_name']}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -652,9 +876,11 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
 
     if (confirmed == true) {
       try {
-        await ref.read(certificationRepositoryProvider).deleteCertification(certification['id']);
+        await ref
+            .read(certificationRepositoryProvider)
+            .deleteCertification(certification['id']);
         ref.invalidate(certificationsProvider);
-        
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Certificate deleted successfully')),
@@ -662,9 +888,9 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Delete failed: $e')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
         }
       }
     }
@@ -748,6 +974,100 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
           ),
         ],
       ),
+    );
+  }
+
+  void _showValidationInfo(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.verified_user_rounded, color: AppTheme.primaryColor),
+            const SizedBox(width: 12),
+            const Text('Certificate Validation Process'),
+          ],
+        ),
+        content: SizedBox(
+          width: 500,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Our Trust Engine automatically classifies and validates your certificates:',
+                style: GoogleFonts.outfit(fontSize: 14),
+              ),
+              const SizedBox(height: 16),
+              _buildInfoRow(
+                Icons.check_circle,
+                Colors.green,
+                'Category A: Auto-Verified',
+                'Top providers like Coursera, NPTEL, AWS. Verified instantly via URL/ID.',
+              ),
+              const SizedBox(height: 12),
+              _buildInfoRow(
+                Icons.school,
+                Colors.blue,
+                'Category B: College Verified',
+                'Certificates from your University. Sent to Faculty for manual approval.',
+              ),
+              const SizedBox(height: 12),
+              _buildInfoRow(
+                Icons.verified_user_outlined,
+                Colors.orange,
+                'Category C: Partially Verified',
+                'Internships & Companies. We verify domain and email authenticity.',
+              ),
+              const SizedBox(height: 12),
+              _buildInfoRow(
+                Icons.help_outline,
+                Colors.grey,
+                'Category D: Unverified',
+                'Other certificates. Low trust score until manually reviewed.',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, Color color, String title, String desc) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: color,
+                ),
+              ),
+              Text(
+                desc,
+                style: GoogleFonts.outfit(
+                  fontSize: 12,
+                  color: Colors.grey[700],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

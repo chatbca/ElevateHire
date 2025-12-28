@@ -109,7 +109,7 @@ class CertificationRepository {
     return response;
   }
 
-  // Validate certificate using Edge Function
+  // Validate certificate using Edge Function (with fallback)
   Future<void> validateCertification(String certificationId) async {
     try {
       // Get certification details
@@ -119,44 +119,50 @@ class CertificationRepository {
           .eq('id', certificationId)
           .single();
 
-      // Call validation Edge Function
-      final response = await _supabase.functions.invoke(
-        'validate-certificate',
-        body: {
-          'certificateId': certification['certificate_id'],
-          'certificateName': certification['certificate_name'],
-          'certificateUrl': certification['certificate_url'],
-          'providerId': certification['provider_id'],
-          'issueDate': certification['issue_date'],
-          'fileUrl': certification['certificate_file_url'],
-        },
-      );
+      try {
+        // Try to call validation Edge Function
+        final response = await _supabase.functions.invoke(
+          'validate-certificate',
+          body: {
+            'certificateId': certification['certificate_id'],
+            'certificateName': certification['certificate_name'],
+            'certificateUrl': certification['certificate_url'],
+            'providerId': certification['provider_id'],
+            'issueDate': certification['issue_date'],
+            'fileUrl': certification['certificate_file_url'],
+          },
+        );
 
-      if (response.data['success']) {
-        final validation = response.data['validation'];
-        
-        // Update certification with validation results
-        await _supabase
-            .from('student_certifications')
-            .update({
-              'validation_status': validation['status'],
-              'validation_method': validation['method'],
-              'validation_score': validation['confidence'],
-              'validation_details': validation['validationDetails'],
-              'extracted_skills': validation['extractedSkills'],
-              'validated_at': DateTime.now().toIso8601String(),
-            })
-            .eq('id', certificationId);
-      } else {
-        // Mark as failed validation
-        await _supabase
-            .from('student_certifications')
-            .update({
-              'validation_status': 'rejected',
-              'validation_details': {'error': response.data['error']},
-              'validated_at': DateTime.now().toIso8601String(),
-            })
-            .eq('id', certificationId);
+        if (response.data['success']) {
+          final validation = response.data['validation'];
+          
+          // Update certification with validation results
+          await _supabase
+              .from('student_certifications')
+              .update({
+                'validation_status': validation['status'],
+                'validation_method': validation['method'],
+                'validation_score': validation['confidence'],
+                'validation_details': validation['validationDetails'],
+                'extracted_skills': validation['extractedSkills'],
+                'validated_at': DateTime.now().toIso8601String(),
+              })
+              .eq('id', certificationId);
+        } else {
+          // Mark as failed validation
+          await _supabase
+              .from('student_certifications')
+              .update({
+                'validation_status': 'rejected',
+                'validation_details': {'error': response.data['error']},
+                'validated_at': DateTime.now().toIso8601String(),
+              })
+              .eq('id', certificationId);
+        }
+      } catch (edgeFunctionError) {
+        // Edge Function not deployed or failed - use fallback validation
+        print('Edge Function not available, using fallback validation: $edgeFunctionError');
+        await _fallbackValidation(certificationId, certification);
       }
     } catch (e) {
       print('Validation error: $e');
@@ -171,6 +177,148 @@ class CertificationRepository {
           .eq('id', certificationId);
       rethrow;
     }
+  }
+
+  // Fallback validation when Edge Function is not available
+  Future<void> _fallbackValidation(String certificationId, Map<String, dynamic> certification) async {
+    try {
+      // Get provider information
+      final provider = await _supabase
+          .from('certification_providers')
+          .select('*')
+          .eq('id', certification['provider_id'])
+          .single();
+
+      // Simple pattern-based validation
+      final certificateName = certification['certificate_name'] as String? ?? '';
+      final certificateUrl = certification['certificate_url'] as String?;
+      final providerId = certification['certificate_id'] as String?;
+      
+      int confidence = 0;
+      String validationMethod = 'fallback_pattern';
+      Map<String, dynamic> validationDetails = {};
+
+      // Basic validation checks
+      if (certificateName.isNotEmpty) {
+        confidence += 30;
+        validationDetails['name_provided'] = true;
+      }
+
+      if (certificateUrl != null && certificateUrl.isNotEmpty) {
+        if (certificateUrl.startsWith('https://')) {
+          confidence += 20;
+          validationDetails['secure_url'] = true;
+        }
+        
+        // Check if URL contains provider domain
+        final providerWebsite = provider['website_url'] as String? ?? '';
+        if (providerWebsite.isNotEmpty) {
+          try {
+            final urlDomain = Uri.parse(certificateUrl).host;
+            final providerDomain = Uri.parse(providerWebsite).host;
+            if (urlDomain.contains(providerDomain) || providerDomain.contains(urlDomain)) {
+              confidence += 30;
+              validationDetails['domain_match'] = true;
+            }
+          } catch (e) {
+            // Invalid URL format
+            validationDetails['url_format_error'] = true;
+          }
+        }
+      }
+
+      if (providerId != null && providerId.isNotEmpty && providerId.length >= 6) {
+        confidence += 20;
+        validationDetails['id_provided'] = true;
+      }
+
+      // Determine status based on confidence and provider trust score
+      final trustScore = provider['trust_score'] as int? ?? 80;
+      final adjustedConfidence = (confidence * trustScore / 100).round();
+      
+      String status;
+      if (adjustedConfidence >= 70) {
+        status = 'validated';
+      } else if (adjustedConfidence >= 40) {
+        status = 'pending';
+      } else {
+        status = 'rejected';
+      }
+
+      validationDetails['fallback_reason'] = 'Edge Function not available';
+      validationDetails['raw_confidence'] = confidence;
+      validationDetails['trust_score'] = trustScore;
+
+      // Extract basic skills from certificate name
+      final extractedSkills = await _extractBasicSkills(certificateName);
+
+      // Update certification with fallback validation results
+      await _supabase
+          .from('student_certifications')
+          .update({
+            'validation_status': status,
+            'validation_method': validationMethod,
+            'validation_score': adjustedConfidence,
+            'validation_details': validationDetails,
+            'extracted_skills': extractedSkills,
+            'validated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', certificationId);
+
+    } catch (e) {
+      print('Fallback validation error: $e');
+      // Mark as pending for manual review
+      await _supabase
+          .from('student_certifications')
+          .update({
+            'validation_status': 'pending',
+            'validation_method': 'fallback_failed',
+            'validation_details': {'error': e.toString(), 'requires_manual_review': true},
+            'validated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', certificationId);
+    }
+  }
+
+  // Extract basic skills from certificate name
+  Future<Map<String, dynamic>> _extractBasicSkills(String certificateName) async {
+    final extractedSkills = <String, dynamic>{};
+    
+    try {
+      // Get common skills from database
+      final skills = await _supabase
+          .from('skills_database')
+          .select('name, keywords')
+          .limit(50);
+
+      final nameWords = certificateName.toLowerCase().split(' ');
+      
+      for (final skill in skills) {
+        final skillName = skill['name'] as String;
+        final keywords = skill['keywords'] as List<dynamic>? ?? [];
+        
+        // Check if skill name or keywords appear in certificate name
+        if (nameWords.any((word) => skillName.toLowerCase().contains(word) || 
+                                   keywords.any((keyword) => keyword.toString().toLowerCase().contains(word)))) {
+          extractedSkills[skillName] = 70; // Basic confidence score
+        }
+      }
+    } catch (e) {
+      print('Skill extraction error: $e');
+      // Return basic skills based on common patterns
+      final name = certificateName.toLowerCase();
+      if (name.contains('python')) extractedSkills['Python'] = 60;
+      if (name.contains('javascript') || name.contains('js')) extractedSkills['JavaScript'] = 60;
+      if (name.contains('java')) extractedSkills['Java'] = 60;
+      if (name.contains('react')) extractedSkills['React'] = 60;
+      if (name.contains('node')) extractedSkills['Node.js'] = 60;
+      if (name.contains('aws')) extractedSkills['AWS'] = 60;
+      if (name.contains('cloud')) extractedSkills['Cloud Computing'] = 60;
+      if (name.contains('machine learning') || name.contains('ml')) extractedSkills['Machine Learning'] = 60;
+      if (name.contains('data science')) extractedSkills['Data Science'] = 60;
+    }
+    
+    return extractedSkills;
   }
 
   // Delete certification

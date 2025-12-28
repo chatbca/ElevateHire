@@ -7,21 +7,25 @@ import 'student_profile_screen_simple.dart';
 import 'resume_builder_launcher.dart';
 import 'certifications_screen.dart';
 import 'widgets/student_sidebar.dart';
-import 'widgets/student_stats_card.dart';
+
 import 'widgets/recent_activities_panel.dart';
 import 'widgets/upcoming_events_panel.dart';
 import 'widgets/quick_actions_panel.dart';
+import 'widgets/social_feed_panel.dart';
+import 'widgets/dashboard_stats_panel.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
 
   @override
-  ConsumerState<StudentDashboardScreen> createState() => _StudentDashboardScreenState();
+  ConsumerState<StudentDashboardScreen> createState() =>
+      _StudentDashboardScreenState();
 }
 
-class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen> {
+class _StudentDashboardScreenState
+    extends ConsumerState<StudentDashboardScreen> {
   int _selectedIndex = 0;
-  bool _isSidebarCollapsed = false;
+  bool _isSidebarCollapsed = true;
 
   // Placeholder Screens for navigation
   List<Widget> get _screens => [
@@ -79,36 +83,67 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      body: Row(
-        children: [
-          // Sidebar
-          StudentSidebar(
-            selectedIndex: _selectedIndex,
-            isCollapsed: _isSidebarCollapsed,
-            onToggleCollapse: () {
-              setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
-            },
-            onItemSelected: (index) {
-              if (index == 23) {
-                // Logout
-                _handleLogout();
-              } else {
-                setState(() => _selectedIndex = index);
-              }
-            },
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 900;
 
-          // Main Content
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: _selectedIndex < _screens.length ? _screens[_selectedIndex] : _screens[0],
-            ),
+        return Scaffold(
+          backgroundColor: Colors.grey[50],
+          // Use Drawer on mobile
+          drawer: isMobile
+              ? Drawer(
+                  width: 300,
+                  child: StudentSidebar(
+                    selectedIndex: _selectedIndex,
+                    isCollapsed: false, // Always expanded in drawer
+                    isMobile: true, // New flag to hide collapse button
+                    onToggleCollapse: () {}, // Noop in drawer
+                    onItemSelected: (index) {
+                      if (index == 23) {
+                        _handleLogout();
+                      } else {
+                        setState(() => _selectedIndex = index);
+                        Navigator.pop(context); // Close drawer
+                      }
+                    },
+                  ),
+                )
+              : null,
+          body: Row(
+            children: [
+              // Sidebar only on Desktop
+              if (!isMobile)
+                StudentSidebar(
+                  selectedIndex: _selectedIndex,
+                  isCollapsed: _isSidebarCollapsed,
+                  onToggleCollapse: () {
+                    setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
+                  },
+                  onItemSelected: (index) {
+                    if (index == 23) {
+                      _handleLogout();
+                    } else {
+                      setState(() => _selectedIndex = index);
+                    }
+                  },
+                ),
+
+              // Main Content
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: KeyedSubtree(
+                    key: ValueKey(_selectedIndex),
+                    child: _selectedIndex < _screens.length
+                        ? _screens[_selectedIndex]
+                        : _screens[0],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -125,9 +160,7 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Sign Out'),
           ),
         ],
@@ -138,7 +171,11 @@ class _StudentDashboardScreenState extends ConsumerState<StudentDashboardScreen>
       try {
         await Supabase.instance.client.auth.signOut();
         if (mounted) {
-          Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/login',
+            (route) => false,
+          );
         }
       } catch (e) {
         if (mounted) {
@@ -158,10 +195,12 @@ class _StudentDashboardHomeContent extends ConsumerStatefulWidget {
   const _StudentDashboardHomeContent();
 
   @override
-  ConsumerState<_StudentDashboardHomeContent> createState() => _StudentDashboardHomeContentState();
+  ConsumerState<_StudentDashboardHomeContent> createState() =>
+      _StudentDashboardHomeContentState();
 }
 
-class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardHomeContent> {
+class _StudentDashboardHomeContentState
+    extends ConsumerState<_StudentDashboardHomeContent> {
   Map<String, dynamic>? _studentProfile;
   Map<String, dynamic>? _collegeInfo;
   bool _isLoading = true;
@@ -192,12 +231,16 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
       print('Profile data: $profileResponse');
 
       // Then get related data separately if IDs exist
-      Map<String, dynamic> enrichedProfile = Map<String, dynamic>.from(profileResponse);
+      Map<String, dynamic> enrichedProfile = Map<String, dynamic>.from(
+        profileResponse,
+      );
 
       // Get organization info if organization_id exists
       if (profileResponse['organization_id'] != null) {
         try {
-          print('Loading organization with ID: ${profileResponse['organization_id']}');
+          print(
+            'Loading organization with ID: ${profileResponse['organization_id']}',
+          );
           final orgResponse = await Supabase.instance.client
               .from('organizations')
               .select('name, type, logo_url')
@@ -297,9 +340,7 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.red,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
             child: const Text('Sign Out'),
           ),
         ],
@@ -310,7 +351,11 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
       try {
         await Supabase.instance.client.auth.signOut();
         if (mounted) {
-          Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/login',
+            (route) => false,
+          );
         }
       } catch (e) {
         if (mounted) {
@@ -328,10 +373,11 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
   @override
   Widget build(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
-    final userName = _studentProfile?['full_name'] ?? 
-                     user?.userMetadata?['full_name'] ?? 
-                     user?.email?.split('@')[0] ?? 
-                     'Student';
+    final userName =
+        _studentProfile?['full_name'] ??
+        user?.userMetadata?['full_name'] ??
+        user?.email?.split('@')[0] ??
+        'Student';
     final collegeName = _collegeInfo?['name'] ?? 'Your College';
 
     if (_isLoading) {
@@ -348,91 +394,114 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
+                  // Wrap in Row to add Menu Button
                   children: [
-                    Text(
-                      collegeName,
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
-                        color: Colors.grey[600],
-                        fontWeight: FontWeight.w500,
+                    // Menu Button for Mobile
+                    if (Scaffold.maybeOf(context)?.hasDrawer ?? false)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: IconButton(
+                          onPressed: () {
+                            Scaffold.of(context).openDrawer();
+                          },
+                          icon: const Icon(Icons.menu_rounded, size: 28),
+                        ),
                       ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'Welcome back, $userName',
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            collegeName,
                             style: GoogleFonts.outfit(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
+                              fontSize: 16,
+                              color: Colors.grey[600],
+                              fontWeight: FontWeight.w500,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        // College Logo as Verification Badge
-                        if (_collegeInfo?['logo_url'] != null && _collegeInfo!['logo_url'].isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    _collegeInfo!['logo_url'],
-                                    width: 20,
-                                    height: 20,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return const Icon(
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  'Welcome back, $userName',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black87,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // College Logo as Verification Badge
+                              if (_collegeInfo?['logo_url'] != null &&
+                                  _collegeInfo!['logo_url'].isNotEmpty) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Image.network(
+                                          _collegeInfo!['logo_url'],
+                                          width: 20,
+                                          height: 20,
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) {
+                                                return const Icon(
+                                                  Icons.verified_rounded,
+                                                  color: Colors.green,
+                                                  size: 20,
+                                                );
+                                              },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Icon(
                                         Icons.verified_rounded,
                                         color: Colors.green,
-                                        size: 20,
-                                      );
-                                    },
+                                        size: 16,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.verified_rounded,
-                                  color: Colors.green,
-                                  size: 16,
+                              ] else ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryColor.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    'Student',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.primaryColor,
+                                    ),
+                                  ),
                                 ),
                               ],
-                            ),
-                          ),
-                        ] else ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'Student',
-                              style: GoogleFonts.outfit(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
+                            ],
                           ),
                         ],
-                      ],
+                      ),
                     ),
+                    // Close Menu Row and Outer Expanded
                   ],
                 ),
               ),
@@ -472,7 +541,8 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const StudentProfileScreenSimple(),
+                          builder: (context) =>
+                              const StudentProfileScreenSimple(),
                         ),
                       );
                     },
@@ -480,13 +550,22 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
                       children: [
                         CircleAvatar(
                           radius: 20,
-                          backgroundImage: _studentProfile?['profile_photo_url'] != null && _studentProfile!['profile_photo_url'].isNotEmpty
-                              ? NetworkImage(_studentProfile!['profile_photo_url'])
+                          backgroundImage:
+                              _studentProfile?['profile_photo_url'] != null &&
+                                  _studentProfile!['profile_photo_url']
+                                      .isNotEmpty
+                              ? NetworkImage(
+                                  _studentProfile!['profile_photo_url'],
+                                )
                               : null,
                           backgroundColor: AppTheme.primaryColor,
-                          child: _studentProfile?['profile_photo_url'] == null || _studentProfile!['profile_photo_url'].isEmpty
+                          child:
+                              _studentProfile?['profile_photo_url'] == null ||
+                                  _studentProfile!['profile_photo_url'].isEmpty
                               ? Text(
-                                  userName.isNotEmpty ? userName[0].toUpperCase() : 'S',
+                                  userName.isNotEmpty
+                                      ? userName[0].toUpperCase()
+                                      : 'S',
                                   style: GoogleFonts.outfit(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
@@ -530,7 +609,10 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
               margin: const EdgeInsets.only(bottom: 32),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppTheme.primaryColor, AppTheme.primaryColor.withValues(alpha: 0.8)],
+                  colors: [
+                    AppTheme.primaryColor,
+                    AppTheme.primaryColor.withValues(alpha: 0.8),
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -602,76 +684,33 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
             ),
           ],
 
-          // Stats Cards
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return Wrap(
-                spacing: 20,
-                runSpacing: 20,
-                alignment: WrapAlignment.start,
-                children: [
-                  _buildStatCardWrapper(
-                    context,
-                    StudentStatsCard(
-                      title: 'Applications Sent',
-                      value: '12',
-                      subtitle: 'This month',
-                      icon: Icons.work_outline_rounded,
-                      color: Colors.blue,
-                      onTap: () {},
-                    ),
-                    constraints.maxWidth,
-                  ),
-                  _buildStatCardWrapper(
-                    context,
-                    StudentStatsCard(
-                      title: 'Skill Score',
-                      value: '85%',
-                      subtitle: 'Above average',
-                      icon: Icons.trending_up_rounded,
-                      color: Colors.green,
-                      onTap: () {},
-                    ),
-                    constraints.maxWidth,
-                  ),
-                  _buildStatCardWrapper(
-                    context,
-                    StudentStatsCard(
-                      title: 'Assessments',
-                      value: '8',
-                      subtitle: 'Completed',
-                      icon: Icons.assignment_rounded,
-                      color: Colors.orange,
-                      onTap: () {},
-                    ),
-                    constraints.maxWidth,
-                  ),
-                  _buildStatCardWrapper(
-                    context,
-                    StudentStatsCard(
-                      title: 'Events Attended',
-                      value: '15',
-                      subtitle: 'This semester',
-                      icon: Icons.event_rounded,
-                      color: Colors.purple,
-                      onTap: () {},
-                    ),
-                    constraints.maxWidth,
-                  ),
-                ],
-              );
-            },
-          ),
+          // Stats Cards (Dynamic Skill Score Engine)
+          const DashboardStatsPanel(),
+          const SizedBox(height: 32),
 
           const SizedBox(height: 32),
 
           // Main Panels
           LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth < 1100) {
+              if (constraints.maxWidth < 800) {
+                // Mobile: Stack everything vertically
                 return const Column(
                   children: [
+                    SocialFeedPanel(),
+                    SizedBox(height: 24),
+                    UpcomingEventsPanel(),
+                    SizedBox(height: 24),
+                    QuickActionsPanel(),
+                    SizedBox(height: 24),
                     RecentActivitiesPanel(),
+                  ],
+                );
+              } else if (constraints.maxWidth < 1100) {
+                // Tablet: Feed on top, others in row
+                return const Column(
+                  children: [
+                    SocialFeedPanel(),
                     SizedBox(height: 24),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -681,22 +720,28 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
                         Expanded(child: QuickActionsPanel()),
                       ],
                     ),
+                    SizedBox(height: 24),
+                    RecentActivitiesPanel(),
                   ],
                 );
               } else {
                 return const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(flex: 5, child: RecentActivitiesPanel()),
+                    // Center Feed (LinkedIn Style)
+                    Expanded(flex: 5, child: SocialFeedPanel()),
                     SizedBox(width: 24),
+                    // Right Sidebar
                     Expanded(
                       flex: 3,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          UpcomingEventsPanel(),
-                          SizedBox(height: 24),
                           QuickActionsPanel(),
+                          SizedBox(height: 24),
+                          RecentActivitiesPanel(), // Moved here as requested
+                          SizedBox(height: 24),
+                          UpcomingEventsPanel(),
                         ],
                       ),
                     ),
@@ -708,24 +753,5 @@ class _StudentDashboardHomeContentState extends ConsumerState<_StudentDashboardH
         ],
       ),
     );
-  }
-
-  Widget _buildStatCardWrapper(
-    BuildContext context,
-    Widget child,
-    double totalWidth,
-  ) {
-    double width;
-    if (totalWidth > 1200) {
-      width = (totalWidth - (3 * 20)) / 4; // 4 cards, 3 spaces
-    } else if (totalWidth > 700) {
-      width = (totalWidth - 20) / 2; // 2 cards, 1 space
-    } else {
-      width = totalWidth; // 1 card
-    }
-
-    if (width < 250) width = 250;
-
-    return SizedBox(width: width, child: child);
   }
 }
