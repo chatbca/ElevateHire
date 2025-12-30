@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/clay_sidebar.dart';
 import '../../resume/presentation/template_selection_screen.dart';
+import '../../aptitude/presentation/screens/aptitude_home_screen.dart';
 import 'student_home_screen.dart';
 
 class StudentDashboardScreen extends StatefulWidget {
@@ -20,12 +21,12 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
     const StudentHomeScreen(),
     const Center(child: Text('My Profile Placeholder')),
     const TemplateSelectionScreen(), // Resume Builder
-    const Center(child: Text('Aptitude Center Placeholder')),
+    const AptitudeHomeScreen(), // Aptitude Center
     const Center(child: Text('Skill Courses Placeholder')),
     const Center(child: Text('Job Listings Placeholder')),
     const Center(child: Text('Achievements Placeholder')),
     const Center(child: Text('Mock Interview Placeholder')),
-    const Center(child: Text('Placement Tests Placeholder')),
+    const AptitudeHomeScreen(), // Mock Tests (same as Aptitude Center for now)
     const Center(child: Text('Progress Reports Placeholder')),
     const Center(child: Text('Messaging Placeholder')),
     const Center(child: Text('Events Placeholder')),

@@ -8,6 +8,7 @@ class AssessmentCard extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
+  final VoidCallback onViewQuestions;
 
   const AssessmentCard({
     super.key,
@@ -16,6 +17,7 @@ class AssessmentCard extends StatelessWidget {
     required this.onEdit,
     required this.onDuplicate,
     required this.onDelete,
+    required this.onViewQuestions,
   });
 
   @override
@@ -25,7 +27,7 @@ class AssessmentCard extends StatelessWidget {
     final isActive = assessment['isActive'] as bool;
     final totalAttempts = assessment['totalAttempts'] as int;
     final averageScore = assessment['averageScore'] as double;
-    
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -58,7 +60,9 @@ class AssessmentCard extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: _getCategoryColor(category).withValues(alpha: 0.1),
+                        color: _getCategoryColor(
+                          category,
+                        ).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -84,6 +88,9 @@ class AssessmentCard extends StatelessWidget {
                     PopupMenuButton<String>(
                       onSelected: (value) {
                         switch (value) {
+                          case 'view_questions':
+                            onViewQuestions();
+                            break;
                           case 'edit':
                             onEdit();
                             break;
@@ -96,6 +103,16 @@ class AssessmentCard extends StatelessWidget {
                         }
                       },
                       itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'view_questions',
+                          child: Row(
+                            children: [
+                              Icon(Icons.quiz_rounded, size: 16),
+                              SizedBox(width: 8),
+                              Text('View Questions'),
+                            ],
+                          ),
+                        ),
                         const PopupMenuItem(
                           value: 'edit',
                           child: Row(
@@ -120,9 +137,16 @@ class AssessmentCard extends StatelessWidget {
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete_rounded, size: 16, color: Colors.red),
+                              Icon(
+                                Icons.delete_rounded,
+                                size: 16,
+                                color: Colors.red,
+                              ),
                               SizedBox(width: 8),
-                              Text('Delete', style: TextStyle(color: Colors.red)),
+                              Text(
+                                'Delete',
+                                style: TextStyle(color: Colors.red),
+                              ),
                             ],
                           ),
                         ),
@@ -142,9 +166,9 @@ class AssessmentCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Assessment title and skill
                 Text(
                   assessment['title'],
@@ -156,9 +180,9 @@ class AssessmentCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                
+
                 const SizedBox(height: 4),
-                
+
                 Text(
                   'Skill: ${assessment['skill']}',
                   style: GoogleFonts.outfit(
@@ -167,9 +191,9 @@ class AssessmentCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Assessment details
                 Row(
                   children: [
@@ -186,9 +210,9 @@ class AssessmentCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 12),
-                
+
                 // Questions and passing score
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -209,9 +233,9 @@ class AssessmentCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const Spacer(),
-                
+
                 // Stats
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -265,9 +289,9 @@ class AssessmentCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                
+
                 const SizedBox(height: 12),
-                
+
                 // Status
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -278,7 +302,7 @@ class AssessmentCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: isActive 
+                        color: isActive
                             ? Colors.green.withValues(alpha: 0.1)
                             : Colors.grey.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),

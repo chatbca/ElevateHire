@@ -188,7 +188,7 @@ class _StudentSidebarState extends State<StudentSidebar> {
                 ),
                 _buildNavItem(15, 'Mentorship', Icons.psychology_rounded),
                 _buildNavItem(16, 'Study Groups', Icons.group_rounded),
-                _buildNavItem(17, 'Messages', Icons.chat_rounded),
+                _buildNavItem(17, 'My Network', Icons.network_locked_rounded),
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Progress & Analytics'),

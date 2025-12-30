@@ -32,7 +32,9 @@ class CollegeRepository {
     return await query.order('created_at', ascending: false);
   }
 
-  Future<Map<String, dynamic>> createEvent(Map<String, dynamic> eventData) async {
+  Future<Map<String, dynamic>> createEvent(
+    Map<String, dynamic> eventData,
+  ) async {
     final response = await _supabase
         .from('events')
         .insert(eventData)
@@ -42,17 +44,11 @@ class CollegeRepository {
   }
 
   Future<void> updateEvent(String eventId, Map<String, dynamic> updates) async {
-    await _supabase
-        .from('events')
-        .update(updates)
-        .eq('id', eventId);
+    await _supabase.from('events').update(updates).eq('id', eventId);
   }
 
   Future<void> deleteEvent(String eventId) async {
-    await _supabase
-        .from('events')
-        .delete()
-        .eq('id', eventId);
+    await _supabase.from('events').delete().eq('id', eventId);
   }
 
   Future<Map<String, dynamic>> getEventStats(String collegeId) async {
@@ -83,74 +79,259 @@ class CollegeRepository {
     String? category,
     bool? isActive,
   }) async {
-    var query = _supabase.from('assessments').select('''
-      *,
-      skills(name),
-      assessment_attempts(count)
-    ''');
+    try {
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) return [];
 
-    if (collegeId != null) {
-      query = query.eq('college_id', collegeId);
-    }
-    if (category != null && category != 'all') {
-      query = query.eq('category', category);
-    }
-    if (isActive != null) {
-      query = query.eq('is_active', isActive);
-    }
+      // 1. Fetch basics just like QuestionBankScreen
+      var query = _supabase
+          .from('aptitude_tests')
+          .select()
+          .eq('created_by', userId);
 
-    return await query.order('created_at', ascending: false);
+      if (category != null && category != 'all') {
+        // query = query.eq('test_type', category); // Optional
+      }
+
+      final response = await query.order('created_at', ascending: false);
+      final dataList = response as List<dynamic>;
+
+      // 2. Map manually (and safely)
+      return dataList
+          .map((test) {
+            return {
+              'id': test['id'],
+              'test_id': test['id'],
+              'title': test['title'] ?? 'Untitled',
+              'description': test['description'],
+              'category': test['test_type'] ?? 'aptitude',
+              'skill': 'General',
+              'difficulty': test['difficulty'] ?? 'intermediate',
+              'duration': test['duration_minutes'] ?? 0,
+              'totalQuestions': test['total_questions'] ?? 0,
+              'passingScore': test['passing_score'] ?? 0,
+              'isActive': test['is_active'] == true,
+              'totalAttempts': 0, // Temporarily 0 to fix buffering
+              'averageScore': 0.0,
+              'createdBy': 'Admin', // Placeholder
+              'created_at': test['created_at'],
+            };
+          })
+          .toList()
+          .cast<Map<String, dynamic>>();
+    } catch (e) {
+      print('Error fetching assessments: $e');
+      return [];
+    }
   }
 
-  Future<Map<String, dynamic>> createAssessment(Map<String, dynamic> assessmentData) async {
-    final response = await _supabase
-        .from('assessments')
-        .insert(assessmentData)
-        .select()
-        .single();
-    return response;
+  Future<Map<String, dynamic>> createAssessment(
+    Map<String, dynamic> assessmentData,
+  ) async {
+    // Logic to call RPC create_full_aptitude_test
+    // We need to split assessmentData into testData, questions (empty), assignmentData
+
+    // Minimal mapping from the simple dialog data:
+    final testData = {
+      'title': assessmentData['title'],
+      'description': assessmentData['instructions'], // description
+      'instructions': assessmentData['instructions'],
+      'module_id':
+          '00000000-0000-0000-0000-000000000000', // Placeholder or fetch
+      'test_type': assessmentData['category'],
+      'difficulty': assessmentData['difficulty'],
+      'duration_minutes': assessmentData['duration_minutes'],
+      'passing_score': assessmentData['passing_score'],
+      'organization_id': (await getOrganizationByUserId(
+        _supabase.auth.currentUser!.id,
+      ))?['id'],
+    };
+
+    final assignmentData = {
+      'assignment_type': 'all', // Default to all for now or draft
+      'assigned_by_role': 'college_admin',
+      'assigned_to_user': _supabase.auth.currentUser!.id, // Self for draft?
+      'is_mandatory': false,
+      'max_attempts': (assessmentData['allow_retakes'] == true) ? 3 : 1,
+      'start_date': DateTime.now().toIso8601String(),
+      'deadline': DateTime.now()
+          .add(const Duration(days: 30))
+          .toIso8601String(),
+    };
+
+    final response = await _supabase.rpc(
+      'create_full_aptitude_test',
+      params: {
+        'p_test_data': testData,
+        'p_questions_data': [],
+        'p_assignment_data': assessmentData['is_active'] == true
+            ? assignmentData
+            : null,
+      },
+    );
+
+    return response as Map<String, dynamic>;
   }
 
-  Future<void> updateAssessment(String assessmentId, Map<String, dynamic> updates) async {
+  Future<void> updateAssessment(
+    String assessmentId,
+    Map<String, dynamic> updates,
+  ) async {
     await _supabase
-        .from('assessments')
+        .from('aptitude_tests')
         .update(updates)
         .eq('id', assessmentId);
   }
 
   Future<void> deleteAssessment(String assessmentId) async {
+    await _supabase.from('aptitude_tests').delete().eq('id', assessmentId);
+  }
+
+  Future<Map<String, dynamic>?> getAssignment(String testId) async {
+    final response = await _supabase
+        .from('test_assignments')
+        .select()
+        .eq('test_id', testId)
+        .maybeSingle(); // Assumes 1 assignment per test for now
+    return response;
+  }
+
+  Future<void> updateAssignment(
+    String assignmentId,
+    Map<String, dynamic> updates,
+  ) async {
     await _supabase
-        .from('assessments')
-        .delete()
-        .eq('id', assessmentId);
+        .from('test_assignments')
+        .update(updates)
+        .eq('id', assignmentId);
   }
 
   Future<Map<String, dynamic>> getAssessmentStats(String collegeId) async {
-    final assessments = await _supabase
-        .from('assessments')
-        .select('is_active')
-        .eq('college_id', collegeId);
+    try {
+      final userId = _supabase.auth.currentUser?.id;
+      if (userId == null) throw Exception('User not authenticated');
 
-    final attempts = await _supabase
-        .from('assessment_attempts')
-        .select('score, status')
-        .eq('status', 'completed');
+      // 1. Get tests created by this user/college
+      final testsResponse = await _supabase
+          .from('aptitude_tests')
+          .select('id, is_active')
+          .eq('created_by', userId);
 
-    final totalAttempts = attempts.length;
-    final averageScore = totalAttempts > 0 
-        ? attempts.map((a) => a['score'] as double).reduce((a, b) => a + b) / totalAttempts
-        : 0.0;
-    final passRate = totalAttempts > 0
-        ? attempts.where((a) => (a['score'] as double) >= 70).length / totalAttempts * 100
-        : 0.0;
+      final tests = List<Map<String, dynamic>>.from(testsResponse);
+      final totalAssessments = tests.length;
+      final activeAssessments = tests
+          .where((t) => t['is_active'] == true)
+          .length;
 
-    return {
-      'total_assessments': assessments.length,
-      'active_assessments': assessments.where((a) => a['is_active'] == true).length,
-      'total_attempts': totalAttempts,
-      'average_score': averageScore,
-      'pass_rate': passRate,
-    };
+      if (tests.isEmpty) {
+        return {
+          'total_assessments': 0,
+          'active_assessments': 0,
+          'total_attempts': 0,
+          'average_score': 0.0,
+          'pass_rate': 0.0,
+        };
+      }
+
+      final testIds = tests.map((t) => t['id']).toList();
+
+      // 2. Get attempts for these tests
+      // Using .inFilter for robust Id matching
+      final attemptsResponse = await _supabase
+          .from('aptitude_attempts')
+          .select('score, status')
+          .filter('test_id', 'in', testIds);
+
+      final attempts = List<Map<String, dynamic>>.from(attemptsResponse);
+      final totalAttempts = attempts.length;
+
+      double averageScore = 0.0;
+      double passRate = 0.0;
+
+      if (totalAttempts > 0) {
+        final totalScore = attempts.fold<double>(
+          0,
+          (sum, item) => sum + (item['score'] as num).toDouble(),
+        );
+        averageScore = totalScore / totalAttempts;
+
+        final passedCount = attempts
+            .where((a) => a['status'] == 'passed')
+            .length;
+        passRate = (passedCount / totalAttempts) * 100;
+      }
+
+      return {
+        'total_assessments': totalAssessments,
+        'active_assessments': activeAssessments,
+        'total_attempts': totalAttempts,
+        'average_score': averageScore,
+        'pass_rate': passRate,
+      };
+    } catch (e) {
+      print('Error calculating assessment stats: $e');
+      return {
+        'total_assessments': 0,
+        'active_assessments': 0,
+        'total_attempts': 0,
+        'average_score': 0.0,
+        'pass_rate': 0.0,
+      };
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getAssessmentAttempts(
+    String assessmentId,
+  ) async {
+    // Join with profiles to get student names.
+    // Since student_id references auth.users(id) and not directly profiles(id),
+    // we cannot use the automatic join 'profiles:student_id'.
+    // We must fetch attempts first, then fetch profiles manually.
+
+    // 1. Fetch attempts
+    final response = await _supabase
+        .from('aptitude_attempts')
+        .select()
+        .eq('test_id', assessmentId)
+        .order('score', ascending: false);
+
+    final attempts = List<Map<String, dynamic>>.from(response);
+
+    if (attempts.isEmpty) return [];
+
+    // 2. Extract student IDs
+    final studentIds = attempts
+        .map((a) => a['student_id'] as String?)
+        .where((id) => id != null)
+        .toSet()
+        .toList();
+
+    if (studentIds.isEmpty) return attempts;
+
+    // 3. Fetch profiles
+    final profilesResponse = await _supabase
+        .from('profiles')
+        .select('id, full_name, email, avatar_url')
+        .filter('id', 'in', studentIds);
+
+    final profilesMap = {for (var p in profilesResponse) p['id'] as String: p};
+
+    // 4. Merge data
+    return attempts.map((attempt) {
+      final studentId = attempt['student_id'] as String?;
+      final profile = studentId != null ? profilesMap[studentId] : null;
+
+      return {
+        ...attempt,
+        'profiles':
+            profile ??
+            {
+              'full_name': 'Unknown Student',
+              'email': 'No Email',
+              'avatar_url': null,
+            },
+      };
+    }).toList();
   }
 
   Future<List<Map<String, dynamic>>> getSkills() async {
@@ -159,6 +340,51 @@ class CollegeRepository {
         .select()
         .eq('is_active', true)
         .order('name');
+  }
+
+  Future<List<Map<String, dynamic>>> getQuestions(String testId) async {
+    // 1. Fetch all questions (optionally filter by module if available to reduce load)
+    // Since we can't easily join or reliable filter JSONB tags in all Supabase versions via standard SDK
+    final response = await _supabase
+        .from('aptitude_questions')
+        .select()
+        .order('created_at');
+
+    final allQuestions = List<Map<String, dynamic>>.from(response);
+
+    // 2. Filter in Dart for the tag "test_id:UUID"
+    // tags is a List<dynamic> (JSONB list)
+    return allQuestions.where((q) {
+      final tags = q['tags'];
+      if (tags is List) {
+        return tags.contains('test_id:$testId');
+      }
+      return false;
+    }).toList();
+  }
+
+  Future<void> updateQuestion(
+    String questionId,
+    Map<String, dynamic> updates,
+  ) async {
+    await _supabase
+        .from('aptitude_questions')
+        .update(updates)
+        .eq('id', questionId);
+  }
+
+  Future<void> deleteQuestion(String questionId) async {
+    await _supabase.from('aptitude_questions').delete().eq('id', questionId);
+  }
+
+  Future<Map<String, dynamic>> createQuestion(
+    Map<String, dynamic> questionData,
+  ) async {
+    return await _supabase
+        .from('aptitude_questions')
+        .insert(questionData)
+        .select()
+        .single();
   }
 
   // =====================================================
@@ -174,9 +400,11 @@ class CollegeRepository {
   }) async {
     try {
       print('Fetching students for college: $collegeId');
-      
+
       // Get students from profiles table
-      var query = _supabase.from('profiles').select('''
+      var query = _supabase
+          .from('profiles')
+          .select('''
         id,
         email,
         full_name,
@@ -184,7 +412,8 @@ class CollegeRepository {
         organization_id,
         created_at,
         updated_at
-      ''').eq('role', 'student');
+      ''')
+          .eq('role', 'student');
 
       // Filter by college if specified
       if (collegeId != null) {
@@ -200,7 +429,7 @@ class CollegeRepository {
 
       // Try to get student profiles one by one to avoid complex queries
       final results = <Map<String, dynamic>>[];
-      
+
       for (final student in students) {
         try {
           // Get student profile for this specific student
@@ -209,34 +438,38 @@ class CollegeRepository {
               .select('*')
               .eq('id', student['id'])
               .maybeSingle();
-          
+
           // Get organization for this student
           final orgQuery = await _supabase
               .from('organizations')
               .select('id, name, short_code')
               .eq('id', student['organization_id'])
               .maybeSingle();
-          
+
           // Combine the data
           results.add({
             ...student,
-            'student_profiles': profileQuery ?? {
-              'usn': 'USN${student['id'].toString().substring(0, 6)}',
-              'cgpa': 0.0,
-              'placement_status': 'seeking',
-              'placed_company': null,
-              'placed_package': null,
-              'semester': null,
-              'current_year': null,
-              'department_id': null,
-              'program_id': null,
-              'batch_id': null,
-            },
-            'organizations': orgQuery ?? {
-              'id': student['organization_id'],
-              'name': 'Unknown College',
-              'short_code': 'UNK',
-            },
+            'student_profiles':
+                profileQuery ??
+                {
+                  'usn': 'USN${student['id'].toString().substring(0, 6)}',
+                  'cgpa': 0.0,
+                  'placement_status': 'seeking',
+                  'placed_company': null,
+                  'placed_package': null,
+                  'semester': null,
+                  'current_year': null,
+                  'department_id': null,
+                  'program_id': null,
+                  'batch_id': null,
+                },
+            'organizations':
+                orgQuery ??
+                {
+                  'id': student['organization_id'],
+                  'name': 'Unknown College',
+                  'short_code': 'UNK',
+                },
           });
         } catch (e) {
           print('Error fetching data for student ${student['id']}: $e');
@@ -269,12 +502,16 @@ class CollegeRepository {
         final filteredResults = results.where((student) {
           final name = student['full_name']?.toString().toLowerCase() ?? '';
           final email = student['email']?.toString().toLowerCase() ?? '';
-          final usn = student['student_profiles']?['usn']?.toString().toLowerCase() ?? '';
+          final usn =
+              student['student_profiles']?['usn']?.toString().toLowerCase() ??
+              '';
           final query = searchQuery.toLowerCase();
-          
-          return name.contains(query) || email.contains(query) || usn.contains(query);
+
+          return name.contains(query) ||
+              email.contains(query) ||
+              usn.contains(query);
         }).toList();
-        
+
         print('After search filter: ${filteredResults.length} students');
         return filteredResults;
       }
@@ -290,7 +527,7 @@ class CollegeRepository {
   Future<Map<String, dynamic>> getStudentStats(String collegeId) async {
     try {
       print('Fetching student stats for college: $collegeId');
-      
+
       // Get students for this college
       final students = await _supabase
           .from('profiles')
@@ -300,7 +537,7 @@ class CollegeRepository {
 
       final totalStudents = students.length;
       print('Found $totalStudents students for stats');
-      
+
       if (totalStudents == 0) {
         return {
           'total_students': 0,
@@ -313,7 +550,7 @@ class CollegeRepository {
 
       // Get student profiles one by one to avoid inFilter issues
       List<Map<String, dynamic>> studentProfiles = [];
-      
+
       for (final student in students) {
         try {
           final profile = await _supabase
@@ -321,7 +558,7 @@ class CollegeRepository {
               .select('placement_status, cgpa')
               .eq('id', student['id'])
               .maybeSingle();
-          
+
           if (profile != null) {
             studentProfiles.add(profile);
           }
@@ -329,40 +566,52 @@ class CollegeRepository {
           print('Error fetching profile for student ${student['id']}: $e');
         }
       }
-      
+
       print('Found ${studentProfiles.length} student profiles for stats');
 
       // Calculate real statistics
-      final placedStudents = studentProfiles.where((p) => 
-          p['placement_status'] == 'placed').length;
-      
-      final studentsWithCgpa = studentProfiles.where((p) => 
-          p['cgpa'] != null && p['cgpa'] > 0).toList();
+      final placedStudents = studentProfiles
+          .where((p) => p['placement_status'] == 'placed')
+          .length;
+
+      final studentsWithCgpa = studentProfiles
+          .where((p) => p['cgpa'] != null && p['cgpa'] > 0)
+          .toList();
       final averageCgpa = studentsWithCgpa.isNotEmpty
           ? studentsWithCgpa
-              .map((p) => (p['cgpa'] as num).toDouble())
-              .fold(0.0, (a, b) => a + b) / studentsWithCgpa.length
+                    .map((p) => (p['cgpa'] as num).toDouble())
+                    .fold(0.0, (a, b) => a + b) /
+                studentsWithCgpa.length
           : 0.0;
-      
-      final studentsWithCompletion = students.where((s) => 
-          s['profile_completion'] != null).toList();
+
+      final studentsWithCompletion = students
+          .where((s) => s['profile_completion'] != null)
+          .toList();
       final averageCompletion = studentsWithCompletion.isNotEmpty
           ? studentsWithCompletion
-              .map((s) => s['profile_completion'] as int)
-              .fold(0, (a, b) => a + b) / studentsWithCompletion.length
+                    .map((s) => s['profile_completion'] as int)
+                    .fold(0, (a, b) => a + b) /
+                studentsWithCompletion.length
           : 0;
 
-      final activeStudents = studentProfiles.where((p) => 
-          (p['placement_status'] ?? 'seeking') != 'not_interested').length;
+      final activeStudents = studentProfiles
+          .where(
+            (p) => (p['placement_status'] ?? 'seeking') != 'not_interested',
+          )
+          .length;
 
       final stats = {
         'total_students': totalStudents,
         'active_students': activeStudents > 0 ? activeStudents : totalStudents,
-        'placement_rate': totalStudents > 0 ? (placedStudents / totalStudents * 100).round() : 0,
+        'placement_rate': totalStudents > 0
+            ? (placedStudents / totalStudents * 100).round()
+            : 0,
         'average_cgpa': averageCgpa,
-        'average_completion': averageCompletion > 0 ? averageCompletion : 50, // Default if no completion data
+        'average_completion': averageCompletion > 0
+            ? averageCompletion
+            : 50, // Default if no completion data
       };
-      
+
       print('Calculated stats: $stats');
       return stats;
     } catch (e) {
@@ -377,7 +626,10 @@ class CollegeRepository {
     }
   }
 
-  Future<void> updateStudentStatus(String studentId, Map<String, dynamic> updates) async {
+  Future<void> updateStudentStatus(
+    String studentId,
+    Map<String, dynamic> updates,
+  ) async {
     await _supabase
         .from('student_profiles')
         .update(updates)
@@ -388,12 +640,16 @@ class CollegeRepository {
     final currentUserId = _supabase.auth.currentUser?.id;
     if (currentUserId == null) throw Exception('User not authenticated');
 
-    final messages = studentIds.map((studentId) => {
-      'sender_id': currentUserId,
-      'recipient_id': studentId,
-      'content': message,
-      'message_type': 'text',
-    }).toList();
+    final messages = studentIds
+        .map(
+          (studentId) => {
+            'sender_id': currentUserId,
+            'recipient_id': studentId,
+            'content': message,
+            'message_type': 'text',
+          },
+        )
+        .toList();
 
     await _supabase.from('messages').insert(messages);
   }
@@ -425,7 +681,9 @@ class CollegeRepository {
     return await query.order('created_at', ascending: false);
   }
 
-  Future<Map<String, dynamic>> createLearningPath(Map<String, dynamic> pathData) async {
+  Future<Map<String, dynamic>> createLearningPath(
+    Map<String, dynamic> pathData,
+  ) async {
     final response = await _supabase
         .from('learning_paths')
         .insert(pathData)
@@ -458,7 +716,9 @@ class CollegeRepository {
     return await query.order('created_at', ascending: false);
   }
 
-  Future<Map<String, dynamic>> createAnnouncement(Map<String, dynamic> announcementData) async {
+  Future<Map<String, dynamic>> createAnnouncement(
+    Map<String, dynamic> announcementData,
+  ) async {
     final response = await _supabase
         .from('announcements')
         .insert(announcementData)
@@ -498,11 +758,11 @@ class CollegeRepository {
     return result;
   }
 
-  Future<void> updateOrganization(String orgId, Map<String, dynamic> updates) async {
-    await _supabase
-        .from('organizations')
-        .update(updates)
-        .eq('id', orgId);
+  Future<void> updateOrganization(
+    String orgId,
+    Map<String, dynamic> updates,
+  ) async {
+    await _supabase.from('organizations').update(updates).eq('id', orgId);
   }
 
   // =====================================================

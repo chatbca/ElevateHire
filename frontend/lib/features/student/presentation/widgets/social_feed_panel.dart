@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:share_plus/share_plus.dart';
+import '../../../../features/networking/data/network_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
 import 'create_post_dialog.dart';
@@ -20,6 +21,8 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _posts = [];
   Map<String, dynamic>? _currentUserProfile;
+  final _networkRepository = NetworkRepository();
+  final Map<String, String> _connectionStatuses = {};
 
   @override
   void initState() {
@@ -62,8 +65,23 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
           .order('created_at', ascending: false)
           .limit(20);
 
+      final posts = List<Map<String, dynamic>>.from(response);
+
+      // Fetch connection statuses for authors
+      final uniqueAuthorIds = posts
+          .map((p) => (p['author'] as Map?)?['id'] as String?)
+          .where((id) => id != null && id != _supabase.auth.currentUser?.id)
+          .toSet();
+
+      for (final authorId in uniqueAuthorIds) {
+        if (authorId != null) {
+          _connectionStatuses[authorId] =
+              await _networkRepository.getConnectionStatus(authorId) ?? '';
+        }
+      }
+
       setState(() {
-        _posts = List<Map<String, dynamic>>.from(response);
+        _posts = posts;
         _isLoading = false;
       });
     } catch (e) {
@@ -72,38 +90,34 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
     }
   }
 
-  Future<void> _handleConnect(String targetUserId, int index) async {
+  Future<void> _handleConnect(String targetUserId) async {
     try {
       final currentUser = _supabase.auth.currentUser;
       if (currentUser == null) return;
-      if (currentUser.id == targetUserId) return; // Cannot connect to self
 
-      // Optimistic update (optional, but good for UI)
-      // Here we might just show a snackbar or change button state to 'Pending'
-
-      await _supabase.from('connections').insert({
-        'requester_id': currentUser.id,
-        'receiver_id': targetUserId,
-        'status': 'pending',
+      setState(() {
+        _connectionStatuses[targetUserId] = 'pending';
       });
+
+      await _networkRepository.sendConnectionRequest(targetUserId);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Connection request sent!'),
             backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
           ),
         );
-        // We could also update a local state to hide the button or show 'Pending'
-        // For now, simpler approach is fine or triggering a reload
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error sending request: $e'),
-          ), // Error might be duplicate key if already requested
-        );
+        setState(() {
+          _connectionStatuses.remove(targetUserId);
+        });
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
   }
@@ -354,8 +368,6 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
     final organization = author['organization'];
     final String orgName = organization?['name'] ?? '';
     final String? orgLogoUrl = organization?['logo_url'];
-    final String authorRole =
-        author['role'] ?? 'Student'; // Can map to readable string
     final timeAgo = timeago.format(DateTime.parse(post['created_at']));
     final content = post['content'] ?? '';
     final likesCount = post['likes_count'] ?? 0;
@@ -388,17 +400,38 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                   children: [
                     CircleAvatar(
                       radius: 20,
-                      backgroundColor: AppTheme.primaryColor.withValues(
-                        alpha: 0.1,
-                      ),
+                      backgroundColor:
+                          (author['role'] == 'admin' ||
+                                      author['role'] == 'college_admin'
+                                  ? Colors.orange
+                                  : AppTheme.primaryColor)
+                              .withOpacity(0.1),
                       backgroundImage:
-                          authorImageUrl != null && authorImageUrl.isNotEmpty
-                          ? NetworkImage(authorImageUrl)
-                          : null,
-                      child: authorImageUrl == null || authorImageUrl.isEmpty
+                          (author['role'] == 'admin' ||
+                                  author['role'] == 'college_admin') &&
+                              orgLogoUrl != null
+                          ? NetworkImage(orgLogoUrl)
+                          : (authorImageUrl != null && authorImageUrl.isNotEmpty
+                                ? NetworkImage(authorImageUrl)
+                                : null),
+                      child:
+                          ((author['role'] == 'admin' ||
+                                      author['role'] == 'college_admin') &&
+                                  orgLogoUrl == null) ||
+                              ((author['role'] != 'admin' &&
+                                      author['role'] != 'college_admin') &&
+                                  (authorImageUrl == null ||
+                                      authorImageUrl.isEmpty))
                           ? Icon(
-                              Icons.person_rounded,
-                              color: AppTheme.primaryColor,
+                              (author['role'] == 'admin' ||
+                                      author['role'] == 'college_admin')
+                                  ? Icons.school_rounded
+                                  : Icons.person_rounded,
+                              color:
+                                  (author['role'] == 'admin' ||
+                                      author['role'] == 'college_admin')
+                                  ? Colors.orange
+                                  : AppTheme.primaryColor,
                             )
                           : null,
                     ),
@@ -433,7 +466,11 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                         children: [
                           Flexible(
                             child: Text(
-                              authorName,
+                              (author['role'] == 'admin' ||
+                                          author['role'] == 'college_admin') &&
+                                      orgName.isNotEmpty
+                                  ? orgName
+                                  : authorName,
                               style: GoogleFonts.outfit(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
@@ -445,6 +482,7 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                           const SizedBox(width: 4),
                           // Admin/Recruiter Badge (Blue)
                           if (author['role'] == 'admin' ||
+                              author['role'] == 'college_admin' ||
                               author['role'] == 'recruiter')
                             const Icon(
                               Icons.verified,
@@ -453,52 +491,74 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                             ),
                         ],
                       ),
-                      Row(
-                        children: [
-                          // 4. College Logo (Real Image or Icon)
-                          if (orgName.isNotEmpty) ...[
-                            if (orgLogoUrl != null && orgLogoUrl.isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 4),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: Image.network(
-                                    orgLogoUrl,
-                                    width: 14,
-                                    height: 14,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Icon(
-                                      Icons.school,
-                                      size: 12,
-                                      color: Colors.grey[600],
+
+                      // Subtitle Logic
+                      if (author['role'] == 'admin' ||
+                          author['role'] == 'college_admin')
+                        Text(
+                          'Official Update',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            color: Colors.black54,
+                          ),
+                        )
+                      else if (author['role'] == 'recruiter')
+                        Text(
+                          orgName.isNotEmpty
+                              ? 'Recruiter at $orgName'
+                              : 'Recruiter',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                        )
+                      else
+                        Row(
+                          children: [
+                            if (orgName.isNotEmpty) ...[
+                              if (orgLogoUrl != null && orgLogoUrl.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Image.network(
+                                      orgLogoUrl,
+                                      width: 14,
+                                      height: 14,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Icon(
+                                        Icons.school,
+                                        size: 12,
+                                        color: Colors.grey[600],
+                                      ),
                                     ),
                                   ),
+                                )
+                              else
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: Icon(
+                                    Icons.school,
+                                    size: 12,
+                                    color: Colors.grey[600],
+                                  ),
                                 ),
-                              )
-                            else
-                              Padding(
-                                padding: const EdgeInsets.only(right: 4),
-                                child: Icon(
-                                  Icons.school,
-                                  size: 12,
+                            ],
+                            Expanded(
+                              child: Text(
+                                orgName.isNotEmpty
+                                    ? 'student at $orgName'
+                                    : 'Student',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12,
                                   color: Colors.grey[600],
                                 ),
+                                overflow: TextOverflow.ellipsis,
                               ),
-                          ],
-                          Expanded(
-                            child: Text(
-                              orgName.isNotEmpty
-                                  ? '$authorRole at $orgName'
-                                  : authorRole,
-                              style: GoogleFonts.outfit(
-                                fontSize: 12,
-                                color: Colors.grey[600],
-                              ),
-                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+
                       Text(
                         timeAgo,
                         style: GoogleFonts.outfit(
@@ -510,20 +570,58 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                   ),
                 ),
                 // Connect or Follow Button
-                if (author['id'] != _supabase.auth.currentUser?.id)
-                  TextButton(
-                    onPressed: () => _handleConnect(
-                      author['id'],
-                      index,
-                    ), // Use actual author ID
-                    child: Text(
-                      '+ Connect',
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
-                      ),
-                    ),
+                if (author['id'] != _supabase.auth.currentUser?.id) ...[
+                  Builder(
+                    builder: (context) {
+                      final status = _connectionStatuses[author['id']];
+
+                      if (status == 'accepted') {
+                        return TextButton.icon(
+                          onPressed: null,
+                          icon: const Icon(
+                            Icons.check,
+                            size: 16,
+                            color: Colors.green,
+                          ),
+                          label: Text(
+                            'Connected',
+                            style: GoogleFonts.outfit(
+                              color: Colors.green,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        );
+                      } else if (status == 'pending') {
+                        return TextButton.icon(
+                          onPressed: null,
+                          icon: const Icon(
+                            Icons.access_time,
+                            size: 16,
+                            color: Colors.orange,
+                          ),
+                          label: Text(
+                            'Pending',
+                            style: GoogleFonts.outfit(
+                              color: Colors.orange,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        );
+                      } else {
+                        return TextButton(
+                          onPressed: () => _handleConnect(author['id']),
+                          child: Text(
+                            '+ Connect',
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.primaryColor,
+                            ),
+                          ),
+                        );
+                      }
+                    },
                   ),
+                ],
               ],
             ),
           ),

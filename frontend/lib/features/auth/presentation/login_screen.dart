@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_theme.dart';
 import 'auth_controller.dart';
 
+import 'widgets/platform_analytics_board.dart';
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -50,246 +52,282 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     return Scaffold(
-      body: Stack(
-        children: [
-          // Background Gradient
-          Container(decoration: AppTheme.gradientBackground),
+      body: Container(
+        decoration: AppTheme.gradientBackground,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Desktop View (Split Layout)
+            // Triggering Hot Reload for updates
+            if (constraints.maxWidth > 1000) {
+              return Row(
+                children: [
+                  // Left Side: Analytics Dashboard
+                  Expanded(flex: 6, child: const PlatformAnalyticsBoard()),
 
-          // Logo (Background Layer)
-          Positioned(
-            top: 60,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: SizedBox(
-                width: 500,
-                height: 500,
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  fit: BoxFit.contain,
-                ),
-              ).animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
-            ),
-          ),
+                  // Right Side: Login Form
+                  Expanded(
+                    flex: 4,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24.0),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: _buildLoginForm(authState),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
 
-          // Foreground Content
-          Center(
-            child: SingleChildScrollView(
+            // Mobile/Tablet View (Centered Layout)
+            // Mobile/Tablet View (Vertical Layout)
+            return SingleChildScrollView(
               padding: const EdgeInsets.all(24.0),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const SizedBox(height: 350), // Spacing for Logo
-
-                  Text(
-                    'ElevateHire',
-                    style: GoogleFonts.outfit(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: _buildLoginForm(authState),
                     ),
-                  ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
+                  ),
+                  const SizedBox(height: 64),
 
-                  Text(
-                    'Intelligent Placement System',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      color: Colors.grey[600],
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.2, end: 0),
-
-                  const SizedBox(height: 24),
-
-                  // Login Card
-                  Container(
-                        padding: const EdgeInsets.all(32),
-                        decoration: AppTheme.clayDecoration,
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                'Welcome Back',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryColor,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Login to your account',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 16,
-                                  color: Colors.grey[600],
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 32),
-
-                              // Role Toggle
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF0F4F8),
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Row(
-                                  children: [
-                                    _buildRoleButton('Student', Icons.school),
-                                    _buildRoleButton(
-                                      'Recruiter',
-                                      Icons.business_center,
-                                    ),
-                                    _buildRoleButton(
-                                      'College',
-                                      Icons.account_balance,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-
-                              // Email Input
-                              TextFormField(
-                                controller: _emailController,
-                                decoration: const InputDecoration(
-                                  hintText: 'Email',
-                                  prefixIcon: Icon(Icons.email_outlined),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Required';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              const SizedBox(height: 16),
-
-                              // Password Input
-                              TextFormField(
-                                controller: _passwordController,
-                                obscureText: !_isPasswordVisible,
-                                decoration: InputDecoration(
-                                  hintText: 'Password',
-                                  prefixIcon: const Icon(Icons.lock_outline),
-                                  suffixIcon: IconButton(
-                                    icon: Icon(
-                                      _isPasswordVisible
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
-                                    onPressed: () {
-                                      setState(() {
-                                        _isPasswordVisible =
-                                            !_isPasswordVisible;
-                                      });
-                                    },
-                                  ),
-                                ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return 'Required';
-                                  }
-                                  return null;
-                                },
-                              ),
-
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton(
-                                  onPressed: () {
-                                    // TODO: Implement Forgot Password
-                                  },
-                                  child: Text(
-                                    'Forgot password?',
-                                    style: GoogleFonts.outfit(
-                                      color: AppTheme.primaryColor,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(height: 24),
-
-                              // Login Button
-                              FilledButton(
-                                    onPressed: authState.isLoading
-                                        ? null
-                                        : _login,
-                                    child: authState.isLoading
-                                        ? const SizedBox(
-                                            height: 24,
-                                            width: 24,
-                                            child: CircularProgressIndicator(
-                                              color: Colors.white,
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Text('Login'),
-                                  )
-                                  .animate(target: authState.isLoading ? 0 : 1)
-                                  .scale(duration: 200.ms),
-
-                              const SizedBox(height: 16),
-
-                              // Sign Up Link
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    "Don't have an account? ",
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => Navigator.pushNamed(context, '/role-selection'),
-                                    child: Text(
-                                      'Sign Up',
-                                      style: GoogleFonts.outfit(
-                                        fontWeight: FontWeight.bold,
-                                        color: AppTheme.primaryColor,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                      .animate()
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        duration: 600.ms,
-                        curve: Curves.easeOutQuad,
-                      )
-                      .fadeIn(duration: 600.ms),
-
-                  const SizedBox(height: 32),
-
-                  // Motivational Quote
-                  Text(
-                    '"Your journey to a successful career starts here."',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontStyle: FontStyle.italic,
-                      color: AppTheme.primaryColor.withValues(alpha: 0.8),
-                    ),
-                    textAlign: TextAlign.center,
-                  ).animate().fadeIn(delay: 800.ms),
+                  // Show Analytics Board below login on mobile
+                  const PlatformAnalyticsBoard(),
                 ],
               ),
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
+    );
+  }
+
+  Widget _buildLoginForm(AsyncValue<void> authState) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // Logo
+        SizedBox(
+          width: 400, // Width-based sizing to prevent vertical gaps
+          child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
+        ).animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
+
+        // Removed spacing as requested
+        Transform.translate(
+          offset: const Offset(0, -80),
+          child: Column(
+            children: [
+              Text(
+                'ElevateHire',
+                style: GoogleFonts.outfit(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primaryColor,
+                ),
+              ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
+
+              Text(
+                'Intelligent Placement System',
+                style: GoogleFonts.outfit(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.2, end: 0),
+            ],
+          ),
+        ),
+
+        // Login Card
+        Transform.translate(
+              offset: const Offset(0, -60),
+              child: Container(
+                padding: const EdgeInsets.all(32),
+                decoration: AppTheme.clayDecoration,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Welcome Back',
+                            style: GoogleFonts.outfit(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.primaryColor,
+                            ),
+                          ),
+                          // ...
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Login to your account',
+                        style: GoogleFonts.outfit(
+                          fontSize: 16,
+                          color: Colors.grey[600],
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 32),
+
+                      // Role Toggle
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F4F8),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            _buildRoleButton('Student', Icons.school),
+                            _buildRoleButton(
+                              'Recruiter',
+                              Icons.business_center,
+                            ),
+                            _buildRoleButton('College', Icons.account_balance),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Email Input
+                      TextFormField(
+                        controller: _emailController,
+                        decoration: const InputDecoration(
+                          hintText: 'Email',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Required';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Password Input
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: !_isPasswordVisible,
+                        decoration: InputDecoration(
+                          hintText: 'Password',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _isPasswordVisible
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _isPasswordVisible = !_isPasswordVisible;
+                              });
+                            },
+                          ),
+                        ),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Required';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () {
+                            // TODO: Implement Forgot Password
+                          },
+                          child: Text(
+                            'Forgot password?',
+                            style: GoogleFonts.outfit(
+                              color: AppTheme.primaryColor,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Login Button
+                      FilledButton(
+                            onPressed: authState.isLoading ? null : _login,
+                            child: authState.isLoading
+                                ? const SizedBox(
+                                    height: 24,
+                                    width: 24,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Login'),
+                          )
+                          .animate(target: authState.isLoading ? 0 : 1)
+                          .scale(duration: 200.ms),
+
+                      const SizedBox(height: 16),
+
+                      // Sign Up Link
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "Don't have an account? ",
+                            style: GoogleFonts.outfit(color: Colors.grey[600]),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                Navigator.pushNamed(context, '/role-selection'),
+                            child: Text(
+                              'Sign Up',
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+            .animate()
+            .slideY(
+              begin: 0.2,
+              end: 0,
+              duration: 600.ms,
+              curve: Curves.easeOutQuad,
+            )
+            .fadeIn(duration: 600.ms),
+
+        const SizedBox(height: 32),
+
+        // Motivational Quote
+        Text(
+          '"Your journey to a successful career starts here."',
+          style: GoogleFonts.outfit(
+            fontSize: 14,
+            fontStyle: FontStyle.italic,
+            color: AppTheme.primaryColor.withValues(alpha: 0.8),
+          ),
+          textAlign: TextAlign.center,
+        ).animate().fadeIn(delay: 800.ms),
+      ],
     );
   }
 

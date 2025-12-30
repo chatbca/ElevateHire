@@ -26,7 +26,7 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
-      width: widget.isCollapsed ? 120 : 400, // Massive Sidebar
+      width: widget.isCollapsed ? 80 : 280, // Slimmer Sidebar
       height: double.infinity,
       curve: Curves.easeInOut,
       decoration: BoxDecoration(
@@ -67,9 +67,10 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                const SizedBox(height: 8),
                 SizedBox(
-                  width: 100,
-                  height: 100,
+                  width: 48,
+                  height: 48,
                   child: Image.asset(
                     'assets/images/logo.png',
                     fit: BoxFit.contain,
@@ -79,7 +80,7 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
             ),
             secondChild: Container(
               padding: EdgeInsets.zero, // Removed all padding
-              width: 400,
+              width: 280,
               child: Column(
                 children: [
                   const SizedBox(height: 8), // Minimal top spacing
@@ -148,53 +149,85 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
               children: [
                 _buildSectionHeader('Core Management'),
                 _buildNavItem(0, 'Dashboard', Icons.dashboard_rounded),
-                _buildNavItem(1, 'Team & Roles', Icons.supervised_user_circle_rounded),
+                _buildNavItem(
+                  1,
+                  'Team & Roles',
+                  Icons.supervised_user_circle_rounded,
+                ),
                 _buildNavItem(2, 'Students', Icons.people_alt_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Placement Operations'),
                 _buildNavItem(3, 'Placement Drives', Icons.work_rounded),
                 _buildNavItem(4, 'Resume Hub', Icons.description_rounded),
                 _buildNavItem(5, 'Skill Assessments', Icons.assignment_rounded),
                 _buildNavItem(6, 'Mock Interviews', Icons.video_call_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Skill Development'),
                 _buildNavItem(7, 'Learning Paths', Icons.school_rounded),
                 _buildNavItem(8, 'Skill Validation', Icons.verified_rounded),
-                _buildNavItem(9, 'Practice Arena', Icons.sports_esports_rounded),
-                _buildNavItem(10, 'Certifications', Icons.workspace_premium_rounded),
-                
+                _buildNavItem(
+                  9,
+                  'Practice Arena',
+                  Icons.sports_esports_rounded,
+                ),
+                _buildNavItem(
+                  10,
+                  'Certifications',
+                  Icons.workspace_premium_rounded,
+                ),
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Events & Engagement'),
                 _buildNavItem(11, 'Events Manager', Icons.event_rounded),
                 _buildNavItem(12, 'Hackathons', Icons.code_rounded),
                 _buildNavItem(13, 'Workshops', Icons.build_rounded),
-                _buildNavItem(14, 'Guest Lectures', Icons.record_voice_over_rounded),
-                
+                _buildNavItem(
+                  14,
+                  'Guest Lectures',
+                  Icons.record_voice_over_rounded,
+                ),
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Network & Alumni'),
                 _buildNavItem(15, 'Company Network', Icons.business_rounded),
-                _buildNavItem(16, 'Alumni Connect', Icons.connect_without_contact_rounded),
+                _buildNavItem(
+                  16,
+                  'Alumni Connect',
+                  Icons.connect_without_contact_rounded,
+                ),
                 _buildNavItem(17, 'Mentorship', Icons.psychology_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Communication'),
-                _buildNavItem(18, 'Announcements', Icons.campaign_rounded),
-                _buildNavItem(19, 'Messaging Hub', Icons.chat_rounded),
+                _buildNavItem(18, 'Campus Feed', Icons.feed_rounded),
+                _buildNavItem(19, 'My Network', Icons.network_locked_rounded),
                 _buildNavItem(20, 'Notifications', Icons.notifications_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Analytics & Reports'),
-                _buildNavItem(21, 'Analytics Dashboard', Icons.bar_chart_rounded),
-                _buildNavItem(22, 'Placement Reports', Icons.assessment_rounded),
+                _buildNavItem(
+                  21,
+                  'Analytics Dashboard',
+                  Icons.bar_chart_rounded,
+                ),
+                _buildNavItem(
+                  22,
+                  'Placement Reports',
+                  Icons.assessment_rounded,
+                ),
                 _buildNavItem(23, 'Skill Analytics', Icons.trending_up_rounded),
                 _buildNavItem(24, 'NAAC Reports', Icons.folder_shared_rounded),
-                
+
                 const SizedBox(height: 24),
                 _buildSectionHeader('Content Management'),
                 _buildNavItem(25, 'Question Bank', Icons.quiz_rounded),
-                _buildNavItem(26, 'Learning Content', Icons.library_books_rounded),
+                _buildNavItem(
+                  26,
+                  'Learning Content',
+                  Icons.library_books_rounded,
+                ),
                 _buildNavItem(27, 'Templates', Icons.design_services_rounded),
                 _buildNavItem(28, 'Documents', Icons.folder_open_rounded),
               ],

@@ -13,6 +13,8 @@ import 'widgets/upcoming_events_panel.dart';
 import 'widgets/quick_actions_panel.dart';
 import 'widgets/social_feed_panel.dart';
 import 'widgets/dashboard_stats_panel.dart';
+import '../../aptitude/presentation/screens/aptitude_home_screen.dart';
+import '../../networking/presentation/screens/network_screen.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -52,7 +54,7 @@ class _StudentDashboardScreenState
     // 8. Practice Arena
     const Center(child: Text("Practice Arena Module")),
     // 9. Mock Tests
-    const Center(child: Text("Mock Tests Module")),
+    const AptitudeHomeScreen(),
     // 10. Campus Events
     const Center(child: Text("Campus Events Module")),
     // 11. Hackathons
@@ -68,7 +70,8 @@ class _StudentDashboardScreenState
     // 16. Study Groups
     const Center(child: Text("Study Groups Module")),
     // 17. Messages
-    const Center(child: Text("Messages Module")),
+    // 17. Messages
+    const NetworkScreen(),
     // 18. My Progress
     const Center(child: Text("My Progress Module")),
     // 19. Achievements
@@ -384,48 +387,269 @@ class _StudentDashboardHomeContentState
       return const Center(child: CircularProgressIndicator());
     }
 
+    final isMobile = MediaQuery.of(context).size.width < 800;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
+      padding: EdgeInsets.all(isMobile ? 16 : 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Bar with Profile Picture and College Verification
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  // Wrap in Row to add Menu Button
+          // Reponsive Header
+          if (isMobile)
+            // MOBILE HEADER: Stacked
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Row 1: Menu (Left) + Actions (Right)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Menu Button for Mobile
+                    // Menu Button
                     if (Scaffold.maybeOf(context)?.hasDrawer ?? false)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: IconButton(
-                          onPressed: () {
-                            Scaffold.of(context).openDrawer();
-                          },
-                          icon: const Icon(Icons.menu_rounded, size: 28),
-                        ),
-                      ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            collegeName,
-                            style: GoogleFonts.outfit(
-                              fontSize: 16,
-                              color: Colors.grey[600],
-                              fontWeight: FontWeight.w500,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
+                      IconButton(
+                        onPressed: () {
+                          Scaffold.of(context).openDrawer();
+                        },
+                        icon: const Icon(Icons.menu_rounded, size: 28),
+                      )
+                    else
+                      const SizedBox.shrink(),
+
+                    // Right Actions
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: () {},
+                          icon: Stack(
                             children: [
-                              Flexible(
-                                child: Text(
+                              const Icon(
+                                Icons.notifications_outlined,
+                                size: 28,
+                              ),
+                              Positioned(
+                                right: 2,
+                                top: 2,
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          onPressed: _handleLogout,
+                          icon: const Icon(Icons.logout_rounded, size: 24),
+                          tooltip: 'Sign Out',
+                        ),
+                        const SizedBox(width: 16),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const StudentProfileScreenSimple(),
+                              ),
+                            );
+                          },
+                          child: Stack(
+                            children: [
+                              CircleAvatar(
+                                radius: 20,
+                                backgroundImage:
+                                    _studentProfile?['profile_photo_url'] !=
+                                            null &&
+                                        _studentProfile!['profile_photo_url']
+                                            .isNotEmpty
+                                    ? NetworkImage(
+                                        _studentProfile!['profile_photo_url'],
+                                      )
+                                    : null,
+                                backgroundColor: AppTheme.primaryColor,
+                                child:
+                                    _studentProfile?['profile_photo_url'] ==
+                                            null ||
+                                        _studentProfile!['profile_photo_url']
+                                            .isEmpty
+                                    ? Text(
+                                        userName.isNotEmpty
+                                            ? userName[0].toUpperCase()
+                                            : 'S',
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Container(
+                                  width: 12,
+                                  height: 12,
+                                  decoration: BoxDecoration(
+                                    color: Colors.green,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.edit,
+                                    color: Colors.white,
+                                    size: 8,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+
+                // Row 2: Text Content (Full Width)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      collegeName,
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w500,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          'Welcome back, $userName',
+                          style: GoogleFonts.outfit(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        // Badge logic
+                        if (_collegeInfo?['logo_url'] != null &&
+                            _collegeInfo!['logo_url'].isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    _collegeInfo!['logo_url'],
+                                    width: 20,
+                                    height: 20,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return const Icon(
+                                        Icons.verified_rounded,
+                                        color: Colors.green,
+                                        size: 20,
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  color: Colors.green,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withValues(
+                                alpha: 0.1,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Student',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            )
+          else
+            // DESKTOP: Original Row Layout
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      if (Scaffold.maybeOf(context)?.hasDrawer ?? false)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: IconButton(
+                            onPressed: () {
+                              Scaffold.of(context).openDrawer();
+                            },
+                            icon: const Icon(Icons.menu_rounded, size: 28),
+                          ),
+                        ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              collegeName,
+                              style: GoogleFonts.outfit(
+                                fontSize: 16,
+                                color: Colors.grey[600],
+                                fontWeight: FontWeight.w500,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Text(
                                   'Welcome back, $userName',
                                   style: GoogleFonts.outfit(
                                     fontSize: 28,
@@ -434,171 +658,173 @@ class _StudentDashboardHomeContentState
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              // College Logo as Verification Badge
-                              if (_collegeInfo?['logo_url'] != null &&
-                                  _collegeInfo!['logo_url'].isNotEmpty) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: Image.network(
-                                          _collegeInfo!['logo_url'],
-                                          width: 20,
-                                          height: 20,
-                                          fit: BoxFit.cover,
-                                          errorBuilder:
-                                              (context, error, stackTrace) {
-                                                return const Icon(
-                                                  Icons.verified_rounded,
-                                                  color: Colors.green,
-                                                  size: 20,
-                                                );
-                                              },
+                                if (_collegeInfo?['logo_url'] != null &&
+                                    _collegeInfo!['logo_url'].isNotEmpty) ...[
+                                  Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          child: Image.network(
+                                            _collegeInfo!['logo_url'],
+                                            width: 20,
+                                            height: 20,
+                                            fit: BoxFit.cover,
+                                            errorBuilder:
+                                                (context, error, stackTrace) {
+                                                  return const Icon(
+                                                    Icons.verified_rounded,
+                                                    color: Colors.green,
+                                                    size: 20,
+                                                  );
+                                                },
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      const Icon(
-                                        Icons.verified_rounded,
-                                        color: Colors.green,
-                                        size: 16,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ] else ...[
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.primaryColor.withValues(
-                                      alpha: 0.1,
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    'Student',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.primaryColor,
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.verified_rounded,
+                                          color: Colors.green,
+                                          size: 16,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ),
+                                ] else ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.primaryColor.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      'Student',
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.primaryColor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () {},
+                      icon: Stack(
+                        children: [
+                          const Icon(Icons.notifications_outlined, size: 28),
+                          Positioned(
+                            right: 2,
+                            top: 2,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    // Close Menu Row and Outer Expanded
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: _handleLogout,
+                      icon: const Icon(Icons.logout_rounded, size: 24),
+                      tooltip: 'Sign Out',
+                    ),
+                    const SizedBox(width: 16),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const StudentProfileScreenSimple(),
+                          ),
+                        );
+                      },
+                      child: Stack(
+                        children: [
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundImage:
+                                _studentProfile?['profile_photo_url'] != null &&
+                                    _studentProfile!['profile_photo_url']
+                                        .isNotEmpty
+                                ? NetworkImage(
+                                    _studentProfile!['profile_photo_url'],
+                                  )
+                                : null,
+                            backgroundColor: AppTheme.primaryColor,
+                            child:
+                                _studentProfile?['profile_photo_url'] == null ||
+                                    _studentProfile!['profile_photo_url']
+                                        .isEmpty
+                                ? Text(
+                                    userName.isNotEmpty
+                                        ? userName[0].toUpperCase()
+                                        : 'S',
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  )
+                                : null,
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: Colors.green,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.edit,
+                                color: Colors.white,
+                                size: 8,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 16),
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () {},
-                    icon: Stack(
-                      children: [
-                        const Icon(Icons.notifications_outlined, size: 28),
-                        Positioned(
-                          right: 2,
-                          top: 2,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Colors.red,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    onPressed: _handleLogout,
-                    icon: const Icon(Icons.logout_rounded, size: 24),
-                    tooltip: 'Sign Out',
-                  ),
-                  const SizedBox(width: 16),
-                  GestureDetector(
-                    onTap: () {
-                      // Navigate to profile with edit option
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              const StudentProfileScreenSimple(),
-                        ),
-                      );
-                    },
-                    child: Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundImage:
-                              _studentProfile?['profile_photo_url'] != null &&
-                                  _studentProfile!['profile_photo_url']
-                                      .isNotEmpty
-                              ? NetworkImage(
-                                  _studentProfile!['profile_photo_url'],
-                                )
-                              : null,
-                          backgroundColor: AppTheme.primaryColor,
-                          child:
-                              _studentProfile?['profile_photo_url'] == null ||
-                                  _studentProfile!['profile_photo_url'].isEmpty
-                              ? Text(
-                                  userName.isNotEmpty
-                                      ? userName[0].toUpperCase()
-                                      : 'S',
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                )
-                              : null,
-                        ),
-                        // Edit indicator
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: Colors.green,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1),
-                            ),
-                            child: const Icon(
-                              Icons.edit,
-                              color: Colors.white,
-                              size: 8,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+              ],
+            ),
 
           const SizedBox(height: 32),
 

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../assessments/recruiter_assessments_screen.dart';
+import '../../../networking/presentation/screens/network_screen.dart';
 
 class RecruiterDashboardScreen extends StatefulWidget {
   const RecruiterDashboardScreen({super.key});
@@ -51,7 +53,8 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
     const Center(child: Text('Recruiter Home - Coming Soon')),
     const Center(child: Text('Job Postings - Coming Soon')),
     const Center(child: Text('Candidates - Coming Soon')),
-    const Center(child: Text('Interviews - Coming Soon')),
+    const RecruiterAssessmentsScreen(), // Assessments Tab
+    const NetworkScreen(), // Network/Messages Tab
     const Center(child: Text('Profile - Coming Soon')),
   ];
 
@@ -101,9 +104,14 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
             label: 'Candidates',
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_today_outlined),
-            selectedIcon: Icon(Icons.calendar_today_rounded),
-            label: 'Interviews',
+            icon: Icon(Icons.quiz_outlined),
+            selectedIcon: Icon(Icons.quiz_rounded),
+            label: 'Assessments', // New Tab
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.chat_bubble_outline_rounded),
+            selectedIcon: Icon(Icons.chat_bubble_rounded),
+            label: 'Network',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

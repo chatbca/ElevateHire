@@ -153,7 +153,7 @@ class _ClaySidebarState extends State<ClaySidebar> {
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Career Tools'),
-                _buildNavItem(3, 'Aptitude Center', Icons.psychology_rounded),
+                _buildNavItem(3, 'Mock Tests', Icons.quiz_rounded),
                 _buildNavItem(4, 'Skill Courses', Icons.school_rounded),
                 _buildNavItem(5, 'Job Listings', Icons.work_rounded),
                 _buildNavItem(6, 'Achievements', Icons.emoji_events_rounded),

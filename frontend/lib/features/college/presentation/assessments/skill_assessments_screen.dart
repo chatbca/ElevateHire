@@ -4,14 +4,18 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/college_providers.dart';
 import 'widgets/assessment_card.dart';
-import 'widgets/create_assessment_dialog.dart';
 import 'widgets/assessment_stats_panel.dart';
+import 'create_assessment_screen.dart';
+import 'assessment_questions_screen.dart';
+import 'assessment_details_screen.dart';
+import 'question_bank_screen.dart';
 
 class SkillAssessmentsScreen extends ConsumerStatefulWidget {
   const SkillAssessmentsScreen({super.key});
 
   @override
-  ConsumerState<SkillAssessmentsScreen> createState() => _SkillAssessmentsScreenState();
+  ConsumerState<SkillAssessmentsScreen> createState() =>
+      _SkillAssessmentsScreenState();
 }
 
 class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
@@ -19,10 +23,43 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
   late TabController _tabController;
   String _searchQuery = '';
 
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _allAssessments = [];
+  String? _error;
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
+    _fetchAssessments();
+  }
+
+  Future<void> _fetchAssessments() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final repository = ref.read(collegeRepositoryProvider);
+      // Fetch ALL assessments once
+      final assessments = await repository.getAssessments(isActive: true);
+
+      if (mounted) {
+        setState(() {
+          _allAssessments = assessments;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _isLoading = false;
+        });
+      }
+    }
   }
 
   @override
@@ -100,19 +137,20 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Stats Panel
                 const AssessmentStatsPanel(),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Search Bar
                 TextField(
                   onChanged: (value) => setState(() => _searchQuery = value),
                   decoration: InputDecoration(
-                    hintText: 'Search assessments by skill, title, or category...',
+                    hintText:
+                        'Search assessments by skill, title, or category...',
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
@@ -125,7 +163,7 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
               ],
             ),
           ),
-          
+
           // Tab Bar
           Container(
             color: Colors.white,
@@ -145,19 +183,41 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
               ],
             ),
           ),
-          
+
           // Content Area
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildAssessmentsGrid('all'),
-                _buildAssessmentsGrid('programming'),
-                _buildAssessmentsGrid('aptitude'),
-                _buildAssessmentsGrid('domain'),
-                _buildAssessmentsGrid('soft_skills'),
-              ],
-            ),
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red[300],
+                        ),
+                        const SizedBox(height: 16),
+                        Text('Error loading assessments: $_error'),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: _fetchAssessments,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  )
+                : TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildAssessmentsGrid('all'),
+                      _buildAssessmentsGrid('programming'),
+                      _buildAssessmentsGrid('aptitude'),
+                      _buildAssessmentsGrid('domain'),
+                      _buildAssessmentsGrid('soft_skills'),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -165,130 +225,109 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
   }
 
   Widget _buildAssessmentsGrid(String category) {
-    final assessmentsAsync = ref.watch(assessmentsProvider({
-      'category': category == 'all' ? null : category,
-      'isActive': 'true',
-    }));
-    
-    return assessmentsAsync.when(
-      data: (assessments) {
-        // Apply search filter
-        final filteredAssessments = assessments.where((assessment) {
-          if (_searchQuery.isEmpty) return true;
-          
-          final title = assessment['title']?.toString().toLowerCase() ?? '';
-          final description = assessment['description']?.toString().toLowerCase() ?? '';
-          final query = _searchQuery.toLowerCase();
-          
-          return title.contains(query) || description.contains(query);
-        }).toList();
+    // Filter locally
+    final filteredByCategory = category == 'all'
+        ? _allAssessments
+        : _allAssessments.where((a) => a['category'] == category).toList();
 
-        if (filteredAssessments.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.assignment_outlined,
-                  size: 64,
-                  color: Colors.grey[400],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'No assessments found',
-                  style: GoogleFonts.outfit(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Create your first assessment to get started',
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    color: Colors.grey[500],
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
+    // Apply search filter
+    final filteredAssessments = filteredByCategory.where((assessment) {
+      if (_searchQuery.isEmpty) return true;
 
-        return Padding(
-          padding: const EdgeInsets.all(24),
-          child: GridView.builder(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 24,
-              mainAxisSpacing: 24,
-              childAspectRatio: 1.3,
-            ),
-            itemCount: filteredAssessments.length,
-            itemBuilder: (context, index) {
-              final assessment = filteredAssessments[index];
-              return AssessmentCard(
-                assessment: assessment,
-                onTap: () => _viewAssessmentDetails(assessment),
-                onEdit: () => _editAssessment(assessment),
-                onDuplicate: () => _duplicateAssessment(assessment),
-                onDelete: () => _deleteAssessment(assessment),
-              );
-            },
-          ),
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, stack) => Center(
+      final title = assessment['title']?.toString().toLowerCase() ?? '';
+      final description =
+          assessment['description']?.toString().toLowerCase() ?? '';
+      final query = _searchQuery.toLowerCase();
+
+      return title.contains(query) || description.contains(query);
+    }).toList();
+
+    if (filteredAssessments.isEmpty) {
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+            Icon(Icons.assignment_outlined, size: 64, color: Colors.grey[400]),
             const SizedBox(height: 16),
-            Text('Error loading assessments: $error'),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => ref.invalidate(assessmentsProvider),
-              child: const Text('Retry'),
+            Text(
+              'No assessments found',
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[600],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Create your first assessment to get started',
+              style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[500]),
             ),
           ],
         ),
-      ),
-    );
-  }
+      );
+    }
 
-  void _showCreateAssessmentDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => CreateAssessmentDialog(
-        onAssessmentCreated: (assessmentData) async {
-          try {
-            await ref.read(assessmentsNotifierProvider.notifier).createAssessment(assessmentData);
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('${assessmentData['title']} created successfully!')),
-              );
-            }
-          } catch (e) {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Error creating assessment: $e')),
-              );
-            }
-          }
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: GridView.builder(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 24,
+          mainAxisSpacing: 24,
+          childAspectRatio: 1.3,
+        ),
+        itemCount: filteredAssessments.length,
+        itemBuilder: (context, index) {
+          final assessment = filteredAssessments[index];
+          return AssessmentCard(
+            assessment: assessment,
+            onTap: () => _viewAssessmentDetails(assessment),
+            onViewQuestions: () => _viewAssessmentQuestions(assessment),
+            onEdit: () => _editAssessment(assessment),
+            onDuplicate: () => _duplicateAssessment(assessment),
+            onDelete: () => _deleteAssessment(assessment),
+          );
         },
       ),
     );
   }
 
-  void _showQuestionBankDialog() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Question Bank feature coming soon!')),
+  Future<void> _showCreateAssessmentDialog() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CreateAssessmentScreen()),
     );
+    // Refresh list and stats
+    await _fetchAssessments(); // Refresh local list
+    ref.invalidate(assessmentStatsProvider); // Refresh stats panel
+  }
+
+  Future<void> _showQuestionBankDialog() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const QuestionBankScreen()),
+    );
+    // Refresh list in case changes were made in Question Bank
+    await _fetchAssessments();
+    ref.invalidate(assessmentStatsProvider);
   }
 
   void _viewAssessmentDetails(Map<String, dynamic> assessment) {
-    print('View assessment: ${assessment['title']}');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AssessmentDetailsScreen(assessment: assessment),
+      ),
+    );
+  }
+
+  void _viewAssessmentQuestions(Map<String, dynamic> assessment) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AssessmentQuestionsScreen(assessment: assessment),
+      ),
+    );
   }
 
   void _editAssessment(Map<String, dynamic> assessment) {
@@ -306,7 +345,9 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Assessment'),
-        content: Text('Are you sure you want to delete "${assessment['title']}"?'),
+        content: Text(
+          'Are you sure you want to delete "${assessment['title']}"?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -316,11 +357,16 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
             onPressed: () async {
               Navigator.pop(context);
               try {
-                await ref.read(assessmentsNotifierProvider.notifier).deleteAssessment(assessment['id']);
+                await ref
+                    .read(collegeRepositoryProvider)
+                    .deleteAssessment(assessment['id']);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('${assessment['title']} deleted')),
                   );
+                  // Refresh locally
+                  await _fetchAssessments();
+                  ref.invalidate(assessmentStatsProvider);
                 }
               } catch (e) {
                 if (mounted) {
