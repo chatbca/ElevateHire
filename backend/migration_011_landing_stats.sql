@@ -21,7 +21,7 @@ BEGIN
         (SELECT COUNT(*) FROM profiles WHERE role = 'recruiter') as total_recruiters,
         -- Simulating placements for now as we don't have a direct 'placements' table linking confirmed hires yet
         -- In a real scenario, this would count distinct students in 'job_applications' with status 'hired'
-        (SELECT COUNT(*) FROM job_applications WHERE status = 'hired') + 1240 as total_placements; -- Added base count for demo
+        (SELECT COUNT(*) FROM job_applications WHERE status = 'hired') as total_placements;
 END;
 $$;
 

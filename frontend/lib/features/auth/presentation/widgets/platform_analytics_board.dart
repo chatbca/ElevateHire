@@ -39,22 +39,25 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(landingStatsProvider);
     final feedAsync = ref.watch(landingFeedProvider);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 600;
+    final isTablet = screenWidth >= 600 && screenWidth < 900;
 
     return LayoutBuilder(
       builder: (context, boxConstraints) {
         final bool isScrollable = !boxConstraints.maxHeight.isFinite;
 
         return Container(
-          padding: const EdgeInsets.all(48),
+          padding: EdgeInsets.all(isMobile ? 16 : (isTablet ? 32 : 48)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // Header
               Text(
-                'Platform Insights',
+                'ElevateHire - Platform Insights',
                 style: GoogleFonts.outfit(
-                  fontSize: 32,
+                  fontSize: isMobile ? 24 : 32,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.primaryColor,
                 ),
@@ -62,47 +65,94 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
 
               Text(
                 'Real-time growth & engagement metrics',
-                style: GoogleFonts.outfit(fontSize: 16, color: Colors.black54),
+                style: GoogleFonts.outfit(
+                  fontSize: isMobile ? 14 : 16,
+                  color: Colors.black54,
+                ),
               ).animate().fadeIn(delay: 200.ms).slideX(begin: -0.2, end: 0),
 
-              const SizedBox(height: 48),
+              SizedBox(height: isMobile ? 24 : 48),
 
               // Stats Grid
               statsAsync.when(
-                data: (stats) => Wrap(
-                  spacing: 24,
-                  runSpacing: 24,
-                  children: [
-                    _buildStatCard(
-                      'Active Students',
-                      '${stats['total_students']}+',
-                      Icons.people_alt_rounded,
-                      Colors.blueAccent,
-                      0,
-                    ),
-                    _buildStatCard(
-                      'Partner Colleges',
-                      '${stats['total_colleges']}+',
-                      Icons.school_rounded,
-                      Colors.orangeAccent,
-                      100,
-                    ),
-                    _buildStatCard(
-                      'Recruiters',
-                      '${stats['total_recruiters']}+',
-                      Icons.business_center_rounded,
-                      Colors.greenAccent,
-                      200,
-                    ),
-                    _buildStatCard(
-                      'Placements',
-                      '${stats['total_placements']}+',
-                      Icons.verified_rounded,
-                      Colors.purpleAccent,
-                      300,
-                    ),
-                  ],
-                ),
+                data: (stats) => isMobile
+                    ? Column(
+                        children: [
+                          _buildStatCard(
+                            context,
+                            'Active Students',
+                            '${stats['total_students']}+',
+                            Icons.people_alt_rounded,
+                            Colors.blueAccent,
+                            0,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildStatCard(
+                            context,
+                            'Partner Colleges',
+                            '${stats['total_colleges']}+',
+                            Icons.school_rounded,
+                            Colors.orangeAccent,
+                            100,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildStatCard(
+                            context,
+                            'Recruiters',
+                            '${stats['total_recruiters']}+',
+                            Icons.business_center_rounded,
+                            Colors.greenAccent,
+                            200,
+                          ),
+                          const SizedBox(height: 16),
+                          _buildStatCard(
+                            context,
+                            'Placements',
+                            '${stats['total_placements']}+',
+                            Icons.verified_rounded,
+                            Colors.purpleAccent,
+                            300,
+                          ),
+                        ],
+                      )
+                    : Wrap(
+                        spacing: 24,
+                        runSpacing: 24,
+                        children: [
+                          _buildStatCard(
+                            context,
+                            'Active Students',
+                            '${stats['total_students']}+',
+                            Icons.people_alt_rounded,
+                            Colors.blueAccent,
+                            0,
+                          ),
+                          _buildStatCard(
+                            context,
+                            'Partner Colleges',
+                            '${stats['total_colleges']}+',
+                            Icons.school_rounded,
+                            Colors.orangeAccent,
+                            100,
+                          ),
+                          _buildStatCard(
+                            context,
+                            'Recruiters',
+                            '${stats['total_recruiters']}+',
+                            Icons.business_center_rounded,
+                            Colors.greenAccent,
+                            200,
+                          ),
+                          _buildStatCard(
+                            context,
+                            'Placements',
+                            '${stats['total_placements']}+',
+                            Icons.verified_rounded,
+                            Colors.purpleAccent,
+                            300,
+                          ),
+                        ],
+                      ),
                 loading: () => const SizedBox(
                   height: 100,
                   child: Center(child: CircularProgressIndicator()),
@@ -110,7 +160,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                 error: (_, __) => const SizedBox.shrink(),
               ),
 
-              const SizedBox(height: 48),
+              SizedBox(height: isMobile ? 32 : 48),
 
               // Campus Updates Feed
               Text(
@@ -260,49 +310,75 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
   }
 
   Widget _buildStatCard(
+    BuildContext context,
     String label,
     String value,
     IconData icon,
     Color color,
     int delayMs,
   ) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 600;
+
     return Container(
-      width: 160,
-      padding: const EdgeInsets.all(20),
+      width: isMobile ? double.infinity : 180,
+      padding: EdgeInsets.all(isMobile ? 24 : 20),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white, color.withOpacity(0.05)],
+        ),
+        borderRadius: BorderRadius.circular(isMobile ? 20 : 16),
+        border: Border.all(color: color.withOpacity(0.2), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: color.withOpacity(0.1),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: EdgeInsets.all(isMobile ? 16 : 12),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [color.withOpacity(0.2), color.withOpacity(0.1)],
+              ),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(icon, color: color, size: isMobile ? 32 : 28),
           ),
-          const SizedBox(height: 12),
-          Text(
-            value,
-            style: GoogleFonts.outfit(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
+          SizedBox(width: isMobile ? 16 : 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: GoogleFonts.outfit(
+                    fontSize: isMobile ? 32 : 24,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontSize: isMobile ? 14 : 12,
+                    color: Colors.black54,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
-          ),
-          Text(
-            label,
-            style: GoogleFonts.outfit(fontSize: 12, color: Colors.black54),
           ),
         ],
       ),

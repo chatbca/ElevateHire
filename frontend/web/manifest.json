@@ -1,11 +1,11 @@
 {
-    "name": "frontend",
-    "short_name": "frontend",
+    "name": "ElevateHire - Intelligent Placement Portal",
+    "short_name": "ElevateHire",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "ElevateHire - Intelligent Placement Portal Connecting Students, Colleges, and Recruiters",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
