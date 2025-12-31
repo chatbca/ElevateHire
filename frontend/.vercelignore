@@ -1,0 +1,28 @@
+# Flutter build artifacts
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+coverage/
+test/
+
+# Android/iOS (not needed for web)
+android/
+ios/
+macos/
+linux/
+windows/
