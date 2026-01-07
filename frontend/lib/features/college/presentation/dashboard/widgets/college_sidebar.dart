@@ -161,7 +161,11 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                 _buildNavItem(3, 'Placement Drives', Icons.work_rounded),
                 _buildNavItem(4, 'Resume Hub', Icons.description_rounded),
                 _buildNavItem(5, 'Skill Assessments', Icons.assignment_rounded),
-                _buildNavItem(6, 'Mock Interviews', Icons.video_call_rounded),
+                _buildNavItem(
+                  6,
+                  'Interview Management',
+                  Icons.admin_panel_settings_rounded,
+                ),
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Skill Development'),

@@ -170,7 +170,11 @@ class _StudentSidebarState extends State<StudentSidebar> {
                   'Practice Arena',
                   Icons.sports_esports_rounded,
                 ),
-                _buildNavItem(9, 'Mock Tests', Icons.quiz_rounded),
+                _buildNavItem(
+                  9,
+                  'College Admin',
+                  Icons.admin_panel_settings_rounded,
+                ),
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Events & Opportunities'),

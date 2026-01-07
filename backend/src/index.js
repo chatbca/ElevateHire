@@ -14,6 +14,10 @@ app.get('/', (req, res) => {
   res.json({ message: 'ElevateHire Backend is running!' });
 });
 
+// Routes
+const interviewRoutes = require('./routes/interviewRoutes');
+app.use('/api/interview', interviewRoutes);
+
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });

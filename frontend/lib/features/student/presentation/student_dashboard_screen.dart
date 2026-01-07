@@ -15,6 +15,7 @@ import 'widgets/social_feed_panel.dart';
 import 'widgets/dashboard_stats_panel.dart';
 import '../../aptitude/presentation/screens/aptitude_home_screen.dart';
 import '../../networking/presentation/screens/network_screen.dart';
+import '../../interview/presentation/interview_landing_screen.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -44,7 +45,7 @@ class _StudentDashboardScreenState
     // 3. Job Applications
     const Center(child: Text("Job Applications Module")),
     // 4. Interview Prep
-    const Center(child: Text("Interview Prep Module")),
+    const InterviewLandingScreen(),
     // 5. Skill Assessments
     const Center(child: Text("Skill Assessments Module")),
     // 6. Learning Paths

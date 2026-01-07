@@ -11,9 +11,21 @@ import 'features/auth/presentation/email_verification_screen.dart';
 import 'features/student/presentation/student_profile_setup_screen.dart';
 import 'features/student/presentation/student_dashboard_screen.dart';
 import 'features/student/presentation/student_profile_screen.dart';
+import 'features/interview/presentation/interview_landing_screen.dart';
+import 'features/interview/presentation/learning_hub_screen.dart';
+import 'features/interview/presentation/question_bank_screen.dart';
+import 'features/interview/presentation/interview_result_screen.dart';
+import 'features/interview/domain/interview_models.dart';
+
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await dotenv.load(fileName: ".env");
+  } catch (e) {
+    print("Warning: .env file not found, using defaults. Error: $e");
+  }
 
   try {
     // Initialize Supabase with your project credentials
@@ -51,6 +63,14 @@ class ElevateHireApp extends StatelessWidget {
             const StudentProfileSetupScreen(),
         '/student-dashboard': (context) => const StudentDashboardScreen(),
         '/student-profile': (context) => const StudentProfileScreen(),
+        '/interview-prep': (context) => const InterviewLandingScreen(),
+        '/interview-learning': (context) => const LearningHubScreen(),
+        '/interview-question': (context) => const QuestionBankScreen(),
+        '/interview-result': (context) {
+          final attempt =
+              ModalRoute.of(context)!.settings.arguments as InterviewAttempt;
+          return InterviewResultScreen(attempt: attempt);
+        },
       },
       debugShowCheckedModeBanner: false,
     );

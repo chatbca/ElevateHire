@@ -21,6 +21,7 @@ import '../feed/college_feed_screen.dart'; // Verified Import
 import 'widgets/feed_preview_widget.dart'; // New Import
 import '../../../networking/presentation/screens/network_screen.dart';
 import '../../data/college_providers.dart';
+import '../../../interview/presentation/college/college_interview_dashboard.dart';
 
 class CollegeDashboardScreen extends ConsumerStatefulWidget {
   const CollegeDashboardScreen({super.key});
@@ -63,8 +64,8 @@ class _CollegeDashboardScreenState
     const Center(child: Text("Resume Hub Module")),
     // 5. Skill Assessments
     const SkillAssessmentsScreen(),
-    // 6. Mock Interviews
-    const Center(child: Text("Mock Interviews Module")),
+    // 6. Interview Management
+    const CollegeInterviewDashboard(),
     // 7. Learning Paths
     const Center(child: Text("Learning Paths Module")),
     // 8. Skill Validation
