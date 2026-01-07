@@ -7,23 +7,25 @@ import 'features/auth/presentation/role_selection_screen.dart';
 import 'features/auth/presentation/student_registration_screen.dart';
 import 'features/auth/presentation/college_registration_screen.dart';
 import 'features/auth/presentation/recruiter_registration_screen.dart';
+import 'features/auth/presentation/email_verification_screen.dart';
 import 'features/student/presentation/student_profile_setup_screen.dart';
 import 'features/student/presentation/student_dashboard_screen.dart';
 import 'features/student/presentation/student_profile_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   try {
     // Initialize Supabase with your project credentials
     await Supabase.initialize(
       url: 'https://cpjyqgsuqsihryxcwazv.supabase.co', // Your Supabase URL
-      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwanlxZ3N1cXNpaHJ5eGN3YXp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2NTIyMTUsImV4cCI6MjA4MDIyODIxNX0.mGiKMA33vOSQU2O7NQRpO5UIXQSuOTWJ-7sQ22BKMw4', // Your anon key
+      anonKey:
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwanlxZ3N1cXNpaHJ5eGN3YXp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2NTIyMTUsImV4cCI6MjA4MDIyODIxNX0.mGiKMA33vOSQU2O7NQRpO5UIXQSuOTWJ-7sQ22BKMw4', // Your anon key
     );
   } catch (e) {
     // Supabase initialization error - app will handle gracefully
   }
-  
+
   runApp(const ProviderScope(child: ElevateHireApp()));
 }
 
@@ -34,10 +36,7 @@ class ElevateHireApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'ElevateHire - College Dashboard',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-        useMaterial3: true,
-      ),
+      theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
       initialRoute: '/',
       routes: {
         '/': (context) => const AuthWrapper(),
@@ -46,8 +45,10 @@ class ElevateHireApp extends StatelessWidget {
         '/student-register': (context) => const StudentRegistrationScreen(),
         '/college-register': (context) => const CollegeRegistrationScreen(),
         '/recruiter-register': (context) => const RecruiterRegistrationScreen(),
+        '/email-verification': (context) => const EmailVerificationScreen(),
         '/dashboard': (context) => const AppWrapper(),
-        '/student-profile-setup': (context) => const StudentProfileSetupScreen(),
+        '/student-profile-setup': (context) =>
+            const StudentProfileSetupScreen(),
         '/student-dashboard': (context) => const StudentDashboardScreen(),
         '/student-profile': (context) => const StudentProfileScreen(),
       },
@@ -71,7 +72,13 @@ class AuthWrapper extends StatelessWidget {
         }
 
         final session = Supabase.instance.client.auth.currentSession;
-        if (session != null) {
+        final user = Supabase.instance.client.auth.currentUser;
+
+        if (session != null && user != null) {
+          // Check if email is verified
+          if (user.emailConfirmedAt == null) {
+            return const EmailVerificationScreen();
+          }
           return const AppWrapper();
         } else {
           return const LoginScreen();
@@ -138,9 +145,9 @@ class AppWrapper extends StatelessWidget {
                             await Supabase.instance.client.auth.signOut();
                             if (context.mounted) {
                               Navigator.pushNamedAndRemoveUntil(
-                                context, 
-                                '/login', 
-                                (route) => false
+                                context,
+                                '/login',
+                                (route) => false,
                               );
                             }
                           },
@@ -158,6 +165,14 @@ class AppWrapper extends StatelessWidget {
 
             final profile = snapshot.data!;
             final role = profile['role'];
+            final profileCompletion = profile['profile_completion'] ?? 0;
+            final isProfileComplete = profile['is_profile_complete'] ?? false;
+
+            // Check if profile needs to be completed
+            if (role == 'student' &&
+                (!isProfileComplete || profileCompletion < 100)) {
+              return const StudentProfileSetupScreen();
+            }
 
             // Route based on user role
             switch (role) {
@@ -191,10 +206,7 @@ class AppWrapper extends StatelessWidget {
                       SizedBox(height: 8),
                       Text(
                         'Coming Soon!',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey,
-                        ),
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
                       ),
                     ],
                   ),
@@ -220,9 +232,9 @@ class AppWrapper extends StatelessWidget {
                           await Supabase.instance.client.auth.signOut();
                           if (context.mounted) {
                             Navigator.pushNamedAndRemoveUntil(
-                              context, 
-                              '/login', 
-                              (route) => false
+                              context,
+                              '/login',
+                              (route) => false,
                             );
                           }
                         },
@@ -248,7 +260,7 @@ class AppWrapper extends StatelessWidget {
           .select('*')
           .eq('id', user.id)
           .single();
-      
+
       return response;
     } catch (e) {
       // If profile doesn't exist, create a basic one
@@ -264,14 +276,14 @@ class AppWrapper extends StatelessWidget {
             'created_at': DateTime.now().toIso8601String(),
             'updated_at': DateTime.now().toIso8601String(),
           });
-          
+
           // Try to fetch the profile again
           final response = await Supabase.instance.client
               .from('profiles')
               .select('*')
               .eq('id', user.id)
               .single();
-          
+
           return response;
         } catch (createError) {
           throw Exception('Failed to create user profile: $createError');

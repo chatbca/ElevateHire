@@ -3,34 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../resume/presentation/resume_editor_screen.dart';
+import '../../resume/data/resume_repository.dart';
+import '../../resume/domain/resume_template.dart';
 import 'custom_template_builder_screen.dart';
 
 class ResumeBuilderLauncher extends ConsumerStatefulWidget {
   const ResumeBuilderLauncher({super.key});
 
   @override
-  ConsumerState<ResumeBuilderLauncher> createState() => _ResumeBuilderLauncherState();
+  ConsumerState<ResumeBuilderLauncher> createState() =>
+      _ResumeBuilderLauncherState();
 }
 
 class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
-  final List<Map<String, dynamic>> _templates = [
-    {
-      'id': 'modern',
-      'name': 'Modern Blue',
-      'description': 'Clean two-column layout with blue accents and sidebar',
-      'preview': 'assets/resume_templates/modern.png',
-      'color': Colors.blue,
-      'isCustom': false,
-    },
-    {
-      'id': 'classic',
-      'name': 'Classic Minimal',
-      'description': 'Traditional single-column format with clean typography',
-      'preview': 'assets/resume_templates/classic.png',
-      'color': Colors.green,
-      'isCustom': false,
-    },
-  ];
+  final _repository = ResumeRepository();
+  late List<ResumeTemplate> _templates;
+
+  @override
+  void initState() {
+    super.initState();
+    _templates = _repository.getTemplates();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,19 +105,16 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 32),
-            
+
             // Custom Template Builder Section (Moved to Top)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    Colors.orange.shade400,
-                    Colors.deepOrange.shade600,
-                  ],
+                  colors: [Colors.orange.shade400, Colors.deepOrange.shade600],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -204,16 +194,15 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const CustomTemplateBuilderScreen(),
+                          builder: (context) =>
+                              const CustomTemplateBuilderScreen(),
                         ),
                       );
                     },
                     icon: const Icon(Icons.auto_awesome_rounded),
                     label: Text(
                       'Create Custom',
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
@@ -230,9 +219,9 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 40),
-            
+
             // Templates Section
             Text(
               'Professional Templates',
@@ -245,23 +234,20 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
             const SizedBox(height: 8),
             Text(
               'Choose from our collection of professionally designed templates',
-              style: GoogleFonts.outfit(
-                fontSize: 16,
-                color: Colors.grey[600],
-              ),
+              style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[600]),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Template Grid with Previews
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 20,
-                mainAxisSpacing: 20,
-                childAspectRatio: 0.75,
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 300,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 0.7,
               ),
               itemCount: _templates.length,
               itemBuilder: (context, index) {
@@ -269,9 +255,9 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                 return _buildTemplateCard(template);
               },
             ),
-            
+
             const SizedBox(height: 40),
-            
+
             // Features Section
             Container(
               width: double.infinity,
@@ -299,7 +285,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  
+
                   _buildFeatureItem(
                     Icons.auto_awesome_rounded,
                     'AI-Powered Content',
@@ -333,15 +319,19 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
     );
   }
 
-  Widget _buildTemplateCard(Map<String, dynamic> template) {
+  Widget _buildTemplateCard(ResumeTemplate template) {
+    // Determine a color based on template or default
+    Color templateColor = Colors.blue;
+    if (template.id == 'classic') templateColor = Colors.green;
+    if (template.id == 'creative') templateColor = Colors.purple;
+    if (template.id == 'ivy') templateColor = Colors.black87;
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => ResumeEditorScreen(
-              templateId: template['id'],
-            ),
+            builder: (context) => ResumeEditorScreen(templateId: template.id),
           ),
         );
       },
@@ -366,7 +356,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: template['color'].withValues(alpha: 0.05),
+                  color: templateColor.withValues(alpha: 0.05),
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(16),
                     topRight: Radius.circular(16),
@@ -374,16 +364,35 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                 ),
                 child: Stack(
                   children: [
-                    // Mock Resume Preview
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: _buildMockResumePreview(template),
+                    // Resume Preview Image
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(16),
+                          topRight: Radius.circular(16),
+                        ),
+                        child: Image.asset(
+                          template.thumbnailAsset,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Center(
+                              child: Icon(
+                                Icons.broken_image,
+                                color: Colors.grey,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                     ),
-                    // Hover Effect
+                    // Hover Effect (Optional, keeping it for now but transparent)
                     Positioned.fill(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: template['color'].withValues(alpha: 0.1),
+                          color: Colors.black.withValues(
+                            alpha: 0.0,
+                          ), // Transparent
                           borderRadius: const BorderRadius.only(
                             topLeft: Radius.circular(16),
                             topRight: Radius.circular(16),
@@ -396,7 +405,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: template['color'],
+                              color: templateColor.withValues(alpha: 0.9),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
@@ -415,7 +424,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                 ),
               ),
             ),
-            
+
             // Template Info
             Expanded(
               flex: 2,
@@ -425,7 +434,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      template['name'],
+                      template.name,
                       style: GoogleFonts.outfit(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -434,7 +443,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      template['description'],
+                      template.description,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
                         color: Colors.grey[600],
@@ -447,7 +456,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       decoration: BoxDecoration(
-                        color: template['color'].withValues(alpha: 0.1),
+                        color: templateColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -455,7 +464,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
                         style: GoogleFonts.outfit(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: template['color'],
+                          color: templateColor,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -470,312 +479,12 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
     );
   }
 
-  Widget _buildMockResumePreview(Map<String, dynamic> template) {
-    final color = template['color'] as Color;
-    final templateId = template['id'] as String;
-    
-    if (templateId == 'modern') {
-      return _buildModernPreview(color);
-    } else {
-      return _buildClassicPreview(color);
-    }
-  }
-
-  Widget _buildModernPreview(Color color) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        children: [
-          // Modern Header with Profile and Contact
-          Container(
-            height: 45,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Row(
-              children: [
-                const SizedBox(width: 8),
-                // Profile Picture
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.person,
-                    color: color,
-                    size: 16,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Name and Title
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        height: 10,
-                        width: 80,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Container(
-                        height: 7,
-                        width: 60,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.8),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          // Two Column Content
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Left Sidebar
-                Container(
-                  width: 50,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  padding: const EdgeInsets.all(6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Contact Section
-                      Container(
-                        height: 6,
-                        width: 35,
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(1),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(height: 2, width: 30, color: Colors.grey[600]),
-                      const SizedBox(height: 2),
-                      Container(height: 2, width: 32, color: Colors.grey[600]),
-                      const SizedBox(height: 2),
-                      Container(height: 2, width: 28, color: Colors.grey[600]),
-                      const SizedBox(height: 8),
-                      // Skills Section
-                      Container(
-                        height: 6,
-                        width: 25,
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(1),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      // Skill bars
-                      for (int i = 0; i < 4; i++) ...[
-                        Row(
-                          children: [
-                            Container(height: 2, width: 20, color: Colors.grey[600]),
-                            const SizedBox(width: 2),
-                            Container(
-                              height: 2,
-                              width: 12 - (i * 2),
-                              color: color.withValues(alpha: 0.7),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // Main Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Experience Section
-                      Container(
-                        height: 6,
-                        width: 50,
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(1),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      // Job 1
-                      Container(height: 4, width: 60, color: Colors.black87),
-                      const SizedBox(height: 2),
-                      Container(height: 3, width: 45, color: color.withValues(alpha: 0.7)),
-                      const SizedBox(height: 2),
-                      Container(height: 2, width: 70, color: Colors.grey[600]),
-                      const SizedBox(height: 2),
-                      Container(height: 2, width: 65, color: Colors.grey[600]),
-                      const SizedBox(height: 6),
-                      // Job 2
-                      Container(height: 4, width: 55, color: Colors.black87),
-                      const SizedBox(height: 2),
-                      Container(height: 3, width: 40, color: color.withValues(alpha: 0.7)),
-                      const SizedBox(height: 2),
-                      Container(height: 2, width: 60, color: Colors.grey[600]),
-                      const SizedBox(height: 8),
-                      // Education Section
-                      Container(
-                        height: 6,
-                        width: 45,
-                        decoration: BoxDecoration(
-                          color: color,
-                          borderRadius: BorderRadius.circular(1),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(height: 4, width: 50, color: Colors.black87),
-                      const SizedBox(height: 2),
-                      Container(height: 3, width: 35, color: color.withValues(alpha: 0.7)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildClassicPreview(Color color) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Classic Header - Centered
-          Column(
-            children: [
-              Container(
-                height: 12,
-                width: 80,
-                decoration: BoxDecoration(
-                  color: Colors.black87,
-                  borderRadius: BorderRadius.circular(1),
-                ),
-              ),
-              const SizedBox(height: 3),
-              Container(
-                height: 6,
-                width: 90,
-                decoration: BoxDecoration(
-                  color: Colors.grey[600],
-                  borderRadius: BorderRadius.circular(1),
-                ),
-              ),
-              const SizedBox(height: 6),
-              // Divider line
-              Container(
-                height: 1,
-                width: double.infinity,
-                color: color,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // Professional Summary
-          Container(
-            height: 6,
-            width: 60,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(1),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Container(height: 2, width: double.infinity, color: Colors.grey[600]),
-          const SizedBox(height: 2),
-          Container(height: 2, width: 85, color: Colors.grey[600]),
-          const SizedBox(height: 2),
-          Container(height: 2, width: 75, color: Colors.grey[600]),
-          const SizedBox(height: 10),
-          // Experience Section
-          Container(
-            height: 6,
-            width: 50,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(1),
-            ),
-          ),
-          const SizedBox(height: 1),
-          Container(height: 0.5, width: double.infinity, color: color.withValues(alpha: 0.3)),
-          const SizedBox(height: 4),
-          // Job Entry 1
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(height: 4, width: 45, color: Colors.black87),
-              Container(height: 3, width: 35, color: Colors.grey[600]),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Container(height: 3, width: 40, color: color.withValues(alpha: 0.7)),
-          const SizedBox(height: 2),
-          Container(height: 2, width: double.infinity, color: Colors.grey[600]),
-          const SizedBox(height: 2),
-          Container(height: 2, width: 80, color: Colors.grey[600]),
-          const SizedBox(height: 6),
-          // Job Entry 2
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(height: 4, width: 50, color: Colors.black87),
-              Container(height: 3, width: 30, color: Colors.grey[600]),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Container(height: 3, width: 45, color: color.withValues(alpha: 0.7)),
-          const SizedBox(height: 2),
-          Container(height: 2, width: 90, color: Colors.grey[600]),
-          const SizedBox(height: 8),
-          // Education Section
-          Container(
-            height: 6,
-            width: 40,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(1),
-            ),
-          ),
-          const SizedBox(height: 1),
-          Container(height: 0.5, width: double.infinity, color: color.withValues(alpha: 0.3)),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(height: 4, width: 55, color: Colors.black87),
-              Container(height: 3, width: 25, color: Colors.grey[600]),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Container(height: 3, width: 50, color: color.withValues(alpha: 0.7)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFeatureItem(IconData icon, String title, String description, Color color) {
+  Widget _buildFeatureItem(
+    IconData icon,
+    String title,
+    String description,
+    Color color,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -786,11 +495,7 @@ class _ResumeBuilderLauncherState extends ConsumerState<ResumeBuilderLauncher> {
               color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 20,
-            ),
+            child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -14,7 +14,7 @@ class TemplateSelectionScreen extends StatelessWidget {
     final templates = repository.getTemplates();
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.grey[50], // Lighter background
       appBar: AppBar(
         title: Text(
           'Choose a Template',
@@ -33,7 +33,7 @@ class TemplateSelectionScreen extends StatelessWidget {
           crossAxisCount: 2,
           crossAxisSpacing: 24,
           mainAxisSpacing: 24,
-          childAspectRatio: 0.7,
+          childAspectRatio: 0.65, // Taller for better preview
         ),
         itemCount: templates.length,
         itemBuilder: (context, index) {
@@ -61,6 +61,7 @@ class TemplateSelectionScreen extends StatelessWidget {
                             child: Image.asset(
                               template.thumbnailAsset,
                               fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
                               errorBuilder: (context, error, stackTrace) {
                                 return Container(
                                   color: Colors.grey[100],
@@ -77,14 +78,14 @@ class TemplateSelectionScreen extends StatelessWidget {
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: const EdgeInsets.all(12.0),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 template.name,
                                 style: GoogleFonts.outfit(
-                                  fontSize: 18,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                   color: AppTheme.textColor,
                                 ),
@@ -93,7 +94,7 @@ class TemplateSelectionScreen extends StatelessWidget {
                               Text(
                                 template.description,
                                 style: GoogleFonts.outfit(
-                                  fontSize: 12,
+                                  fontSize: 11,
                                   color: Colors.grey[600],
                                 ),
                                 maxLines: 2,

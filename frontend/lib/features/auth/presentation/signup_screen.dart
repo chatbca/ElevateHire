@@ -148,7 +148,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           context,
         ).showSnackBar(SnackBar(content: Text(next.error.toString())));
       } else if (next.hasValue && !next.isLoading) {
-        // Show confirmation dialog before navigating
+        // Show confirmation dialog
         showDialog(
           context: context,
           barrierDismissible: false,
@@ -158,14 +158,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
             ),
             content: Text(
-              'A confirmation email has been sent to ${_emailController.text.trim()}.\nPlease verify your email to login.',
+              'A confirmation email has been sent to ${_emailController.text.trim()}.\\n\\nPlease check your email and click the verification link to continue.',
               style: GoogleFonts.outfit(),
             ),
             actions: [
               TextButton(
                 onPressed: () {
                   context.pop(); // Close dialog
-                  context.go('/login'); // Go to login
+                  // Don't navigate - let auth state handle it
+                  // User will be automatically routed to email verification screen
                 },
                 child: Text(
                   'OK',

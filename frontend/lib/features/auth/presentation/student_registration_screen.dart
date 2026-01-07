@@ -9,10 +9,12 @@ class StudentRegistrationScreen extends ConsumerStatefulWidget {
   const StudentRegistrationScreen({super.key});
 
   @override
-  ConsumerState<StudentRegistrationScreen> createState() => _StudentRegistrationScreenState();
+  ConsumerState<StudentRegistrationScreen> createState() =>
+      _StudentRegistrationScreenState();
 }
 
-class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationScreen> {
+class _StudentRegistrationScreenState
+    extends ConsumerState<StudentRegistrationScreen> {
   final _pageController = PageController();
   int _currentStep = 0;
   final _formKey = GlobalKey<FormState>();
@@ -23,13 +25,13 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  
+
   // Step 2: College Selection
   String? _selectedCollegeId;
   String? _detectedCollege;
   List<Map<String, dynamic>> _availableColleges = [];
   bool _isLoadingColleges = true;
-  
+
   // Step 3: Academic Details
   final _usnController = TextEditingController();
   String? _selectedDepartment;
@@ -37,11 +39,11 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
   String? _selectedBatch;
   final _currentSemesterController = TextEditingController();
   final _cgpaController = TextEditingController();
-  
+
   List<Map<String, dynamic>> _departments = [];
   List<Map<String, dynamic>> _programs = [];
   List<Map<String, dynamic>> _batches = [];
-  
+
   bool _isLoading = false;
   bool _isLoadingDepartments = false;
   bool _isLoadingPrograms = false;
@@ -71,37 +73,41 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
 
   Future<void> _loadColleges() async {
     setState(() => _isLoadingColleges = true);
-    
+
     try {
       // Get all organizations and filter for colleges
       final response = await Supabase.instance.client
           .from('organizations')
           .select('id, name, allowed_emails_domain, type')
           .order('name');
-      
+
       // Filter for colleges (include all educational institution types)
-      final colleges = response.where((org) => 
-        org['type'] == 'college' || 
-        org['type'] == 'university' || 
-        org['type'] == 'institute' ||
-        org['type'] == 'Affiliated' ||  // Include the actual type from database
-        org['type'] == null  // Include null types (default to college)
-      ).toList();
-      
+      final colleges = response
+          .where(
+            (org) =>
+                org['type'] == 'college' ||
+                org['type'] == 'university' ||
+                org['type'] == 'institute' ||
+                org['type'] ==
+                    'Affiliated' || // Include the actual type from database
+                org['type'] == null, // Include null types (default to college)
+          )
+          .toList();
+
       // If no colleges found, create a sample one for testing
       if (colleges.isEmpty) {
         await _createSampleCollege();
         // Reload after creating sample
         return _loadColleges();
       }
-      
+
       setState(() {
         _availableColleges = List<Map<String, dynamic>>.from(colleges);
         _isLoadingColleges = false;
       });
     } catch (e) {
       setState(() => _isLoadingColleges = false);
-      
+
       // Show error to user
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -133,13 +139,13 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
     final email = _emailController.text.trim();
     if (email.contains('@')) {
       final domain = email.split('@').last.toLowerCase();
-      
+
       // Find matching college by domain
       final matchingCollege = _availableColleges.firstWhere(
         (college) => college['allowed_emails_domain'] == domain,
         orElse: () => {},
       );
-      
+
       if (matchingCollege.isNotEmpty) {
         setState(() {
           _detectedCollege = matchingCollege['name'];
@@ -157,14 +163,14 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
 
   Future<void> _loadDepartments(String collegeId) async {
     setState(() => _isLoadingDepartments = true);
-    
+
     try {
       final response = await Supabase.instance.client
           .from('college_departments')
           .select('id, name')
           .eq('org_id', collegeId)
           .order('name');
-      
+
       setState(() {
         _departments = List<Map<String, dynamic>>.from(response);
         _selectedDepartment = null;
@@ -174,7 +180,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
       });
     } catch (e) {
       setState(() => _isLoadingDepartments = false);
-      
+
       // Don't show error for empty departments - it's expected due to RLS
       setState(() {
         _departments = [];
@@ -187,14 +193,14 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
 
   Future<void> _loadPrograms(String departmentId) async {
     setState(() => _isLoadingPrograms = true);
-    
+
     try {
       final response = await Supabase.instance.client
           .from('college_programs')
           .select('id, name, duration_years')
           .eq('dept_id', departmentId)
           .order('name');
-      
+
       setState(() {
         _programs = List<Map<String, dynamic>>.from(response);
         _selectedProgram = null;
@@ -203,7 +209,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
       });
     } catch (e) {
       setState(() => _isLoadingPrograms = false);
-      
+
       // Don't show error for empty programs - it's expected due to RLS
       setState(() {
         _programs = [];
@@ -215,14 +221,14 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
 
   Future<void> _loadBatches(String programId) async {
     setState(() => _isLoadingBatches = true);
-    
+
     try {
       final response = await Supabase.instance.client
           .from('college_batches')
           .select('id, name, start_year, end_year')
           .eq('program_id', programId)
           .order('start_year', ascending: false);
-      
+
       setState(() {
         _batches = List<Map<String, dynamic>>.from(response);
         _selectedBatch = null;
@@ -230,7 +236,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
       });
     } catch (e) {
       setState(() => _isLoadingBatches = false);
-      
+
       // Don't show error for empty batches - it's expected due to RLS
       setState(() {
         _batches = [];
@@ -281,30 +287,58 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
 
   Future<void> _register() async {
     if (!_validateCurrentStep()) return;
-    
+
     setState(() => _isLoading = true);
-    
+
     try {
-      await ref.read(authControllerProvider.notifier).signUp(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        role: 'student',
-        additionalData: {
-          'full_name': _nameController.text.trim(),
-          'phone': _phoneController.text.trim(),
-          'college_id': _selectedCollegeId,
-          'department_id': _selectedDepartment, // Can be null
-          'program_id': _selectedProgram, // Can be null
-          'batch_id': _selectedBatch, // Can be null
-          'usn': _usnController.text.trim(),
-          'current_semester': int.tryParse(_currentSemesterController.text) ?? 1,
-          'cgpa': double.tryParse(_cgpaController.text) ?? 0.0,
-        },
-      );
-      
+      await ref
+          .read(authControllerProvider.notifier)
+          .signUp(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+            role: 'student',
+            additionalData: {
+              'full_name': _nameController.text.trim(),
+              'phone': _phoneController.text.trim(),
+              'college_id': _selectedCollegeId,
+              'department_id': _selectedDepartment, // Can be null
+              'program_id': _selectedProgram, // Can be null
+              'batch_id': _selectedBatch, // Can be null
+              'usn': _usnController.text.trim(),
+              'current_semester':
+                  int.tryParse(_currentSemesterController.text) ?? 1,
+              'cgpa': double.tryParse(_cgpaController.text) ?? 0.0,
+            },
+          );
+
       if (mounted) {
-        // Navigate to profile completion screen
-        Navigator.pushReplacementNamed(context, '/student-profile-setup');
+        // Show success message
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: Text(
+              'Registration Successful!',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+            ),
+            content: Text(
+              'A verification email has been sent to ${_emailController.text.trim()}.\\n\\nPlease check your email and click the verification link to continue.',
+              style: GoogleFonts.outfit(),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context); // Close dialog
+                  // Auth state will automatically route to email verification screen
+                },
+                child: Text(
+                  'OK',
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -350,7 +384,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
               children: List.generate(3, (index) {
                 final isActive = index <= _currentStep;
                 final isCompleted = index < _currentStep;
-                
+
                 return Expanded(
                   child: Row(
                     children: [
@@ -358,17 +392,15 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: isCompleted 
-                              ? Colors.green 
-                              : isActive 
-                                  ? AppTheme.primaryColor 
-                                  : Colors.grey[300],
+                          color: isCompleted
+                              ? Colors.green
+                              : isActive
+                              ? AppTheme.primaryColor
+                              : Colors.grey[300],
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          isCompleted 
-                              ? Icons.check_rounded 
-                              : Icons.circle,
+                          isCompleted ? Icons.check_rounded : Icons.circle,
                           color: Colors.white,
                           size: 16,
                         ),
@@ -377,8 +409,8 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                         Expanded(
                           child: Container(
                             height: 2,
-                            color: index < _currentStep 
-                                ? AppTheme.primaryColor 
+                            color: index < _currentStep
+                                ? AppTheme.primaryColor
                                 : Colors.grey[300],
                           ),
                         ),
@@ -388,7 +420,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
               }),
             ),
           ),
-          
+
           // Step Labels
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -401,9 +433,9 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
               ],
             ),
           ),
-          
+
           const SizedBox(height: 24),
-          
+
           // Content
           Expanded(
             child: PageView(
@@ -416,7 +448,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
               ],
             ),
           ),
-          
+
           // Navigation Buttons
           Container(
             padding: const EdgeInsets.all(24),
@@ -449,6 +481,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
       ),
     );
   }
+
   Widget _buildBasicInfoStep() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -468,13 +501,10 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
             const SizedBox(height: 8),
             Text(
               'Let\'s start with your basic details',
-              style: GoogleFonts.outfit(
-                fontSize: 16,
-                color: Colors.grey[600],
-              ),
+              style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[600]),
             ),
             const SizedBox(height: 32),
-            
+
             // Full Name
             TextFormField(
               controller: _nameController,
@@ -491,7 +521,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
               },
             ),
             const SizedBox(height: 16),
-            
+
             // Email
             TextFormField(
               controller: _emailController,
@@ -508,7 +538,9 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                 if (value?.isEmpty ?? true) {
                   return 'Please enter your email';
                 }
-                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value!)) {
+                if (!RegExp(
+                  r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                ).hasMatch(value!)) {
                   return 'Please enter a valid email';
                 }
                 return null;
@@ -525,7 +557,11 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.school_rounded, color: Colors.green[600], size: 20),
+                      Icon(
+                        Icons.school_rounded,
+                        color: Colors.green[600],
+                        size: 20,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -542,7 +578,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                 ),
               ),
             const SizedBox(height: 16),
-            
+
             // Phone
             TextFormField(
               controller: _phoneController,
@@ -560,7 +596,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
               },
             ),
             const SizedBox(height: 16),
-            
+
             // Password
             TextFormField(
               controller: _passwordController,
@@ -570,8 +606,13 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                 hintText: 'Create a strong password',
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
-                  onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
-                  icon: Icon(_isPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                  onPressed: () =>
+                      setState(() => _isPasswordVisible = !_isPasswordVisible),
+                  icon: Icon(
+                    _isPasswordVisible
+                        ? Icons.visibility_off
+                        : Icons.visibility,
+                  ),
                 ),
               ),
               validator: (value) {
@@ -585,7 +626,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
               },
             ),
             const SizedBox(height: 16),
-            
+
             // Confirm Password
             TextFormField(
               controller: _confirmPasswordController,
@@ -627,16 +668,13 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
           ),
           const SizedBox(height: 8),
           Text(
-            _detectedCollege != null 
+            _detectedCollege != null
                 ? 'We\'ve automatically detected your college'
                 : 'Select your college from the list below',
-            style: GoogleFonts.outfit(
-              fontSize: 16,
-              color: Colors.grey[600],
-            ),
+            style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[600]),
           ),
           const SizedBox(height: 32),
-          
+
           if (_detectedCollege != null) ...[
             // Auto-detected college
             Container(
@@ -654,7 +692,10 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                       color: Colors.green[600],
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.school_rounded, color: Colors.white),
+                    child: const Icon(
+                      Icons.school_rounded,
+                      color: Colors.white,
+                    ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -694,7 +735,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
             ),
             const SizedBox(height: 16),
           ],
-          
+
           // College list
           if (_isLoadingColleges)
             const Center(
@@ -747,7 +788,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
             ...(_availableColleges.map((college) {
               final isSelected = _selectedCollegeId == college['id'];
               final isDetected = _detectedCollege == college['name'];
-              
+
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: InkWell(
@@ -761,14 +802,16 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppTheme.primaryColor.withValues(alpha: 0.1) : Colors.white,
+                      color: isSelected
+                          ? AppTheme.primaryColor.withValues(alpha: 0.1)
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isSelected 
-                            ? AppTheme.primaryColor 
-                            : isDetected 
-                                ? Colors.green[300]! 
-                                : Colors.grey[300]!,
+                        color: isSelected
+                            ? AppTheme.primaryColor
+                            : isDetected
+                            ? Colors.green[300]!
+                            : Colors.grey[300]!,
                         width: isSelected || isDetected ? 2 : 1,
                       ),
                     ),
@@ -777,14 +820,18 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: isSelected 
-                                ? AppTheme.primaryColor 
-                                : isDetected 
-                                    ? Colors.green[600] 
-                                    : Colors.grey[400],
+                            color: isSelected
+                                ? AppTheme.primaryColor
+                                : isDetected
+                                ? Colors.green[600]
+                                : Colors.grey[400],
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.school_rounded, color: Colors.white, size: 20),
+                          child: const Icon(
+                            Icons.school_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -811,7 +858,10 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
                           ),
                         ),
                         if (isSelected)
-                          Icon(Icons.check_circle, color: AppTheme.primaryColor),
+                          Icon(
+                            Icons.check_circle,
+                            color: AppTheme.primaryColor,
+                          ),
                         if (isDetected && !isSelected)
                           Icon(Icons.auto_awesome, color: Colors.green[600]),
                       ],
@@ -842,13 +892,10 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
           const SizedBox(height: 8),
           Text(
             'Tell us about your academic background',
-            style: GoogleFonts.outfit(
-              fontSize: 16,
-              color: Colors.grey[600],
-            ),
+            style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[600]),
           ),
           const SizedBox(height: 32),
-          
+
           // USN
           TextFormField(
             controller: _usnController,
@@ -865,41 +912,41 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
             },
           ),
           const SizedBox(height: 16),
-          
+
           // Department Dropdown
           DropdownButtonFormField<String>(
             value: _selectedDepartment,
             decoration: InputDecoration(
               labelText: 'Department',
               prefixIcon: const Icon(Icons.business_outlined),
-              suffixIcon: _isLoadingDepartments 
+              suffixIcon: _isLoadingDepartments
                   ? const SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : null,
-              helperText: _departments.isEmpty && !_isLoadingDepartments 
+              helperText: _departments.isEmpty && !_isLoadingDepartments
                   ? 'No departments available for this college'
                   : null,
             ),
-            items: _isLoadingDepartments 
-                ? [] 
+            items: _isLoadingDepartments
+                ? []
                 : _departments.isEmpty
-                    ? [
-                        const DropdownMenuItem<String>(
-                          value: null,
-                          child: Text('No departments available'),
-                        )
-                      ]
-                    : _departments.map<DropdownMenuItem<String>>((dept) {
-                        return DropdownMenuItem<String>(
-                          value: dept['id'],
-                          child: Text(dept['name']),
-                        );
-                      }).toList(),
+                ? [
+                    const DropdownMenuItem<String>(
+                      value: null,
+                      child: Text('No departments available'),
+                    ),
+                  ]
+                : _departments.map<DropdownMenuItem<String>>((dept) {
+                    return DropdownMenuItem<String>(
+                      value: dept['id'],
+                      child: Text(dept['name']),
+                    );
+                  }).toList(),
             onChanged: _isLoadingDepartments || _departments.isEmpty
-                ? null 
+                ? null
                 : (value) {
                     setState(() {
                       _selectedDepartment = value;
@@ -922,41 +969,46 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
             },
           ),
           const SizedBox(height: 16),
-          
+
           // Program Dropdown
           DropdownButtonFormField<String>(
             value: _selectedProgram,
             decoration: InputDecoration(
               labelText: 'Program',
               prefixIcon: const Icon(Icons.school_outlined),
-              suffixIcon: _isLoadingPrograms 
+              suffixIcon: _isLoadingPrograms
                   ? const SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : null,
-              helperText: _programs.isEmpty && !_isLoadingPrograms && _selectedDepartment != null
+              helperText:
+                  _programs.isEmpty &&
+                      !_isLoadingPrograms &&
+                      _selectedDepartment != null
                   ? 'No programs available for this department'
                   : null,
             ),
-            items: _isLoadingPrograms 
-                ? [] 
+            items: _isLoadingPrograms
+                ? []
                 : _programs.isEmpty
-                    ? [
-                        const DropdownMenuItem<String>(
-                          value: null,
-                          child: Text('No programs available'),
-                        )
-                      ]
-                    : _programs.map<DropdownMenuItem<String>>((program) {
-                        return DropdownMenuItem<String>(
-                          value: program['id'],
-                          child: Text('${program['name']} (${program['duration_years']} years)'),
-                        );
-                      }).toList(),
+                ? [
+                    const DropdownMenuItem<String>(
+                      value: null,
+                      child: Text('No programs available'),
+                    ),
+                  ]
+                : _programs.map<DropdownMenuItem<String>>((program) {
+                    return DropdownMenuItem<String>(
+                      value: program['id'],
+                      child: Text(
+                        '${program['name']} (${program['duration_years']} years)',
+                      ),
+                    );
+                  }).toList(),
             onChanged: _isLoadingPrograms || _programs.isEmpty
-                ? null 
+                ? null
                 : (value) {
                     setState(() {
                       _selectedProgram = value;
@@ -978,41 +1030,46 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
             },
           ),
           const SizedBox(height: 16),
-          
+
           // Batch Dropdown
           DropdownButtonFormField<String>(
             value: _selectedBatch,
             decoration: InputDecoration(
               labelText: 'Batch',
               prefixIcon: const Icon(Icons.group_outlined),
-              suffixIcon: _isLoadingBatches 
+              suffixIcon: _isLoadingBatches
                   ? const SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : null,
-              helperText: _batches.isEmpty && !_isLoadingBatches && _selectedProgram != null
+              helperText:
+                  _batches.isEmpty &&
+                      !_isLoadingBatches &&
+                      _selectedProgram != null
                   ? 'No batches available for this program'
                   : null,
             ),
-            items: _isLoadingBatches 
-                ? [] 
+            items: _isLoadingBatches
+                ? []
                 : _batches.isEmpty
-                    ? [
-                        const DropdownMenuItem<String>(
-                          value: null,
-                          child: Text('No batches available'),
-                        )
-                      ]
-                    : _batches.map<DropdownMenuItem<String>>((batch) {
-                        return DropdownMenuItem<String>(
-                          value: batch['id'],
-                          child: Text('${batch['name']} (${batch['start_year']}-${batch['end_year']})'),
-                        );
-                      }).toList(),
+                ? [
+                    const DropdownMenuItem<String>(
+                      value: null,
+                      child: Text('No batches available'),
+                    ),
+                  ]
+                : _batches.map<DropdownMenuItem<String>>((batch) {
+                    return DropdownMenuItem<String>(
+                      value: batch['id'],
+                      child: Text(
+                        '${batch['name']} (${batch['start_year']}-${batch['end_year']})',
+                      ),
+                    );
+                  }).toList(),
             onChanged: _isLoadingBatches || _batches.isEmpty
-                ? null 
+                ? null
                 : (value) {
                     setState(() => _selectedBatch = value);
                   },
@@ -1028,7 +1085,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
             },
           ),
           const SizedBox(height: 16),
-          
+
           // Current Semester
           TextFormField(
             controller: _currentSemesterController,
@@ -1050,7 +1107,7 @@ class _StudentRegistrationScreenState extends ConsumerState<StudentRegistrationS
             },
           ),
           const SizedBox(height: 16),
-          
+
           // CGPA
           TextFormField(
             controller: _cgpaController,
