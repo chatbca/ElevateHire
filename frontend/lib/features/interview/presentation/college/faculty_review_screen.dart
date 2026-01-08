@@ -75,6 +75,7 @@ class _FacultyReviewScreenState extends ConsumerState<FacultyReviewScreen> {
             attemptId: widget.attempt.id,
             score: score,
             feedback: _feedbackController.text,
+            mockAttemptId: widget.attempt.mockAttemptId,
           );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

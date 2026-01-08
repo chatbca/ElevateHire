@@ -4,390 +4,368 @@ import 'package:google_fonts/google_fonts.dart';
 import '../domain/interview_models.dart';
 import 'interview_providers.dart';
 import 'college/college_interview_dashboard.dart';
-import 'student_reviews_screen.dart';
 import 'student_dashboard_analytics.dart';
+import 'student/student_mocks_screen.dart';
+import 'practice_arena_screen.dart';
+import 'widgets/shared_widgets.dart';
 
 class InterviewLandingScreen extends ConsumerWidget {
   const InterviewLandingScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final size = MediaQuery.of(context).size;
+    final isSmallScreen = size.width < 600;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Interview Prep',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.admin_panel_settings),
-            tooltip: "College Admin",
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const CollegeInterviewDashboard(),
-                ),
-              );
-            },
-          ),
-        ],
-        backgroundColor: Colors.white,
-        elevation: 0.5,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(70),
+        child: GradientAppBar(title: 'Interview Prep', showBackButton: false),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(isSmallScreen ? 16 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHero(context),
-            const SizedBox(height: 20),
-            // Real Stats Section
-            _buildStatsOverview(ref),
-            const SizedBox(height: 20),
+            _buildHero(context, isSmallScreen),
+            SizedBox(height: isSmallScreen ? 20 : 28),
+            _buildStatsOverview(ref, isSmallScreen),
+            SizedBox(height: isSmallScreen ? 20 : 28),
             Text(
               'Quick Start',
               style: GoogleFonts.poppins(
-                fontSize: 18,
+                fontSize: isSmallScreen ? 18 : 22,
                 fontWeight: FontWeight.bold,
+                color: Colors.black87,
               ),
             ),
-            const SizedBox(height: 12),
-            _buildQuickAccessGrid(context),
-            const SizedBox(height: 20),
+            SizedBox(height: isSmallScreen ? 12 : 16),
+            _buildQuickAccessGrid(context, isSmallScreen),
+            SizedBox(height: isSmallScreen ? 20 : 28),
             Text(
               'Recent Activity',
               style: GoogleFonts.poppins(
-                fontSize: 18,
+                fontSize: isSmallScreen ? 18 : 22,
                 fontWeight: FontWeight.bold,
+                color: Colors.black87,
               ),
             ),
-            const SizedBox(height: 12),
-            _buildRecentActivity(ref),
+            SizedBox(height: isSmallScreen ? 12 : 16),
+            _buildRecentActivity(ref, isSmallScreen),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHero(BuildContext context) {
+  Widget _buildHero(BuildContext context, bool isSmallScreen) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(isSmallScreen ? 20 : 28),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.blue.shade800, Colors.blue.shade500],
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF6EC9F5), Color(0xFF4A90E2)],
         ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Practice makes Perfect',
-                  style: GoogleFonts.poppins(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Master your interview skills with video practice and instant feedback.',
-                  style: GoogleFonts.poppins(color: Colors.white70),
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () {
-                    // Navigate to Question Bank for 'HR' category as default start
-                    // Or open category selector
-                    // For now, simple navigation
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.blue.shade800,
-                  ),
-                  child: const Text('Start Recording Now'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          // Icon or Image
-          Icon(
-            Icons.video_camera_front_rounded,
-            size: 80,
-            color: Colors.white.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF6EC9F5).withOpacity(0.3),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
+      child: isSmallScreen
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeroText(isSmallScreen),
+                const SizedBox(height: 20),
+                _buildHeroIcon(),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: _buildHeroText(isSmallScreen)),
+                const SizedBox(width: 24),
+                _buildHeroIcon(),
+              ],
+            ),
     );
   }
 
-  Widget _buildQuickAccessGrid(BuildContext context) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 16,
-      mainAxisSpacing: 16,
-      childAspectRatio: 1.5,
+  Widget _buildHeroText(bool isSmallScreen) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildActionCard(
-          context,
-          'Learning Hub',
-          'Videos & Guides',
-          Icons.school_rounded,
-          Colors.orange.shade100,
-          Colors.orange.shade800,
-          () => Navigator.pushNamed(context, '/interview-learning'),
-        ),
-        _buildActionCard(
-          context,
-          'Practice Questions',
-          'HR & Technical',
-          Icons.question_answer_rounded,
-          Colors.purple.shade100,
-          Colors.purple.shade800,
-          () => Navigator.pushNamed(context, '/interview-question'),
-        ),
-        _buildActionCard(
-          context,
-          'Mock Interviews',
-          'Full simulations',
-          Icons.timer_rounded,
-          Colors.green.shade100,
-          Colors.green.shade800,
-          () {}, // TODO: Mock Interview
-        ),
-        _buildActionCard(
-          context,
-          'My Reviews',
-          'Feedback & Scores',
-          Icons.rate_review_rounded,
-          Colors.blue.shade100,
-          Colors.blue.shade800,
-          () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const StudentReviewsScreen()),
+        Text(
+          'Practice makes Perfect',
+          style: GoogleFonts.poppins(
+            fontSize: isSmallScreen ? 20 : 26,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
           ),
         ),
-        _buildActionCard(
-          context,
-          'Analytics',
-          'Skill Analysis',
-          Icons.bar_chart_rounded,
-          Colors.teal.shade100,
-          Colors.teal.shade800,
-          () => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => const StudentDashboardAnalytics(),
-            ),
+        const SizedBox(height: 8),
+        Text(
+          'Master your interview skills with video practice and instant feedback.',
+          style: GoogleFonts.poppins(
+            fontSize: isSmallScreen ? 13 : 15,
+            color: Colors.white70,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildStatsOverview(WidgetRef ref) {
-    final historyAsync = ref.watch(interviewHistoryProvider);
-    return historyAsync.when(
-      data: (history) {
-        if (history.isEmpty) return const SizedBox.shrink();
+  Widget _buildHeroIcon() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.2),
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(
+        Icons.video_camera_front,
+        size: 48,
+        color: Colors.white,
+      ),
+    );
+  }
 
-        // Calculation Engine
-        final totalSessions = history.length;
-        double totalScore = 0;
-        int scoreCount = 0;
-        for (var h in history) {
-          if (h.scoreJson['total'] != null) {
-            totalScore += (h.scoreJson['total'] as num).toDouble();
-            scoreCount++;
-          }
-        }
-        final avgScore = scoreCount > 0
-            ? (totalScore / scoreCount).toStringAsFixed(1)
-            : "0.0";
-        final evaluatedCount = history
-            .where((e) => e.status == 'Evaluated')
+  Widget _buildStatsOverview(WidgetRef ref, bool isSmallScreen) {
+    final historyAsync = ref.watch(interviewHistoryProvider);
+
+    return historyAsync.when(
+      data: (attempts) {
+        final mockAttempts = attempts
+            .where((a) => a.mockAttemptId != null)
+            .length;
+        final practiceAttempts = attempts
+            .where((a) => a.mockAttemptId == null)
             .length;
 
-        return Row(
-          children: [
-            Expanded(
-              child: _statCard(
-                'Sessions',
-                '$totalSessions',
-                Icons.videocam,
-                Colors.blue,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _statCard(
-                'Avg Score',
-                avgScore,
-                Icons.analytics,
-                Colors.purple,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _statCard(
-                'Reviewed',
-                '$evaluatedCount',
-                Icons.check_circle,
-                Colors.green,
-              ),
-            ),
-          ],
-        );
-      },
-      loading: () => const LinearProgressIndicator(),
-      error: (e, s) => const SizedBox.shrink(),
-    );
-  }
+        final gradedMocks = attempts
+            .where((a) => a.mockAttemptId != null && a.mockTotalScore != null)
+            .toList();
 
-  Widget _statCard(String label, String value, IconData icon, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          Text(
-            label,
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              color: Colors.grey.shade700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        final avgScore = gradedMocks.isNotEmpty
+            ? gradedMocks
+                      .map((a) => a.mockTotalScore!)
+                      .reduce((a, b) => a + b) /
+                  gradedMocks.length
+            : 0.0;
 
-  Widget _buildActionCard(
-    BuildContext context,
-    String title,
-    String subtitle,
-    IconData icon,
-    Color bg,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 32),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
-            ),
-            Text(
-              subtitle,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: color.withOpacity(0.8),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final crossAxisCount = constraints.maxWidth < 600 ? 2 : 4;
 
-  Widget _buildRecentActivity(WidgetRef ref) {
-    final historyAsync = ref.watch(interviewHistoryProvider);
-
-    return historyAsync.when(
-      data: (history) {
-        if (history.isEmpty) {
-          return Center(
-            child: Text(
-              'No practice sessions yet.',
-              style: GoogleFonts.poppins(color: Colors.grey),
-            ),
-          );
-        }
-        return ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: history.length > 5 ? 5 : history.length,
-          itemBuilder: (context, index) {
-            final attempt = history[index];
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: attempt.status == 'Evaluated'
-                      ? Colors.green.withOpacity(0.1)
-                      : Colors.orange.withOpacity(0.1),
-                  child: Icon(
-                    Icons.video_file,
-                    color: attempt.status == 'Evaluated'
-                        ? Colors.green
-                        : Colors.orange,
-                  ),
+            return GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: crossAxisCount,
+              mainAxisSpacing: isSmallScreen ? 12 : 16,
+              crossAxisSpacing: isSmallScreen ? 12 : 16,
+              childAspectRatio: isSmallScreen ? 1.1 : 1.3,
+              children: [
+                StatCard(
+                  title: 'Mock Exams',
+                  value: mockAttempts.toString(),
+                  icon: Icons.assignment,
+                  color: const Color(0xFF8B5CF6),
                 ),
-                title: Text(
-                  attempt.question?.questionText ?? 'Answer',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
+                StatCard(
+                  title: 'Practice Sessions',
+                  value: practiceAttempts.toString(),
+                  icon: Icons.psychology,
+                  color: const Color(0xFFF97316),
                 ),
-                subtitle: Text(
-                  'Score: ${attempt.scoreJson?['total'] ?? 'Pending'} • ${attempt.status}',
-                  style: GoogleFonts.poppins(fontSize: 12),
+                StatCard(
+                  title: 'Avg Score',
+                  value: avgScore > 0
+                      ? '${avgScore.toStringAsFixed(1)}%'
+                      : 'N/A',
+                  icon: Icons.trending_up,
+                  color: const Color(0xFF10B981),
                 ),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                onTap: () {
-                  Navigator.pushNamed(
-                    context,
-                    '/interview-result',
-                    arguments: attempt,
-                  );
-                },
-              ),
+                StatCard(
+                  title: 'Total Attempts',
+                  value: attempts.length.toString(),
+                  icon: Icons.bar_chart,
+                  color: const Color(0xFF4A90E2),
+                ),
+              ],
             );
           },
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, s) => Text('Error: $e'),
+      error: (_, __) => const EmptyState(
+        title: 'Unable to load stats',
+        message: 'Please try again later',
+        icon: Icons.error_outline,
+      ),
+    );
+  }
+
+  Widget _buildQuickAccessGrid(BuildContext context, bool isSmallScreen) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth < 600 ? 1 : 2;
+
+        return GridView.count(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisCount: crossAxisCount,
+          mainAxisSpacing: isSmallScreen ? 12 : 16,
+          crossAxisSpacing: isSmallScreen ? 12 : 16,
+          childAspectRatio: isSmallScreen ? 3 : 3.5,
+          children: [
+            ActionCard(
+              title: 'Mock Interviews',
+              subtitle: 'Take full mock tests',
+              icon: Icons.video_camera_front,
+              color: const Color(0xFF8B5CF6),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const StudentMocksScreen()),
+                );
+              },
+            ),
+            ActionCard(
+              title: 'Practice Arena',
+              subtitle: 'AI-powered practice sessions',
+              icon: Icons.psychology_rounded,
+              color: const Color(0xFFF97316),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PracticeArenaScreen(),
+                  ),
+                );
+              },
+            ),
+            ActionCard(
+              title: 'My Analytics',
+              subtitle: 'View your progress',
+              icon: Icons.analytics,
+              color: const Color(0xFF10B981),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const StudentDashboardAnalytics(),
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildRecentActivity(WidgetRef ref, bool isSmallScreen) {
+    final historyAsync = ref.watch(interviewHistoryProvider);
+
+    return historyAsync.when(
+      data: (attempts) {
+        if (attempts.isEmpty) {
+          return const EmptyState(
+            title: 'No Activity Yet',
+            message: 'Start practicing to see your recent activity here',
+            icon: Icons.access_time,
+          );
+        }
+
+        final recent = attempts.take(5).toList();
+
+        return Column(
+          children: recent.map((attempt) {
+            final isMock = attempt.mockAttemptId != null;
+            final color = isMock
+                ? const Color(0xFF8B5CF6)
+                : const Color(0xFFF97316);
+            final title = isMock
+                ? attempt.mockTitle ?? 'Mock Exam'
+                : attempt.question?.questionText ?? 'Practice Question';
+            final score = isMock
+                ? (attempt.mockTotalScore != null
+                      ? '${attempt.mockTotalScore}/100'
+                      : 'Pending')
+                : '${attempt.scoreJson['total'] ?? 0}/10';
+
+            return Card(
+              margin: EdgeInsets.only(bottom: isSmallScreen ? 8 : 12),
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ListTile(
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: isSmallScreen ? 12 : 16,
+                  vertical: isSmallScreen ? 8 : 12,
+                ),
+                leading: Container(
+                  padding: EdgeInsets.all(isSmallScreen ? 8 : 12),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    isMock ? Icons.assignment : Icons.psychology,
+                    color: color,
+                    size: isSmallScreen ? 20 : 24,
+                  ),
+                ),
+                title: Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: isSmallScreen ? 14 : 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  '${attempt.createdAt.toString().split(' ')[0]} • ${isMock ? 'Mock Exam' : 'Practice'}',
+                  style: GoogleFonts.poppins(
+                    fontSize: isSmallScreen ? 11 : 12,
+                    color: Colors.black54,
+                  ),
+                ),
+                trailing: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isSmallScreen ? 8 : 12,
+                    vertical: isSmallScreen ? 4 : 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    score,
+                    style: GoogleFonts.poppins(
+                      fontSize: isSmallScreen ? 12 : 14,
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, __) => const EmptyState(
+        title: 'Unable to load activity',
+        message: 'Please try again later',
+        icon: Icons.error_outline,
+      ),
     );
   }
 }

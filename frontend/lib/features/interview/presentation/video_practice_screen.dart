@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:camera/camera.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,10 +17,18 @@ class VideoPracticeScreen extends ConsumerStatefulWidget {
   final InterviewQuestion question;
   final String categoryName;
 
+  // Mock Mode Props
+  final bool isEmbedded;
+  final String? mockAttemptId;
+  final Function(InterviewAttempt)? onNext;
+
   const VideoPracticeScreen({
     super.key,
     required this.question,
     required this.categoryName,
+    this.isEmbedded = false,
+    this.mockAttemptId,
+    this.onNext,
   });
 
   @override
@@ -52,14 +61,19 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
     _initSpeech();
   }
 
+  @override
+  void dispose() {
+    _cameraController?.dispose();
+    _videoController?.dispose();
+    _timer?.cancel();
+    super.dispose();
+  }
+
   Future<void> _initSpeech() async {
     // Defer STT init until needed or just check availability
     try {
-      // Just check availability, don't keep mic open
-      _speechEnabled = await _speechToText.initialize(
-        onError: (val) => debugPrint('STT Error: $val'),
-        onStatus: (val) => debugPrint('STT Status: $val'),
-      );
+      // DISABLED: Conflicting with Video Audio on Web.
+      _speechEnabled = false; // Force disabled
       if (mounted) {
         setState(() {
           // Don't show "Tap record" yet if camera isn't ready
@@ -73,6 +87,11 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
 
   Future<void> _initializeCamera() async {
     try {
+      // Explicitly request permissions on Web/Mobile
+      if (!kIsWeb) {
+        await [Permission.camera, Permission.microphone].request();
+      }
+
       final cameras = await availableCameras();
       if (cameras.isEmpty) {
         if (mounted) setState(() => _statusMessage = "No camera found");
@@ -96,6 +115,11 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
           _isCameraInitialized = true;
           if (_speechEnabled) _statusMessage = 'Tap record to start';
         });
+
+        // AUTO-START for Mock Mode
+        if (widget.isEmbedded) {
+          _startRecording();
+        }
       }
     } catch (e) {
       debugPrint("Camera Init Error: $e");
@@ -103,37 +127,25 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
     }
   }
 
-  // ... dispose ...
-
   void _startRecording() async {
     if (_cameraController == null || !_cameraController!.value.isInitialized)
       return;
 
     try {
       // 1. Start Camera Recording FIRST (Priority)
+      // Web specific: Prepare for recording to ensure audio track is mixed
+      if (kIsWeb) {
+        try {
+          await _cameraController!.prepareForVideoRecording();
+        } catch (e) {
+          debugPrint("Prepare for recording error (non-fatal): $e");
+        }
+      }
+
       await _cameraController!.startVideoRecording();
 
       // 2. Wait a brief moment for camera to lock resources
       await Future.delayed(const Duration(milliseconds: 500));
-
-      // 3. Start STT (Secondary)
-      // Note: On some platforms, this might still conflict.
-      // If it does, we might need to choose one or use a different STT approach (e.g. cloud based later).
-      if (_speechEnabled) {
-        _lastWords = '';
-        _speechToText
-            .listen(
-              onResult: _onSpeechResult,
-              listenFor: const Duration(minutes: 5),
-              localeId: "en_US",
-              cancelOnError: false,
-              partialResults: true,
-            )
-            .catchError((e) {
-              debugPrint("STT Listen Error during recording: $e");
-              // Don't stop recording if STT fails
-            });
-      }
 
       if (mounted) {
         setState(() {
@@ -185,15 +197,6 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
     }
   }
 
-  void _onSpeechResult(SpeechRecognitionResult result) {
-    debugPrint("Speech Result: ${result.recognizedWords}");
-    if (mounted) {
-      setState(() {
-        _lastWords = result.recognizedWords;
-      });
-    }
-  }
-
   Future<void> _initializeVideoPlayer(XFile file) async {
     try {
       if (kIsWeb) {
@@ -231,7 +234,6 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
       final videoPath = await repo.uploadVideo(_videoFile!);
 
       // 2. Submit to Backend
-      // Fallback if STT failed completely but we have a recording
       final finalTranscript = _lastWords.isEmpty
           ? "No audio transcript captured."
           : _lastWords;
@@ -242,15 +244,22 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
         duration: _secondsRecorded,
         categoryName: widget.categoryName,
         transcript: finalTranscript,
+        mockAttemptId: widget.mockAttemptId,
       );
 
       if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => InterviewResultScreen(attempt: attempt),
-          ),
-        );
+        if (widget.isEmbedded && widget.onNext != null) {
+          // Mock Flow
+          widget.onNext!(attempt);
+        } else {
+          // Standard Flow
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => InterviewResultScreen(attempt: attempt),
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -315,7 +324,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
               child: VideoPlayer(_videoController!),
             ),
 
-          // 2. Translucent Overlay for better text visibility
+          // 2. Translucent Overlay
           Container(color: Colors.black38),
 
           // 3. Question Card
@@ -345,13 +354,28 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: 8.0),
                         child: Text(
-                          "Transcript: $_lastWords",
+                          "Recording... (Audio Only)",
                           style: GoogleFonts.poppins(
-                            fontSize: 10,
-                            color: Colors.grey,
+                            fontSize: 12,
+                            color: Colors.red,
+                            fontWeight: FontWeight.bold,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: TextField(
+                          onChanged: (val) => _lastWords = val,
+                          decoration: const InputDecoration(
+                            hintText:
+                                "Add key notes about your answer (Optional)...",
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                            contentPadding: EdgeInsets.all(12),
+                          ),
+                          maxLines: 3,
+                          style: GoogleFonts.poppins(fontSize: 12),
                         ),
                       ),
                   ],
@@ -390,48 +414,98 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    // Retry Button
-                    if (_videoFile != null && !_isProcessing)
-                      CircleAvatar(
-                        radius: 28,
-                        backgroundColor: Colors.white,
-                        child: IconButton(
-                          icon: const Icon(Icons.refresh, color: Colors.black),
-                          onPressed: _reset,
-                        ),
-                      )
-                    else
-                      const SizedBox(width: 56), // Spacer
-                    // Record / Stop / Submit Action Button
-                    if (_isProcessing)
-                      const CircularProgressIndicator(color: Colors.white)
-                    else if (_videoFile == null)
-                      GestureDetector(
-                        onTap: _isRecording ? _stopRecording : _startRecording,
-                        child: Container(
-                          height: 80,
-                          width: 80,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 4),
-                            color: _isRecording ? Colors.red : Colors.white24,
+                    if (widget.isEmbedded) ...[
+                      // MOCK MODE CONTROLS (Simplifed)
+                      if (_isProcessing)
+                        const CircularProgressIndicator(color: Colors.white)
+                      else
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 32),
+                            child: ElevatedButton.icon(
+                              onPressed: () async {
+                                // Stop & Submit Sequence
+                                setState(() => _isProcessing = true);
+                                try {
+                                  var file = await _cameraController
+                                      ?.stopVideoRecording();
+                                  _videoFile = file;
+                                  // No Review. Direct Upload.
+                                  await _submitInterview();
+                                } catch (e) {
+                                  debugPrint("Mock Next Error: $e");
+                                } finally {
+                                  if (mounted)
+                                    setState(() => _isProcessing = false);
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                              ),
+                              icon: const Icon(Icons.arrow_forward),
+                              label: const Text(
+                                "Next Question",
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
-                          child: Icon(
-                            _isRecording ? Icons.stop : Icons.videocam,
-                            color: Colors.white,
-                            size: 40,
-                          ),
                         ),
-                      )
-                    else
-                      FloatingActionButton.extended(
-                        onPressed: _submitInterview,
-                        backgroundColor: Colors.green,
-                        icon: const Icon(Icons.check),
-                        label: const Text('Submit'),
-                      ),
+                    ] else ...[
+                      // STANDARD MODE CONTROLS
+                      // Retry Button
+                      if (_videoFile != null && !_isProcessing)
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundColor: Colors.white,
+                          child: IconButton(
+                            icon: const Icon(
+                              Icons.refresh,
+                              color: Colors.black,
+                            ),
+                            onPressed: _reset,
+                          ),
+                        )
+                      else
+                        const SizedBox(width: 56), // Spacer
+                      // Record / Stop / Submit Action Button
+                      if (_isProcessing)
+                        const CircularProgressIndicator(color: Colors.white)
+                      else if (_videoFile == null)
+                        GestureDetector(
+                          onTap: _isRecording
+                              ? _stopRecording
+                              : _startRecording,
+                          child: Container(
+                            height: 80,
+                            width: 80,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 4),
+                              color: _isRecording ? Colors.red : Colors.white24,
+                            ),
+                            child: Icon(
+                              _isRecording ? Icons.stop : Icons.videocam,
+                              color: Colors.white,
+                              size: 40,
+                            ),
+                          ),
+                        )
+                      else
+                        FloatingActionButton.extended(
+                          onPressed: _submitInterview,
+                          backgroundColor: Colors.green,
+                          icon: const Icon(Icons.check),
+                          label: const Text('Submit'),
+                        ),
 
-                    const SizedBox(width: 56), // Spacer
+                      const SizedBox(width: 56), // Spacer
+                    ],
                   ],
                 ),
 
@@ -451,15 +525,16 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen> {
             ),
           ),
 
-          // Back Button
-          Positioned(
-            top: 40,
-            left: 10,
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () => Navigator.pop(context),
+          // Back Button (Only if not embedded)
+          if (!widget.isEmbedded)
+            Positioned(
+              top: 40,
+              left: 10,
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
             ),
-          ),
         ],
       ),
     );

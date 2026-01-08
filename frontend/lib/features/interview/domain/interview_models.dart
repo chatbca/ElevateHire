@@ -43,10 +43,10 @@ class InterviewQuestion {
 
   factory InterviewQuestion.fromJson(Map<String, dynamic> json) {
     return InterviewQuestion(
-      id: json['id'],
-      categoryId: json['category_id'],
-      questionText: json['question_text'],
-      difficulty: json['difficulty'],
+      id: json['id'] ?? '',
+      categoryId: json['category_id'] ?? '',
+      questionText: json['question_text'] ?? 'Unknown Question',
+      difficulty: json['difficulty'] ?? 'Medium',
       expectedKeywords: List<String>.from(json['expected_keywords'] ?? []),
       questionType: json['question_type'] ?? 'video',
     );
@@ -97,6 +97,7 @@ class InterviewAttempt {
   // Faculty review
   final String? facultyFeedback;
   final int? facultyScore;
+  final String? mockAttemptId;
 
   InterviewAttempt({
     required this.id,
@@ -112,25 +113,53 @@ class InterviewAttempt {
     this.question,
     this.facultyFeedback,
     this.facultyScore,
+    this.answerStartOffset,
+    this.answerEndOffset,
+    this.studentName,
+    this.mockAttemptId,
+    this.mockTitle,
+    this.mockTotalScore,
   });
+
+  final int? answerStartOffset;
+  final int? answerEndOffset;
+  final String? studentName;
+  final String? mockTitle;
+  final int? mockTotalScore;
 
   factory InterviewAttempt.fromJson(Map<String, dynamic> json) {
     return InterviewAttempt(
-      id: json['id'],
-      studentId: json['student_id'],
-      questionId: json['question_id'],
+      id: json['id'] ?? '',
+      studentId: json['student_id'] ?? '',
+      questionId: json['question_id'] ?? '',
       videoUrl: json['video_url'],
       codeAnswer: json['code_answer'],
       durationSeconds: json['duration_seconds'],
       scoreJson: json['score_json'] ?? {},
       aiFeedback: json['ai_feedback'] ?? '',
-      status: json['status'],
-      createdAt: DateTime.parse(json['created_at']),
+      status: json['status'] ?? 'Pending',
+      createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
       question: json['interview_questions'] != null
           ? InterviewQuestion.fromJson(json['interview_questions'])
           : null,
       facultyFeedback: json['faculty_feedback'],
       facultyScore: json['faculty_score'],
+      answerStartOffset: json['answer_start_offset'],
+      answerEndOffset: json['answer_end_offset'],
+      studentName: json['profiles'] != null
+          ? json['profiles']['full_name']
+          : null,
+      mockAttemptId: json['mock_attempt_id'],
+      mockTitle:
+          json['mock_attempts'] != null &&
+              json['mock_attempts']['mock_definitions'] != null
+          ? json['mock_attempts']['mock_definitions']['title']
+          : null,
+      mockTotalScore:
+          json['mock_attempts'] != null &&
+              json['mock_attempts']['total_score'] != null
+          ? (json['mock_attempts']['total_score'] as num).toInt()
+          : null,
     );
   }
 }

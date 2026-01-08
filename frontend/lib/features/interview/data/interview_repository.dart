@@ -1,4 +1,5 @@
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/interview_models.dart';
 
@@ -86,6 +87,7 @@ class InterviewRepository {
     required int duration,
     required String categoryName,
     String? transcript,
+    String? mockAttemptId, // Optional Mock Link
   }) async {
     final userId = _supabase.auth.currentUser!.id;
 
@@ -118,6 +120,7 @@ class InterviewRepository {
           'score_json': score,
           'ai_feedback': feedback,
           'status': 'Evaluated',
+          'mock_attempt_id': mockAttemptId, // Link to Mock Attempt
         })
         .select()
         .single();
@@ -140,9 +143,9 @@ class InterviewRepository {
       'question_id': questionId,
       'code_answer': codeAnswer,
       'duration_seconds': 0, // N/A for now or could track
-      'score_json': {'total': 0, 'status': 'Pending Review'},
+      'score_json': {'total': 0, 'status': 'Pending'},
       'ai_feedback': 'Code submitted. Pending faculty review.',
-      'status': 'Pending Review',
+      'status': 'Pending',
     });
   }
 
@@ -232,19 +235,29 @@ class InterviewRepository {
   Future<List<InterviewAttempt>> getAllInterviews() async {
     final data = await _supabase
         .from('student_interviews')
-        .select('*, interview_questions(*)')
+        .select(
+          '*, interview_questions(*), profiles(full_name), mock_attempts(total_score, mock_definitions(title))',
+        )
         .order('created_at', ascending: false);
 
     final List<dynamic> list = data;
+    if (list.isNotEmpty) {
+      debugPrint("DEBUG: First Interview Raw Data: ${list.first}");
+      if (list.first['mock_attempts'] != null) {
+        debugPrint("DEBUG: Attached Mock Data: ${list.first['mock_attempts']}");
+      }
+    }
     return list.map((e) => InterviewAttempt.fromJson(e)).toList();
   }
 
-  /// Update faculty feedback and score
+  /// Update faculty feedback and score, and auto-update Mock Total Score
   Future<void> updateFacultyReview({
     required String attemptId,
     required int score,
     required String feedback,
+    String? mockAttemptId,
   }) async {
+    // 1. Update the individual question attempt
     await _supabase
         .from('student_interviews')
         .update({
@@ -253,6 +266,38 @@ class InterviewRepository {
           'status': 'Reviewed',
         })
         .eq('id', attemptId);
+
+    // 2. If this is part of a Mock, recalculate Total Score
+    if (mockAttemptId != null) {
+      // Fetch all attempts for this mock
+      final attemptsData = await _supabase
+          .from('student_interviews')
+          .select('faculty_score')
+          .eq('mock_attempt_id', mockAttemptId);
+
+      final attempts = attemptsData as List<dynamic>;
+      int totalScore = 0;
+      int gradedCount = 0;
+
+      for (var a in attempts) {
+        if (a['faculty_score'] != null) {
+          totalScore += (a['faculty_score'] as int);
+          gradedCount++;
+        }
+      }
+
+      // Update the parent Mock Attempt with the new Total
+      await _supabase
+          .from('mock_attempts')
+          .update({
+            'total_score': totalScore,
+            'status':
+                'graded', // Or keep 'submitted' until all are done? usage preference.
+            // Let's set to 'graded' if at least one is graded, or maybe just update score.
+            'graded_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', mockAttemptId);
+    }
   }
 
   // ==========================================
@@ -263,7 +308,9 @@ class InterviewRepository {
     final userId = _supabase.auth.currentUser!.id;
     final data = await _supabase
         .from('student_interviews')
-        .select('*, interview_questions(*)')
+        .select(
+          '*, interview_questions(*), mock_attempts(total_score, mock_definitions(title))',
+        )
         .eq('student_id', userId)
         .order('created_at', ascending: false);
 

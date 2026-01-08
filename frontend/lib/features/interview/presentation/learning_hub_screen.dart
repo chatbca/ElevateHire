@@ -1,3 +1,6 @@
+import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
+import 'package:http/http.dart' as http;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // Added missing import
@@ -9,6 +12,7 @@ import 'package:video_player/video_player.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'interview_providers.dart';
 import '../domain/interview_models.dart';
+import 'student/student_mocks_screen.dart';
 
 class LearningHubScreen extends ConsumerStatefulWidget {
   const LearningHubScreen({super.key});
@@ -31,6 +35,25 @@ class _LearningHubScreenState extends ConsumerState<LearningHubScreen>
           'Learning Hub',
           style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StudentMocksScreen()),
+              );
+            },
+            icon: const Icon(Icons.assignment_turned_in, color: Colors.blue),
+            label: Text(
+              "Mock Exams",
+              style: GoogleFonts.poppins(
+                color: Colors.blue,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: categoriesAsync.when(
         data: (categories) {
@@ -261,28 +284,10 @@ class _ContentList extends ConsumerWidget {
         _launchUrl(url);
       }
     } else if (item.type == 'PDF') {
-      // Use in-app PDF viewer dialog with the new Signed URL
+      // Use Robust In-App Viewer (Download Bytes first to avoid CORS)
       showDialog(
         context: context,
-        builder: (_) => Dialog(
-          insetPadding: EdgeInsets.all(24),
-          child: Stack(
-            children: [
-              SfPdfViewer.network(url),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: CircleAvatar(
-                  backgroundColor: Colors.white,
-                  child: IconButton(
-                    icon: Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        builder: (_) => _PdfViewerDialog(path: item.url),
       );
     } else if (item.type == 'Video') {
       // Use in-app Video player
@@ -477,6 +482,154 @@ class _DraggableHeaderWrapper extends StatelessWidget {
           // Content
           child,
         ],
+      ),
+    );
+  }
+}
+
+class _PdfViewerDialog extends StatefulWidget {
+  final String path;
+  const _PdfViewerDialog({required this.path});
+
+  @override
+  State<_PdfViewerDialog> createState() => _PdfViewerDialogState();
+}
+
+class _PdfViewerDialogState extends State<_PdfViewerDialog> {
+  Uint8List? _pdfBytes;
+  bool _isLoading = true;
+  String? _errorMessage;
+  String? _signedUrl; // To allow external open on failure
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPdf();
+  }
+
+  Future<void> _loadPdf() async {
+    try {
+      debugPrint("DEBUG: _PdfViewerDialog: Generating Signed URL...");
+      // 1. Generate Signed URL first
+      _signedUrl = await Supabase.instance.client.storage
+          .from('interview-videos')
+          .createSignedUrl(widget.path, 3600);
+
+      debugPrint("DEBUG: Signed URL: $_signedUrl");
+
+      // 2. Try to download bytes via HTTP (to catch CORS issues)
+      debugPrint("DEBUG: Attempting HTTP GET...");
+      final response = await http
+          .get(Uri.parse(_signedUrl!))
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        debugPrint(
+          "DEBUG: Download Success. Size: ${response.bodyBytes.length}",
+        );
+
+        // Sanity Check: Is it a PDF?
+        final header = String.fromCharCodes(response.bodyBytes.take(5));
+        if (header != "%PDF-") {
+          debugPrint(
+            "WARNING: File header '$header' does not look like a PDF.",
+          );
+          // We won't throw, just warn, in case some PDFs differ.
+        }
+
+        if (mounted) {
+          setState(() {
+            _pdfBytes = response.bodyBytes;
+            _isLoading = false;
+          });
+        }
+      } else {
+        throw "HTTP Error: ${response.statusCode}";
+      }
+    } catch (e) {
+      debugPrint("DEBUG: PDF Load Error: $e");
+      if (mounted) {
+        setState(() {
+          _errorMessage = "Could not load In-App.\nError: $e";
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.all(24),
+      child: SizedBox(
+        width: 800,
+        height: 600,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+              ),
+              child: Row(
+                children: [
+                  const Text(
+                    "Document Viewer",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                  const Spacer(),
+                  if (_signedUrl != null)
+                    TextButton.icon(
+                      icon: const Icon(Icons.open_in_new),
+                      label: const Text("Open in Browser"),
+                      onPressed: () => launchUrl(
+                        Uri.parse(_signedUrl!),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                    ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+
+            // Body
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(),
+                          SizedBox(height: 16),
+                          Text("Preparing secure viewer..."),
+                        ],
+                      ),
+                    )
+                  : _errorMessage != null
+                  ? Center(
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    )
+                  : Container(
+                      color: Colors.white,
+                      child: HtmlWidget(
+                        // Iframe embedded solution for Web
+                        '<div style="width:100%; height:100%; display:flex; justify-content:center; align-items:center;"><iframe src="$_signedUrl" width="100%" height="100%" frameborder="0"></iframe></div>',
+                        key: ValueKey(_signedUrl),
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

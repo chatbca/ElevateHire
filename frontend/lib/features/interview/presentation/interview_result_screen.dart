@@ -99,10 +99,13 @@ class _InterviewResultScreenState extends State<InterviewResultScreen> {
         ),
         leading: IconButton(
           icon: const Icon(Icons.close),
-          onPressed: () => Navigator.popUntil(
-            context,
-            ModalRoute.withName('/interview-prep'),
-          ),
+          onPressed: () {
+            // Pop all screens until we're back to a stable screen (like landing or practice arena)
+            int count = 0;
+            Navigator.popUntil(context, (route) {
+              return count++ >= 2 || route.isFirst;
+            });
+          },
         ),
       ),
       body: SingleChildScrollView(
