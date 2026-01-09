@@ -171,11 +171,7 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                 _buildSectionHeader('Skill Development'),
                 _buildNavItem(7, 'Learning Paths', Icons.school_rounded),
                 _buildNavItem(8, 'Skill Validation', Icons.verified_rounded),
-                _buildNavItem(
-                  9,
-                  'Practice Arena',
-                  Icons.sports_esports_rounded,
-                ),
+                _buildNavItem(9, 'Mock Tests', Icons.timer_rounded),
                 _buildNavItem(
                   10,
                   'Certifications',

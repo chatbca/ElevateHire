@@ -1,28 +1,35 @@
-# Flutter build artifacts
-.dart_tool/
-build/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
+# Vercel should ONLY upload build/web directory
+# DO NOT include other parts of build/
 
-# IDE
-.idea/
-.vscode/
-*.iml
-*.ipr
-*.iws
+# First, exclude build directory by default (respects .gitignore)
+# Then specifically include ONLY build/web
+!build/web
+!build/web/**
 
-# OS
-.DS_Store
-Thumbs.db
+# Explicitly exclude other build subdirectories to be safe
+build/flutter_assets
+build/app
+build/cache
 
-# Testing
-coverage/
-test/
-
-# Android/iOS (not needed for web)
+# Exclude all other root-level directories
 android/
 ios/
-macos/
 linux/
+macos/
 windows/
+lib/
+test/
+integration_test/
+web/
+.dart_tool/
+.idea/
+.vscode/
+
+# Exclude files
+*.iml
+*.log
+pubspec.lock
+README.md
+.gitignore
+.metadata
+analysis_options.yaml

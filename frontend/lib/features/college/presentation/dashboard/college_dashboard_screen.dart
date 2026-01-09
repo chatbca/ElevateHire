@@ -22,6 +22,7 @@ import 'widgets/feed_preview_widget.dart'; // New Import
 import '../../../networking/presentation/screens/network_screen.dart';
 import '../../data/college_providers.dart';
 import '../../../interview/presentation/college/college_interview_dashboard.dart';
+import '../../../interview/presentation/college/manage_mocks_screen.dart';
 
 class CollegeDashboardScreen extends ConsumerStatefulWidget {
   const CollegeDashboardScreen({super.key});
@@ -70,8 +71,8 @@ class _CollegeDashboardScreenState
     const Center(child: Text("Learning Paths Module")),
     // 8. Skill Validation
     const Center(child: Text("Skill Validation Module")),
-    // 9. Practice Arena
-    const Center(child: Text("Practice Arena Module")),
+    // 9. Mock Tests
+    const ManageMocksScreen(),
     // 10. Certifications
     const Center(child: Text("Certifications Module")),
     // 11. Events Manager
