@@ -89,7 +89,7 @@ class AptitudeRepository {
       // Build OR conditions dynamically
       final List<String> orConditions = [
         'assigned_to_user.eq.$userId',
-        'assignment_type.eq.all_students',
+        'assignment_type.eq.all_students,assignment_type.eq.all',
       ];
 
       if (studentProfile != null) {

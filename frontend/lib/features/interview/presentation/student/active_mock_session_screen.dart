@@ -408,14 +408,34 @@ class _ActiveMockSessionScreenState
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: _isCameraInitialized
-                    ? () {
-                        setState(() {
-                          _hasStarted = true;
-                        });
-                        // Start Timers immediately
-                        _ensureTimerRunning();
-                        _startContinuousRecording();
-                        _currentAnswerStartOffset = 0;
+                    ? () async {
+                        try {
+                          await ref
+                              .read(interviewRepositoryProvider)
+                              .startMockAttempt(
+                                attemptId: widget.attemptId,
+                                mockId: widget.mockId,
+                              );
+
+                          if (mounted) {
+                            setState(() {
+                              _hasStarted = true;
+                            });
+                            // Start Timers immediately
+                            _ensureTimerRunning();
+                            _startContinuousRecording();
+                            _currentAnswerStartOffset = 0;
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text("Failed to start mock: $e"),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
                       }
                     : null, // Disable if not ready
                 style: ElevatedButton.styleFrom(
@@ -466,6 +486,14 @@ class _ActiveMockSessionScreenState
       }
     } catch (e) {
       debugPrint("Submit Error: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Submit Error: $e"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
       setState(() => _isSubmitting = false);
     }
   }

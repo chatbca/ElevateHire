@@ -6,7 +6,9 @@ import 'interview_providers.dart';
 import 'college/college_interview_dashboard.dart';
 import 'student_dashboard_analytics.dart';
 import 'student/student_mocks_screen.dart';
-import 'practice_arena_screen.dart';
+
+import 'question_bank_screen.dart';
+import 'learning_hub_screen.dart';
 import 'widgets/shared_widgets.dart';
 
 class InterviewLandingScreen extends ConsumerWidget {
@@ -20,7 +22,7 @@ class InterviewLandingScreen extends ConsumerWidget {
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(70),
-        child: GradientAppBar(title: 'Interview Prep', showBackButton: false),
+        child: GradientAppBar(title: 'Interview Prep', showBackButton: true),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(isSmallScreen ? 16 : 24),
@@ -242,9 +244,19 @@ class InterviewLandingScreen extends ConsumerWidget {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) => const PracticeArenaScreen(),
-                  ),
+                  MaterialPageRoute(builder: (_) => const QuestionBankScreen()),
+                );
+              },
+            ),
+            ActionCard(
+              title: 'Learning Hub',
+              subtitle: 'Master interview concepts',
+              icon: Icons.menu_book_rounded,
+              color: const Color(0xFF3B82F6),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LearningHubScreen()),
                 );
               },
             ),

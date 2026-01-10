@@ -148,7 +148,7 @@ class CollegeRepository {
     };
 
     final assignmentData = {
-      'assignment_type': 'all', // Default to all for now or draft
+      'assignment_type': 'all_students', // Default to all_students
       'assigned_by_role': 'college_admin',
       'assigned_to_user': _supabase.auth.currentUser!.id, // Self for draft?
       'is_mandatory': false,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'student_analytics_screen.dart';
+import 'manage_mocks_screen.dart';
 import 'manage_questions_screen.dart';
 import 'manage_content_screen.dart';
 import 'manage_categories_screen.dart';
@@ -92,6 +93,20 @@ class CollegeInterviewDashboard extends ConsumerWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) => const StudentAnalyticsScreen(),
+                    ),
+                  );
+                },
+              ),
+              _buildActionTile(
+                context,
+                title: "Set and Evaluate mock",
+                subtitle: "Create and manage mock tests",
+                icon: Icons.timer_rounded,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ManageMocksScreen(),
                     ),
                   );
                 },

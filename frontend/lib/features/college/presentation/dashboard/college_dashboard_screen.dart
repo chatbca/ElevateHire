@@ -22,7 +22,7 @@ import 'widgets/feed_preview_widget.dart'; // New Import
 import '../../../networking/presentation/screens/network_screen.dart';
 import '../../data/college_providers.dart';
 import '../../../interview/presentation/college/college_interview_dashboard.dart';
-import '../../../interview/presentation/college/manage_mocks_screen.dart';
+import 'manage_learning_courses_screen.dart';
 
 class CollegeDashboardScreen extends ConsumerStatefulWidget {
   const CollegeDashboardScreen({super.key});
@@ -71,48 +71,52 @@ class _CollegeDashboardScreenState
     const Center(child: Text("Learning Paths Module")),
     // 8. Skill Validation
     const Center(child: Text("Skill Validation Module")),
-    // 9. Mock Tests
-    const ManageMocksScreen(),
-    // 10. Certifications
+    // 9. Certifications
     const Center(child: Text("Certifications Module")),
-    // 11. Events Manager
+    // 10. Events Manager
     const EventsManagerScreen(),
-    // 12. Hackathons
+    // 11. Hackathons
     const Center(child: Text("Hackathons Module")),
-    // 13. Workshops
+    // 12. Workshops
     const Center(child: Text("Workshops Module")),
-    // 14. Guest Lectures
+    // 13. Guest Lectures
+    // 13. Guest Lectures
     const Center(child: Text("Guest Lectures Module")),
-    // 15. Company Network
+    // 14. Company Network
     const Center(child: Text("Company Network Module")),
-    // 16. Alumni Connect
+    // 15. Alumni Connect
     const Center(child: Text("Alumni Connect Module")),
-    // 17. Mentorship
+    // 16. Mentorship
     const Center(child: Text("Mentorship Module")),
-    // 18. Campus Feed
+    // 17. Campus Feed
     const CollegeFeedScreen(),
-    // 19. Messaging Hub
+    // 18. Messaging Hub
     // 19. Messaging Hub
     const NetworkScreen(),
     // 20. Notifications
+    // 20. Notifications - should satisfy index 19?? NO wait, we removed 9.
+    // 17. Campus Feed (index 17) -> was 18
+    // 18. Network (index 18) -> was 19
+    // 19. Notifications (index 19) -> was 20
     const Center(child: Text("Notifications Module")),
-    // 21. Analytics Dashboard
+    // 20. Analytics Dashboard
     const Center(child: Text("Analytics Dashboard Module")),
-    // 22. Placement Reports
+    // 21. Placement Reports
     const Center(child: Text("Placement Reports Module")),
-    // 23. Skill Analytics
+    // 22. Skill Analytics
     const Center(child: Text("Skill Analytics Module")),
-    // 24. NAAC Reports
+    // 23. NAAC Reports
     const Center(child: Text("NAAC Reports Module")),
-    // 25. Question Bank
+    // 24. Question Bank
     const QuestionBankScreen(),
-    // 26. Learning Content
-    const Center(child: Text("Learning Content Module")),
-    // 27. Templates
+    // 25. Learning Content
+    // 25. Learning Content
+    const ManageLearningCoursesScreen(),
+    // 26. Templates
     const Center(child: Text("Templates Module")),
-    // 28. Documents
+    // 27. Documents
     const Center(child: Text("Documents Module")),
-    // 29. Settings
+    // 28. Settings
     const CollegeSettingsScreen(),
 
     // -- HIDDEN SCREENS (Accessed via App Bar actions) --
@@ -130,7 +134,7 @@ class _CollegeDashboardScreenState
         children: [
           // Sidebar
           CollegeSidebar(
-            selectedIndex: _selectedIndex > 29 ? 2 : _selectedIndex,
+            selectedIndex: _selectedIndex > 28 ? 2 : _selectedIndex,
             isCollapsed: _isSidebarCollapsed,
             onToggleCollapse: () {
               setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);

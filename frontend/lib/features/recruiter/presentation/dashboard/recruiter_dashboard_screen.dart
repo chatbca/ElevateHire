@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../assessments/recruiter_assessments_screen.dart';
 import '../../../networking/presentation/screens/network_screen.dart';
+import '../../../college/presentation/dashboard/manage_learning_courses_screen.dart';
 
 class RecruiterDashboardScreen extends StatefulWidget {
   const RecruiterDashboardScreen({super.key});
@@ -53,6 +54,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
     const Center(child: Text('Recruiter Home - Coming Soon')),
     const Center(child: Text('Job Postings - Coming Soon')),
     const Center(child: Text('Candidates - Coming Soon')),
+    const ManageLearningCoursesScreen(), // Learning Management
     const RecruiterAssessmentsScreen(), // Assessments Tab
     const NetworkScreen(), // Network/Messages Tab
     const Center(child: Text('Profile - Coming Soon')),
@@ -102,6 +104,11 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
             icon: Icon(Icons.people_outline_rounded),
             selectedIcon: Icon(Icons.people_rounded),
             label: 'Candidates',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.school_outlined),
+            selectedIcon: Icon(Icons.school_rounded),
+            label: 'Learning',
           ),
           NavigationDestination(
             icon: Icon(Icons.quiz_outlined),

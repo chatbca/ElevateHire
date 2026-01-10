@@ -28,13 +28,31 @@ class AptitudeHomeScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header
-            Text(
-              'Aptitude & Mock Test Center',
-              style: GoogleFonts.outfit(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textColor,
-              ),
+            Row(
+              children: [
+                if (Navigator.canPop(context))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 16),
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        padding: const EdgeInsets.all(8),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Text(
+                    'Aptitude & Mock Test Center',
+                    style: GoogleFonts.outfit(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textColor,
+                    ),
+                  ),
+                ),
+              ],
             ).animate().fadeIn().slideX(begin: -0.1, end: 0),
             const SizedBox(height: 8),
             Text(

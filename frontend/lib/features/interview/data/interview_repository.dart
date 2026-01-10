@@ -80,6 +80,20 @@ class InterviewRepository {
     return path;
   }
 
+  Future<void> startMockAttempt({
+    required String attemptId,
+    required String mockId,
+  }) async {
+    final userId = _supabase.auth.currentUser!.id;
+    await _supabase.from('mock_attempts').insert({
+      'id': attemptId,
+      'student_id': userId,
+      'mock_id': mockId,
+      'status': 'in_progress',
+      'started_at': DateTime.now().toIso8601String(),
+    });
+  }
+
   // Direct Supabase Submission (No Backend Server needed)
   Future<InterviewAttempt> submitInterview({
     required String questionId,

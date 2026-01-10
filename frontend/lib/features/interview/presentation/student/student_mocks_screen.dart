@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:uuid/uuid.dart';
 import 'student_mock_providers.dart';
 import '../../domain/mock_interview_models.dart';
 import 'active_mock_session_screen.dart';
@@ -331,7 +332,7 @@ class _AvailableMocksList extends ConsumerWidget {
     WidgetRef ref,
     MockDefinition mock,
   ) async {
-    final attemptId = DateTime.now().millisecondsSinceEpoch.toString();
+    final attemptId = const Uuid().v4();
     Navigator.push(
       context,
       MaterialPageRoute(

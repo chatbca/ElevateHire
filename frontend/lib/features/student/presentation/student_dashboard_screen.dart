@@ -16,6 +16,8 @@ import 'widgets/dashboard_stats_panel.dart';
 import '../../aptitude/presentation/screens/aptitude_home_screen.dart';
 import '../../networking/presentation/screens/network_screen.dart';
 import '../../interview/presentation/interview_landing_screen.dart';
+import '../../interview/presentation/practice_arena_screen.dart';
+import 'learning_catalog_screen.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -49,11 +51,12 @@ class _StudentDashboardScreenState
     // 5. Skill Assessments
     const Center(child: Text("Skill Assessments Module")),
     // 6. Learning Paths
-    const Center(child: Text("Learning Paths Module")),
+    // 6. Learning Paths Hub
+    const LearningCatalogScreen(),
     // 7. Certifications
     const CertificationsScreen(),
-    // 8. Practice Arena
-    const Center(child: Text("Practice Arena Module")),
+    // 8. Practice Arena Hub
+    const PracticeArenaScreen(),
     // 9. Mock Tests
     const AptitudeHomeScreen(),
     // 10. Campus Events
