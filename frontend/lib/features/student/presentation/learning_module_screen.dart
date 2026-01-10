@@ -5,7 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../data/learning_repository.dart';
 import '../domain/learning_course.dart';
 import '../domain/assessment.dart';
-import 'widgets/learning_widgets.dart';
+
 import 'widgets/learning_content_widgets.dart';
 
 // Provider for course details
@@ -39,7 +39,6 @@ class LearningModuleScreen extends ConsumerStatefulWidget {
 
 class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
   int _currentLectureIndex = 0;
-  bool _isLoading = false;
 
   @override
   void initState() {

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../data/learning_repository.dart';
 import '../domain/learning_course.dart';
 import 'learning_module_screen.dart';
+import 'certificate_screen.dart';
+
+import 'package:uuid/uuid.dart';
 
 class LearningPathScreen extends ConsumerStatefulWidget {
   final LearningCourse course;
@@ -383,7 +387,123 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Stats Card
+                      // Certificate Banner (if completed)
+                      ref
+                          .watch(courseProgressProvider(course.id))
+                          .maybeWhen(
+                            data: (progress) {
+                              if (progress >= 1.0) {
+                                // 100% complete
+                                return Container(
+                                  margin: const EdgeInsets.fromLTRB(
+                                    24,
+                                    24,
+                                    24,
+                                    0,
+                                  ),
+                                  padding: const EdgeInsets.all(20),
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        Colors.amber.shade300,
+                                        Colors.orange.shade400,
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.orange.withOpacity(0.3),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: const BoxDecoration(
+                                          color: Colors.white,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.emoji_events,
+                                          color: Colors.orange,
+                                          size: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Course Completed!',
+                                              style: GoogleFonts.outfit(
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Get your certificate now',
+                                              style: GoogleFonts.outfit(
+                                                fontSize: 12,
+                                                color: Colors.white.withOpacity(
+                                                  0.9,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          final user = Supabase
+                                              .instance
+                                              .client
+                                              .auth
+                                              .currentUser;
+                                          final userName =
+                                              user?.userMetadata?['full_name'] ??
+                                              'Student';
+
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => CertificateScreen(
+                                                studentName: userName,
+                                                courseName: course.title,
+                                                completionDate: DateTime.now(),
+                                                certificateId: const Uuid()
+                                                    .v4()
+                                                    .substring(0, 8)
+                                                    .toUpperCase(),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.white,
+                                          foregroundColor: Colors.orange,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 10,
+                                          ),
+                                        ),
+                                        child: const Text('View'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }
+                              return const SizedBox.shrink();
+                            },
+                            orElse: () => const SizedBox.shrink(),
+                          ),
+
                       Container(
                         margin: const EdgeInsets.all(24),
                         padding: const EdgeInsets.all(20),
@@ -501,23 +621,6 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 16,
                                       vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          AppTheme.primaryColor.withOpacity(
-                                            0.1,
-                                          ),
-                                          AppTheme.secondaryColor.withOpacity(
-                                            0.1,
-                                          ),
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(16),
-                                      border: Border.all(
-                                        color: AppTheme.primaryColor
-                                            .withOpacity(0.3),
-                                      ),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,

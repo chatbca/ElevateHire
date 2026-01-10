@@ -456,22 +456,3 @@ class MyLearningScreen extends ConsumerWidget {
     );
   }
 }
-
-// Provider for course progress
-final courseProgressProvider = FutureProvider.family<double, String>((
-  ref,
-  courseId,
-) async {
-  try {
-    final result = await ref
-        .read(learningRepositoryProvider)
-        .getCourseProgress(courseId);
-    // Extract progress value from map
-    if (result['progress'] != null) {
-      return (result['progress'] as num).toDouble();
-    }
-    return 0.0;
-  } catch (e) {
-    return 0.0; // Default to 0% on error
-  }
-});

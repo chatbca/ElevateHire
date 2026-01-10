@@ -3,8 +3,6 @@ import 'package:chewie/chewie.dart';
 import 'package:video_player/video_player.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../../core/theme/app_theme.dart';
 
 /// A wrapper around Chewie/VideoPlayer to handle direct file/network videos
 /// Triggers [onVideoCompleted] when the video ends.
