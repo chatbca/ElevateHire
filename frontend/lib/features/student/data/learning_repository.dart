@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/learning_course.dart';
+import '../domain/assessment.dart';
 
 // Provider
 final learningRepositoryProvider = Provider<SupabaseLearningRepository>((ref) {
@@ -29,6 +30,13 @@ class SupabaseLearningRepository {
           .order('created_at', ascending: false);
 
       final List<dynamic> data = response as List<dynamic>;
+
+      // Debug: Print first course to see structure
+      if (data.isNotEmpty) {
+        print('DEBUG: Course with sections: ${data[0]}');
+        print('DEBUG: Sections count: ${data[0]['sections']?.length ?? 0}');
+      }
+
       return data
           .map((json) => LearningCourse.fromJson(json))
           .toList()
@@ -245,6 +253,363 @@ class SupabaseLearningRepository {
         return;
       }
       rethrow;
+    }
+  }
+
+  Future<void> deleteCourse(String courseId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw Exception('User not logged in');
+
+    try {
+      // Delete course (cascading deletes will handle sections, lectures, etc.)
+      await _client
+          .from('learning_courses')
+          .delete()
+          .eq('id', courseId)
+          .eq('provider_id', userId); // Ensure user owns the course
+    } catch (e) {
+      throw Exception('Failed to delete course: $e');
+    }
+  }
+
+  // ============================================
+  // CURRICULUM METADATA OPERATIONS
+  // ============================================
+
+  Future<LearningCourse> getCourseWithFullMetadata(String id) async {
+    final response = await _client
+        .from('learning_courses')
+        .select('''
+          *, 
+          sections:learning_course_sections(*, lectures:learning_course_lectures(*)),
+          it_metadata:learning_course_it_metadata(*),
+          mgmt_metadata:learning_course_mgmt_metadata(*)
+        ''')
+        .eq('id', id)
+        .single();
+
+    final course = LearningCourse.fromJson(response);
+
+    // Attach IT metadata if exists
+    if (response['it_metadata'] != null) {
+      return course.copyWith(
+        itMetadata: ITCourseMetadata.fromJson(response['it_metadata']),
+      );
+    }
+
+    // Attach Management metadata if exists
+    if (response['mgmt_metadata'] != null) {
+      return course.copyWith(
+        managementMetadata: ManagementCourseMetadata.fromJson(
+          response['mgmt_metadata'],
+        ),
+      );
+    }
+
+    return course;
+  }
+
+  Future<void> updateITMetadata(
+    String courseId,
+    ITCourseMetadata metadata,
+  ) async {
+    await _client.from('learning_course_it_metadata').upsert({
+      'course_id': courseId,
+      ...metadata.toJson(),
+    });
+  }
+
+  Future<void> updateManagementMetadata(
+    String courseId,
+    ManagementCourseMetadata metadata,
+  ) async {
+    await _client.from('learning_course_mgmt_metadata').upsert({
+      'course_id': courseId,
+      ...metadata.toJson(),
+    });
+  }
+
+  // ============================================
+  // ASSESSMENT OPERATIONS
+  // ============================================
+
+  Future<String> createAssessment(Assessment assessment) async {
+    final response = await _client
+        .from('learning_course_assessments')
+        .insert(assessment.toJson())
+        .select('id')
+        .single();
+    return response['id'] as String;
+  }
+
+  Future<List<Assessment>> getAssessmentsBySectionId(String sectionId) async {
+    final response = await _client
+        .from('learning_course_assessments')
+        .select('*')
+        .eq('section_id', sectionId)
+        .order('created_at');
+
+    return (response as List).map((json) => Assessment.fromJson(json)).toList();
+  }
+
+  Future<Assessment> getAssessmentById(String assessmentId) async {
+    final response = await _client
+        .from('learning_course_assessments')
+        .select('*')
+        .eq('id', assessmentId)
+        .single();
+
+    return Assessment.fromJson(response);
+  }
+
+  Future<String> submitAssessment(AssessmentSubmission submission) async {
+    final response = await _client
+        .from('student_assessment_submissions')
+        .insert(submission.toJson())
+        .select('id')
+        .single();
+    return response['id'] as String;
+  }
+
+  Future<void> evaluateSubmission(
+    String submissionId,
+    double score,
+    bool isPassed,
+    String? feedback,
+  ) async {
+    final userId = _client.auth.currentUser?.id;
+
+    await _client
+        .from('student_assessment_submissions')
+        .update({
+          'score': score,
+          'is_passed': isPassed,
+          'faculty_feedback': feedback,
+          'evaluated_at': DateTime.now().toIso8601String(),
+          'evaluated_by': userId,
+        })
+        .eq('id', submissionId);
+  }
+
+  Future<List<AssessmentSubmission>> getStudentSubmissions(
+    String studentId,
+    String assessmentId,
+  ) async {
+    final response = await _client
+        .from('student_assessment_submissions')
+        .select('*')
+        .eq('student_id', studentId)
+        .eq('assessment_id', assessmentId)
+        .order('submitted_at', ascending: false);
+
+    return (response as List)
+        .map((json) => AssessmentSubmission.fromJson(json))
+        .toList();
+  }
+
+  Future<AssessmentSubmission?> getLatestSubmission(
+    String studentId,
+    String assessmentId,
+  ) async {
+    try {
+      final response = await _client
+          .from('student_assessment_submissions')
+          .select('*')
+          .eq('student_id', studentId)
+          .eq('assessment_id', assessmentId)
+          .order('submitted_at', ascending: false)
+          .limit(1)
+          .single();
+
+      return AssessmentSubmission.fromJson(response);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // ============================================
+  // PROGRESS TRACKING
+  // ============================================
+
+  Future<void> markLectureComplete(String lectureId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    await _client.from('student_lecture_progress').upsert({
+      'student_id': userId,
+      'lecture_id': lectureId,
+      'completed': true,
+      'watched_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Future<void> updateLectureProgress(
+    String lectureId,
+    int watchDurationSeconds,
+  ) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    await _client.from('student_lecture_progress').upsert({
+      'student_id': userId,
+      'lecture_id': lectureId,
+      'watch_duration_seconds': watchDurationSeconds,
+    });
+  }
+
+  Future<List<LectureProgress>> getLectureProgress(String courseId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    // Get all lecture IDs for this course
+    final lectures = await _client
+        .from('learning_course_lectures')
+        .select('id')
+        .inFilter(
+          'section_id',
+          (await _client
+                      .from('learning_course_sections')
+                      .select('id')
+                      .eq('course_id', courseId)
+                  as List)
+              .map((s) => s['id'])
+              .toList(),
+        );
+
+    final lectureIds = (lectures as List).map((l) => l['id']).toList();
+
+    final response = await _client
+        .from('student_lecture_progress')
+        .select('*')
+        .eq('student_id', userId)
+        .inFilter('lecture_id', lectureIds);
+
+    return (response as List)
+        .map((json) => LectureProgress.fromJson(json))
+        .toList();
+  }
+
+  Future<void> updateModuleProgress(
+    String sectionId,
+    ModuleStatus status,
+  ) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    final data = {
+      'student_id': userId,
+      'section_id': sectionId,
+      'status': status.toString(),
+    };
+
+    if (status == ModuleStatus.inProgress && data['started_at'] == null) {
+      data['started_at'] = DateTime.now().toIso8601String();
+    }
+
+    if (status == ModuleStatus.completed) {
+      data['completed_at'] = DateTime.now().toIso8601String();
+    }
+
+    await _client.from('student_module_progress').upsert(data);
+  }
+
+  Future<List<ModuleProgress>> getModuleProgress(String courseId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    // Get all section IDs for this course
+    final sections = await _client
+        .from('learning_course_sections')
+        .select('id')
+        .eq('course_id', courseId);
+
+    final sectionIds = (sections as List).map((s) => s['id']).toList();
+
+    final response = await _client
+        .from('student_module_progress')
+        .select('*')
+        .eq('student_id', userId)
+        .inFilter('section_id', sectionIds);
+
+    return (response as List)
+        .map((json) => ModuleProgress.fromJson(json))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> getCourseProgress(String courseId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) {
+      return {
+        'progress_percent': 0.0,
+        'completed_lectures': 0,
+        'total_lectures': 0,
+      };
+    }
+
+    // Get total lectures
+    final totalLecturesResponse = await _client.rpc(
+      'get_course_lecture_count',
+      params: {'course_uuid': courseId},
+    );
+
+    final totalLectures = totalLecturesResponse as int? ?? 0;
+
+    // Get completed lectures
+    final completedLectures = await getLectureProgress(courseId);
+    final completedCount = completedLectures.where((l) => l.completed).length;
+
+    final progressPercent = totalLectures > 0
+        ? (completedCount / totalLectures) * 100
+        : 0.0;
+
+    return {
+      'progress_percent': progressPercent,
+      'completed_lectures': completedCount,
+      'total_lectures': totalLectures,
+    };
+  }
+
+  // ============================================
+  // FACULTY MANAGEMENT
+  // ============================================
+
+  Future<void> assignFacultyGuide(String courseId, String facultyId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    await _client
+        .from('student_course_enrollments')
+        .update({'assigned_guide_id': facultyId})
+        .eq('student_id', userId)
+        .eq('course_id', courseId);
+  }
+
+  Future<void> addFacultyRemark(String courseId, String remark) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+
+    await _client
+        .from('student_course_enrollments')
+        .update({'faculty_remarks': remark})
+        .eq('student_id', userId)
+        .eq('course_id', courseId);
+  }
+
+  Future<String?> getFacultyRemarks(String courseId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return null;
+
+    try {
+      final response = await _client
+          .from('student_course_enrollments')
+          .select('faculty_remarks')
+          .eq('student_id', userId)
+          .eq('course_id', courseId)
+          .single();
+
+      return response['faculty_remarks'] as String?;
+    } catch (e) {
+      return null;
     }
   }
 }

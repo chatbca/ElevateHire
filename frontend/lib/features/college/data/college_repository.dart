@@ -655,7 +655,7 @@ class CollegeRepository {
   }
 
   // =====================================================
-  // LEARNING PATHS
+  // LEARNING COURSES (FIXED TABLE NAMES)
   // =====================================================
 
   Future<List<Map<String, dynamic>>> getLearningPaths({
@@ -663,13 +663,14 @@ class CollegeRepository {
     String? category,
     bool? isPublished,
   }) async {
-    var query = _supabase.from('learning_paths').select('''
+    var query = _supabase.from('learning_courses').select('''
       *,
-      learning_modules(count)
+      learning_course_sections!learning_course_sections_course_id_fkey(count)
     ''');
 
     if (collegeId != null) {
-      query = query.eq('college_id', collegeId);
+      // Note: learning_courses doesn't have college_id, uses provider_id
+      query = query.eq('provider_id', collegeId);
     }
     if (category != null) {
       query = query.eq('category', category);
@@ -685,7 +686,7 @@ class CollegeRepository {
     Map<String, dynamic> pathData,
   ) async {
     final response = await _supabase
-        .from('learning_paths')
+        .from('learning_courses')
         .insert(pathData)
         .select()
         .single();

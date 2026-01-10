@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../data/learning_repository.dart';
 import '../domain/learning_course.dart';
-import 'course_detail_screen.dart';
 import 'learning_path_screen.dart';
 
 class LearningCatalogScreen extends ConsumerStatefulWidget {
@@ -15,393 +14,593 @@ class LearningCatalogScreen extends ConsumerStatefulWidget {
       _LearningCatalogScreenState();
 }
 
-class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
+class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
+  String? _selectedDomain;
+  String? _selectedDifficulty;
+  String _searchQuery = '';
+  bool _isGridView = true;
 
   @override
   Widget build(BuildContext context) {
     final coursesAsync = ref.watch(allCoursesProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FE), // Ultra light blue-grey
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverAppBar(
-              backgroundColor: Colors.white,
-              title: Text(
-                'Learning Hub',
-                style: GoogleFonts.outfit(
-                  color: AppTheme.textColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 24,
+      backgroundColor: const Color(0xFFF5F7FA),
+      body: CustomScrollView(
+        slivers: [
+          // Premium App Bar
+          SliverAppBar(
+            expandedHeight: 200,
+            floating: false,
+            pinned: true,
+            backgroundColor: Colors.white,
+            elevation: 0,
+            flexibleSpace: FlexibleSpaceBar(
+              background: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppTheme.primaryColor, AppTheme.secondaryColor],
+                  ),
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: const Icon(
+                                Icons.school,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Learning Hub',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Discover courses & grow your skills',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 14,
+                                      color: Colors.white.withOpacity(0.9),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+                        // Search Bar
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: TextField(
+                            onChanged: (value) =>
+                                setState(() => _searchQuery = value),
+                            decoration: InputDecoration(
+                              hintText: 'Search courses, skills, topics...',
+                              hintStyle: GoogleFonts.outfit(
+                                color: Colors.grey.shade500,
+                              ),
+                              prefixIcon: Icon(
+                                Icons.search,
+                                color: AppTheme.primaryColor,
+                              ),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: () =>
+                                          setState(() => _searchQuery = ''),
+                                    )
+                                  : null,
+                              filled: true,
+                              fillColor: Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                borderSide: BorderSide.none,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 16,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              centerTitle: false,
-              elevation: 0,
-              pinned: true,
-              floating: true,
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.search, color: Colors.black),
-                  onPressed: () {},
-                ),
-                IconButton(
-                  icon: const Icon(Icons.bookmark_border, color: Colors.black),
-                  onPressed: () {},
-                ),
-              ],
-              bottom: TabBar(
-                controller: _tabController,
-                labelColor: AppTheme.primaryColor,
-                labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-                unselectedLabelColor: Colors.grey,
-                indicatorColor: AppTheme.primaryColor,
-                indicatorWeight: 3,
-                tabs: const [
-                  Tab(text: 'Discover'),
-                  Tab(text: 'My Learning'),
+            ),
+          ),
+
+          // Filters & View Toggle
+          SliverToBoxAdapter(
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+              child: Row(
+                children: [
+                  // Domain Filter
+                  Expanded(
+                    child: _buildFilterDropdown(
+                      'Domain',
+                      _selectedDomain,
+                      ['IT', 'Management', 'General'],
+                      (value) => setState(() => _selectedDomain = value),
+                      Icons.category_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // Difficulty Filter
+                  Expanded(
+                    child: _buildFilterDropdown(
+                      'Difficulty',
+                      _selectedDifficulty,
+                      ['Beginner', 'Intermediate', 'Advanced'],
+                      (value) => setState(() => _selectedDifficulty = value),
+                      Icons.signal_cellular_alt,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // View Toggle
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF5F7FA),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(
+                            Icons.grid_view_rounded,
+                            color: _isGridView
+                                ? AppTheme.primaryColor
+                                : Colors.grey,
+                          ),
+                          onPressed: () => setState(() => _isGridView = true),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.view_list_rounded,
+                            color: !_isGridView
+                                ? AppTheme.primaryColor
+                                : Colors.grey,
+                          ),
+                          onPressed: () => setState(() => _isGridView = false),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-          ];
-        },
-        body: TabBarView(
-          controller: _tabController,
-          children: [_buildDiscoverTab(coursesAsync), _buildMyLearningTab()],
+          ),
+
+          // Courses
+          coursesAsync.when(
+            data: (courses) {
+              final filteredCourses = _filterCourses(courses);
+
+              if (filteredCourses.isEmpty) {
+                return SliverFillRemaining(child: _buildEmptyState());
+              }
+
+              return _isGridView
+                  ? SliverPadding(
+                      padding: const EdgeInsets.all(24),
+                      sliver: SliverGrid(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              childAspectRatio: 0.75,
+                              crossAxisSpacing: 16,
+                              mainAxisSpacing: 16,
+                            ),
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) =>
+                              _buildPremiumCourseCard(filteredCourses[index]),
+                          childCount: filteredCourses.length,
+                        ),
+                      ),
+                    )
+                  : SliverPadding(
+                      padding: const EdgeInsets.all(24),
+                      sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) =>
+                              _buildListCourseCard(filteredCourses[index]),
+                          childCount: filteredCourses.length,
+                        ),
+                      ),
+                    );
+            },
+            loading: () => const SliverFillRemaining(
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (e, s) => SliverFillRemaining(
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: Colors.red.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Failed to load courses',
+                      style: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      e.toString(),
+                      style: GoogleFonts.outfit(color: Colors.grey),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterDropdown(
+    String label,
+    String? selectedValue,
+    List<String> options,
+    Function(String?) onChanged,
+    IconData icon,
+  ) {
+    return PopupMenuButton<String>(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: selectedValue != null
+              ? AppTheme.primaryColor.withOpacity(0.1)
+              : const Color(0xFFF5F7FA),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selectedValue != null
+                ? AppTheme.primaryColor
+                : Colors.transparent,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: selectedValue != null
+                  ? AppTheme.primaryColor
+                  : Colors.grey.shade600,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                selectedValue ?? label,
+                style: GoogleFonts.outfit(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selectedValue != null
+                      ? AppTheme.primaryColor
+                      : Colors.grey.shade700,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              selectedValue != null ? Icons.close : Icons.arrow_drop_down,
+              size: 18,
+              color: selectedValue != null
+                  ? AppTheme.primaryColor
+                  : Colors.grey.shade600,
+            ),
+          ],
         ),
       ),
-    );
-  }
-
-  Widget _buildDiscoverTab(AsyncValue<List<LearningCourse>> coursesAsync) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 40),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Hero Carousel (Featured)
-          SizedBox(
-            height: 240,
-            child: PageView.builder(
-              controller: PageController(viewportFraction: 0.9),
-              itemCount: 3,
-              padEnds: false,
-              itemBuilder: (context, index) {
-                return _buildHeroCard(index);
-              },
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // 2. Categories
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              'Categories',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 100,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              children: [
-                _buildCategoryPill('Technology', Icons.code, Colors.blue),
-                _buildCategoryPill('Business', Icons.trending_up, Colors.green),
-                _buildCategoryPill('Design', Icons.brush, Colors.pink),
-                _buildCategoryPill(
-                  'Finance',
-                  Icons.attach_money,
-                  Colors.orange,
-                ),
-                _buildCategoryPill('Soft Skills', Icons.mic, Colors.purple),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 32),
-
-          // 3. Trending Courses
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+      onSelected: (value) {
+        if (value == selectedValue) {
+          onChanged(null);
+        } else {
+          onChanged(value);
+        }
+      },
+      itemBuilder: (context) => [
+        if (selectedValue != null)
+          PopupMenuItem(
+            value: selectedValue,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Trending Now',
-                  style: GoogleFonts.outfit(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                TextButton(onPressed: () {}, child: Text('See All')),
+                const Icon(Icons.clear, size: 18),
+                const SizedBox(width: 8),
+                Text('Clear $label'),
               ],
             ),
           ),
-          SizedBox(
-            height: 280,
-            child: coursesAsync.when(
-              data: (courses) => ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                scrollDirection: Axis.horizontal,
-                itemCount: courses.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 16),
-                itemBuilder: (context, index) =>
-                    _buildCourseCard(context, courses[index]),
-              ),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, s) => Center(child: Text('Error: $e')),
+        ...options.map(
+          (option) => PopupMenuItem(
+            value: option,
+            child: Row(
+              children: [
+                if (option == selectedValue)
+                  Icon(Icons.check, size: 18, color: AppTheme.primaryColor),
+                if (option == selectedValue) const SizedBox(width: 8),
+                Text(option),
+              ],
             ),
           ),
-
-          const SizedBox(height: 32),
-
-          // 4. New Arrivals (Vertical List)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: Text(
-              'New & Noteworthy',
-              style: GoogleFonts.outfit(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          coursesAsync.when(
-            data: (courses) => ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: courses.take(3).length,
-              itemBuilder: (context, index) =>
-                  _buildWideCourseCard(context, courses[index]),
-            ),
-            loading: () => const SizedBox(),
-            error: (_, __) => const SizedBox(),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildHeroCard(int index) {
-    final gradients = [
-      [Color(0xFF667EEA), Color(0xFF764BA2)],
-      [Color(0xFF89F7FE), Color(0xFF66A6FF)],
-      [Color(0xFFFA709A), Color(0xFFFEE140)],
-    ];
-    final titles = [
-      "Master Full Stack\nDevelopment",
-      "Digital Marketing\nZero to Hero",
-      "Design Systems\nwith Figma",
-    ];
+  List<LearningCourse> _filterCourses(List<LearningCourse> courses) {
+    return courses.where((course) {
+      // Search filter
+      if (_searchQuery.isNotEmpty) {
+        final query = _searchQuery.toLowerCase();
+        final matchesTitle = course.title.toLowerCase().contains(query);
+        final matchesDescription = course.description.toLowerCase().contains(
+          query,
+        );
+        final matchesSkills = course.skillsGained.any(
+          (skill) => skill.toLowerCase().contains(query),
+        );
+        if (!matchesTitle && !matchesDescription && !matchesSkills) {
+          return false;
+        }
+      }
 
-    return Container(
-      margin: const EdgeInsets.only(right: 16, top: 24, bottom: 8),
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(colors: gradients[index % 3]),
-        boxShadow: [
-          BoxShadow(
-            color: gradients[index % 3][0].withOpacity(0.3),
-            blurRadius: 15,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white24,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              'PREMIUM',
-              style: GoogleFonts.outfit(
-                fontSize: 10,
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            titles[index % 3],
-            style: GoogleFonts.outfit(
-              fontSize: 28,
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              height: 1.1,
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: () {},
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-            ),
-            child: const Text('Explore Now'),
-          ),
-        ],
-      ),
-    );
+      // Domain filter
+      if (_selectedDomain != null && course.domainType != _selectedDomain) {
+        return false;
+      }
+
+      // Difficulty filter
+      if (_selectedDifficulty != null &&
+          course.difficulty != _selectedDifficulty) {
+        return false;
+      }
+
+      return true;
+    }).toList();
   }
 
-  Widget _buildCategoryPill(String name, IconData icon, Color color) {
-    return Container(
-      width: 100,
-      margin: const EdgeInsets.only(right: 12),
-      child: Column(
-        children: [
-          Container(
-            height: 60,
-            width: 60,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 28),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            name,
-            style: GoogleFonts.outfit(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-            maxLines: 2,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildPremiumCourseCard(LearningCourse course) {
+    final moduleCount = course.sections.length;
+    final totalLectures = course.totalLectures;
 
-  Widget _buildCourseCard(BuildContext context, LearningCourse course) {
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => CourseDetailScreen(course: course)),
+        MaterialPageRoute(builder: (_) => LearningPathScreen(course: course)),
       ),
       child: Container(
-        width: 220,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
-              offset: Offset(0, 4),
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 20,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              flex: 3,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16),
-                  ),
-                  color: Colors.grey[200],
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: [
-                      Color(
-                        (course.title.hashCode * 0xFFFFFF).toInt(),
-                      ).withOpacity(0.9),
-                      Color(
-                        ((course.title.hashCode + 1) * 0xFFFFFF).toInt(),
-                      ).withOpacity(0.7),
-                    ],
-                  ),
+            // Gradient Header
+            Container(
+              height: 140,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
                 ),
-                child: Center(
-                  child: Text(
-                    course.category,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(
+                      (course.title.hashCode * 0xFFFFFF).toInt(),
+                    ).withOpacity(0.8),
+                    Color(
+                      ((course.title.hashCode + 1) * 0xFFFFFF).toInt(),
+                    ).withOpacity(0.6),
+                  ],
                 ),
               ),
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Domain Badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      course.domainType ?? 'General',
+                      style: GoogleFonts.outfit(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  // Difficulty Badge
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.9),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _getDifficultyIcon(course.difficulty),
+                              size: 14,
+                              color: _getDifficultyColor(course.difficulty),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              course.difficulty,
+                              style: GoogleFonts.outfit(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: _getDifficultyColor(course.difficulty),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
+
+            // Content
             Expanded(
-              flex: 3,
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(Icons.star_rounded, size: 14, color: Colors.amber),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${course.rating}',
-                          style: GoogleFonts.outfit(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          course.difficulty,
-                          style: GoogleFonts.outfit(
-                            fontSize: 10,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
+                    // Title
                     Text(
                       course.title,
                       style: GoogleFonts.outfit(
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        fontSize: 14,
+                        color: Colors.black87,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: 8),
+                    // Provider
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.business,
+                          size: 14,
+                          color: Colors.grey.shade600,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            course.providerName,
+                            style: GoogleFonts.outfit(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                     const Spacer(),
-                    Text(
-                      course.price == 0 ? 'Free' : '₹${course.price}',
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryColor,
+                    // Stats
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryColor.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.folder_outlined,
+                                size: 14,
+                                color: AppTheme.primaryColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '$moduleCount modules',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.play_circle_outline,
+                                size: 14,
+                                color: AppTheme.secondaryColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '$totalLectures lectures',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.secondaryColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -414,121 +613,253 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen>
     );
   }
 
-  Widget _buildWideCourseCard(BuildContext context, LearningCourse course) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10),
-        ],
+  Widget _buildListCourseCard(LearningCourse course) {
+    final moduleCount = course.sections.length;
+    final totalLectures = course.totalLectures;
+
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => LearningPathScreen(course: course)),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: Colors.grey[200],
-              gradient: LinearGradient(
-                colors: [
-                  Color(
-                    (course.title.hashCode * 0xFFFFFF).toInt(),
-                  ).withOpacity(0.7),
-                  Color(
-                    ((course.title.hashCode + 1) * 0xFFFFFF).toInt(),
-                  ).withOpacity(0.5),
-                ],
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 15,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            // Image Section
+            Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.horizontal(
+                  left: Radius.circular(20),
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(
+                      (course.title.hashCode * 0xFFFFFF).toInt(),
+                    ).withOpacity(0.8),
+                    Color(
+                      ((course.title.hashCode + 1) * 0xFFFFFF).toInt(),
+                    ).withOpacity(0.6),
+                  ],
+                ),
+              ),
+              child: Center(
+                child: Icon(Icons.school, size: 48, color: Colors.white),
               ),
             ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  course.category,
-                  style: GoogleFonts.outfit(
-                    fontSize: 10,
-                    color: AppTheme.primaryColor,
-                    fontWeight: FontWeight.bold,
-                  ),
+
+            // Content Section
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Domain & Difficulty
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            course.domainType ?? 'General',
+                            style: GoogleFonts.outfit(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.primaryColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          _getDifficultyIcon(course.difficulty),
+                          size: 14,
+                          color: _getDifficultyColor(course.difficulty),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          course.difficulty,
+                          style: GoogleFonts.outfit(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: _getDifficultyColor(course.difficulty),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Title
+                    Text(
+                      course.title,
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    // Provider
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.business,
+                          size: 14,
+                          color: Colors.grey.shade600,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            course.providerName,
+                            style: GoogleFonts.outfit(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    // Stats
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.folder_outlined,
+                          size: 14,
+                          color: AppTheme.primaryColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$moduleCount modules',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Icon(
+                          Icons.play_circle_outline,
+                          size: 14,
+                          color: AppTheme.secondaryColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$totalLectures lectures',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  course.title,
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'By ${course.providerName}',
-                  style: GoogleFonts.outfit(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                  ),
-                ),
-              ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppTheme.primaryColor.withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.search_off,
+              size: 64,
+              color: AppTheme.primaryColor,
             ),
           ),
-          Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 16,
-            color: Colors.grey[400],
+          const SizedBox(height: 24),
+          Text(
+            'No courses found',
+            style: GoogleFonts.outfit(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Try adjusting your filters or search query',
+            style: GoogleFonts.outfit(color: Colors.grey.shade600),
+          ),
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: () {
+              setState(() {
+                _searchQuery = '';
+                _selectedDomain = null;
+                _selectedDifficulty = null;
+              });
+            },
+            icon: const Icon(Icons.refresh),
+            label: const Text('Clear Filters'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.primaryColor,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMyLearningTab() {
-    final myCoursesAsync = ref.watch(myLearningProvider);
+  IconData _getDifficultyIcon(String difficulty) {
+    switch (difficulty.toLowerCase()) {
+      case 'beginner':
+        return Icons.trending_up;
+      case 'intermediate':
+        return Icons.show_chart;
+      case 'advanced':
+        return Icons.rocket_launch;
+      default:
+        return Icons.signal_cellular_alt;
+    }
+  }
 
-    return myCoursesAsync.when(
-      data: (courses) {
-        if (courses.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.school_outlined, size: 80, color: Colors.grey[300]),
-                const SizedBox(height: 24),
-                Text(
-                  'Your Journey Starts Here',
-                  style: GoogleFonts.outfit(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Enroll in a course to start building your skills.',
-                  style: GoogleFonts.outfit(color: Colors.grey),
-                ),
-                const SizedBox(height: 24),
-                FilledButton.tonal(
-                  onPressed: () => _tabController.animateTo(0),
-                  child: Text('Browse Courses'),
-                ),
-              ],
-            ),
-          );
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.all(24),
-          itemCount: courses.length,
-          itemBuilder: (context, index) =>
-              _buildWideCourseCard(context, courses[index]),
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, s) => Center(child: Text('Error: $e')),
-    );
+  Color _getDifficultyColor(String difficulty) {
+    switch (difficulty.toLowerCase()) {
+      case 'beginner':
+        return const Color(0xFF10B981);
+      case 'intermediate':
+        return const Color(0xFFF59E0B);
+      case 'advanced':
+        return const Color(0xFFEF4444);
+      default:
+        return Colors.grey;
+    }
   }
 }
