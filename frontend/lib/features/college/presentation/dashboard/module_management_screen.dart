@@ -766,13 +766,43 @@ class _ModuleManagementScreenState
                         keyboardType: TextInputType.number,
                       ),
                       const SizedBox(height: 16),
-                      TextField(
-                        controller: urlCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Content URL',
-                          border: OutlineInputBorder(),
+                      if (selectedType == 'video' || selectedType == 'pdf')
+                        TextField(
+                          controller: urlCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Content URL',
+                            border: OutlineInputBorder(),
+                          ),
                         ),
-                      ),
+                      if (selectedType == 'quiz' ||
+                          selectedType == 'assignment')
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.blue.shade100),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: Colors.blue.shade700,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Assessment content is managed via the Assessment Builder.',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 13,
+                                    color: Colors.blue.shade700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 16),
                       TextField(
                         controller: descCtrl,
@@ -899,13 +929,43 @@ class _ModuleManagementScreenState
                         keyboardType: TextInputType.number,
                       ),
                       const SizedBox(height: 16),
-                      TextField(
-                        controller: urlCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Content URL',
-                          border: OutlineInputBorder(),
+                      if (selectedType == 'video' || selectedType == 'pdf')
+                        TextField(
+                          controller: urlCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Content URL',
+                            border: OutlineInputBorder(),
+                          ),
                         ),
-                      ),
+                      if (selectedType == 'quiz' ||
+                          selectedType == 'assignment')
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.blue.shade100),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: Colors.blue.shade700,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Assessment content is managed via the Assessment Builder.',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 13,
+                                    color: Colors.blue.shade700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       const SizedBox(height: 16),
                       TextField(
                         controller: descCtrl,
@@ -1020,12 +1080,13 @@ class _ModuleManagementScreenState
       );
 
       // Create a lecture entry for this assessment
+      // We store the assessment.id in contentUrl to reliably link them
       final assessmentLecture = CourseLecture(
-        id: assessment.id,
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
         title: assessment.title,
         type: assessment.type == AssessmentType.quiz ? 'quiz' : 'assignment',
-        durationMinutes: 0, // Assessments don't have duration
-        contentUrl: '',
+        durationMinutes: 0,
+        contentUrl: assessment.id, // Store Assessment ID here!
         description:
             'Total Points: $totalPoints | Passing: ${assessment.passingCriteria}%',
       );
@@ -1082,37 +1143,90 @@ class _ModuleManagementScreenState
     }
   }
 
-  void _createFinalExam() {
-    // Create a special final exam section if it doesn't exist
-    final finalExamSection = CourseSection(
-      id: 'final-exam-section',
-      title: 'Final Assessment',
-      lectures: [],
-    );
+  Future<void> _createFinalExam() async {
+    try {
+      // First, create a "Final Assessment" section in the database
+      final repo = ref.read(learningRepositoryProvider);
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AssessmentBuilderScreen(
-          section: finalExamSection,
-          assessmentType: AssessmentType.quiz,
-          onSave: (assessment) {
-            // Verify it has "final" in the title
-            if (!assessment.title.toLowerCase().contains('final')) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Warning: Assessment title should contain "Final Exam" or "Final Assessment" for auto-certificate generation',
-                  ),
-                  backgroundColor: Colors.orange,
-                  duration: Duration(seconds: 4),
-                ),
-              );
-            }
-            _saveAssessment(finalExamSection, assessment);
-          },
-        ),
-      ),
-    );
+      // Check if a "Final Assessment" section already exists
+      CourseSection? finalSection;
+      for (var section in _sections) {
+        if (section.title == 'Final Assessment') {
+          finalSection = section;
+          break;
+        }
+      }
+
+      // If it doesn't exist, create it
+      if (finalSection == null) {
+        // Add to local state first
+        finalSection = CourseSection(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          title: 'Final Assessment',
+          lectures: [],
+        );
+
+        setState(() {
+          _sections.add(finalSection!);
+        });
+
+        // Save the updated course with the new section to database
+        final updatedCourse = widget.course.copyWith(sections: _sections);
+        await repo.updateCourse(updatedCourse);
+
+        // Refresh the course to get the real UUID from database
+        final freshCourse = await repo.getCourseById(widget.course.id);
+
+        // Find the Final Assessment section with real ID
+        for (var section in freshCourse.sections) {
+          if (section.title == 'Final Assessment') {
+            finalSection = section;
+            break;
+          }
+        }
+
+        // Update local state with fresh data
+        setState(() {
+          _sections = freshCourse.sections;
+        });
+      }
+
+      // Now navigate to assessment builder with the real section
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AssessmentBuilderScreen(
+              section: finalSection!,
+              assessmentType: AssessmentType.quiz,
+              onSave: (assessment) {
+                // Verify it has "final" in the title
+                if (!assessment.title.toLowerCase().contains('final')) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Warning: Assessment title should contain "Final Exam" or "Final Assessment" for auto-certificate generation',
+                      ),
+                      backgroundColor: Colors.orange,
+                      duration: Duration(seconds: 4),
+                    ),
+                  );
+                }
+                Navigator.pop(context);
+              },
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error creating Final Assessment section: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 }

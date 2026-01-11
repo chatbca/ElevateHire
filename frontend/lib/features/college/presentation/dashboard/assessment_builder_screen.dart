@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../student/data/learning_repository.dart';
 import '../../../student/domain/learning_course.dart';
@@ -816,38 +817,79 @@ class _AssessmentBuilderScreenState
     if (_currentStep > 0) setState(() => _currentStep--);
   }
 
-  void _saveAssessment() {
-    final assessment = Assessment(
-      id:
-          widget.existingAssessment?.id ??
-          DateTime.now().millisecondsSinceEpoch.toString(),
-      sectionId: widget.section.id,
-      title: _titleController.text,
-      description: _descriptionController.text,
-      type: widget.assessmentType,
-      passingCriteria: double.tryParse(_passingCriteriaController.text) ?? 60.0,
-      weightage: double.tryParse(_weightageController.text) ?? 10.0,
-      attemptsAllowed: int.tryParse(_attemptsController.text) ?? 3,
-      isAutoEvaluated: _isAutoEvaluated,
-      questions: _questions,
-      createdAt: DateTime.now(),
-    );
+  Future<void> _saveAssessment() async {
+    try {
+      final assessment = Assessment(
+        id:
+            widget.existingAssessment?.id ??
+            DateTime.now().millisecondsSinceEpoch.toString(),
+        sectionId: widget.section.id,
+        title: _titleController.text,
+        description: _descriptionController.text,
+        type: widget.assessmentType,
+        passingCriteria:
+            double.tryParse(_passingCriteriaController.text) ?? 60.0,
+        weightage: double.tryParse(_weightageController.text) ?? 10.0,
+        attemptsAllowed: int.tryParse(_attemptsController.text) ?? 3,
+        isAutoEvaluated: _isAutoEvaluated,
+        questions: _questions,
+        createdAt: DateTime.now(),
+      );
 
-    // Save to database
-    ref.read(learningRepositoryProvider).createAssessment(assessment);
+      // Validate that section_id is a valid UUID
+      final uuidPattern = RegExp(
+        r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+        caseSensitive: false,
+      );
 
-    // Call callback
-    widget.onSave(assessment);
+      if (!uuidPattern.hasMatch(widget.section.id)) {
+        throw Exception(
+          'Invalid section ID: "${widget.section.id}". Please save the module first before creating assessments.',
+        );
+      }
 
-    // Show success and go back
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Assessment created successfully!'),
-        backgroundColor: Colors.green,
-      ),
-    );
+      // Save to database and get the real assessment ID
+      final assessmentId = await ref
+          .read(learningRepositoryProvider)
+          .createAssessment(assessment);
 
-    Navigator.pop(context);
+      // Create a lecture entry linked to this assessment
+      final client = Supabase.instance.client;
+      await client.from('learning_course_lectures').insert({
+        'section_id': widget.section.id,
+        'title': assessment.title,
+        'content_type': assessment.type == AssessmentType.quiz
+            ? 'quiz'
+            : 'assignment',
+        'duration_minutes': 30,
+        'content_url': assessmentId, // Link lecture to assessment
+        'order_index': 999, // Place at end
+        'description': assessment.description,
+      });
+
+      // Call callback
+      widget.onSave(assessment);
+
+      // Show success and go back
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Assessment created successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error creating assessment: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   @override

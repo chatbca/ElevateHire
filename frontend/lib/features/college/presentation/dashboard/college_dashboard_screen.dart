@@ -23,6 +23,7 @@ import '../../../networking/presentation/screens/network_screen.dart';
 import '../../data/college_providers.dart';
 import '../../../interview/presentation/college/college_interview_dashboard.dart';
 import 'manage_learning_courses_screen.dart';
+import '../analytics/college_analytics_screen.dart';
 
 class CollegeDashboardScreen extends ConsumerStatefulWidget {
   const CollegeDashboardScreen({super.key});
@@ -100,7 +101,7 @@ class _CollegeDashboardScreenState
     // 19. Notifications (index 19) -> was 20
     const Center(child: Text("Notifications Module")),
     // 20. Analytics Dashboard
-    const Center(child: Text("Analytics Dashboard Module")),
+    const CollegeAnalyticsScreen(),
     // 21. Placement Reports
     const Center(child: Text("Placement Reports Module")),
     // 22. Skill Analytics

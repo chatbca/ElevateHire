@@ -124,17 +124,35 @@ class AssessmentQuestion {
   });
 
   factory AssessmentQuestion.fromJson(Map<String, dynamic> json) {
+    // Handle both 'question_text' and 'question' keys for backwards compatibility
+    final questionText = json['question_text'] ?? json['question'] ?? '';
+
+    // Handle both 'type' and 'questionType' keys
+    final typeStr = json['type'] ?? json['questionType'] ?? 'mcq';
+
+    // Handle options - could be stored as 'options' or need extraction
+    List<String> options = [];
+    if (json['options'] != null) {
+      if (json['options'] is List) {
+        options = List<String>.from(json['options']);
+      }
+    }
+
+    // Handle correct_answers - could be 'correct_answers' or 'correctAnswers'
+    List<int> correctAnswers = [];
+    if (json['correct_answers'] != null) {
+      correctAnswers = List<int>.from(json['correct_answers']);
+    } else if (json['correctAnswers'] != null) {
+      correctAnswers = List<int>.from(json['correctAnswers']);
+    }
+
     return AssessmentQuestion(
       id: json['id'] ?? '',
-      questionText: json['question_text'] ?? '',
-      type: QuestionType.fromString(json['type'] ?? 'mcq'),
-      options: json['options'] != null
-          ? List<String>.from(json['options'])
-          : [],
-      correctAnswers: json['correct_answers'] != null
-          ? List<int>.from(json['correct_answers'])
-          : [],
-      correctAnswer: json['correct_answer'],
+      questionText: questionText,
+      type: QuestionType.fromString(typeStr),
+      options: options,
+      correctAnswers: correctAnswers,
+      correctAnswer: json['correct_answer'] ?? json['correctAnswer'],
       points: json['points'] ?? 1,
       explanation: json['explanation'],
     );

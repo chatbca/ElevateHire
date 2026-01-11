@@ -6,6 +6,7 @@ import '../data/learning_repository.dart';
 import '../domain/learning_course.dart';
 import '../domain/assessment.dart';
 
+import 'assessment_taking_screen.dart';
 import 'widgets/learning_content_widgets.dart';
 
 // Provider for course details
@@ -78,7 +79,11 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
       body: Column(
         children: [
           // Progress indicator
-          _buildProgressBar(),
+          lecturesProgress.when(
+            data: (progress) => _buildProgressBar(progress),
+            loading: () => const LinearProgressIndicator(),
+            error: (_, __) => const SizedBox.shrink(),
+          ),
 
           Expanded(
             child: lecturesProgress.when(
@@ -95,11 +100,11 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
     );
   }
 
-  Widget _buildProgressBar() {
+  Widget _buildProgressBar(List<LectureProgress> progressList) {
     if (widget.section.lectures.isEmpty) return const SizedBox.shrink();
 
-    final progress =
-        (_currentLectureIndex + 1) / widget.section.lectures.length;
+    final completedCount = progressList.where((p) => p.completed).length;
+    final progress = completedCount / widget.section.lectures.length;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -120,14 +125,14 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Lecture ${_currentLectureIndex + 1} of ${widget.section.lectures.length}',
+                '${completedCount} of ${widget.section.lectures.length} Completed',
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   color: Colors.grey.shade600,
                 ),
               ),
               Text(
-                '${(progress * 100).toInt()}% Complete',
+                '${(progress * 100).toInt()}%',
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
@@ -262,8 +267,14 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
 
           const SizedBox(height: 32),
 
-          // Mark as complete button
-          if (!isCompleted)
+          // Mark as complete button (Only for non-auto types)
+          if (!isCompleted &&
+              ![
+                'video',
+                'pdf',
+                'quiz',
+                'assignment',
+              ].contains(currentLecture.type.toLowerCase()))
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -295,11 +306,24 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
               (p) => p.lectureId == lecture.id && p.completed,
             );
 
+            // Determine if locked
+            bool isLocked = false;
+            if (index > 0) {
+              final prevLectureId = widget.section.lectures[index - 1].id;
+              final prevCompleted = progressList.any(
+                (p) => p.lectureId == prevLectureId && p.completed,
+              );
+              if (!prevCompleted) {
+                isLocked = true;
+              }
+            }
+
             return _buildLectureListItem(
               lecture,
               index,
               lectureCompleted,
               index == _currentLectureIndex,
+              isLocked,
             );
           }),
         ],
@@ -361,10 +385,37 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
   }
 
   Widget _buildLectureContent(CourseLecture lecture) {
-    // If no URL, show empty message
-    if (lecture.contentUrl.isEmpty && lecture.type != 'quiz') {
-      // Quiz doesn't need URL necessarily
-      return Center(child: Text('No content URL provided.'));
+    // Assessment Handling
+    if (lecture.type.toLowerCase() == 'quiz' ||
+        lecture.type.toLowerCase() == 'assignment') {
+      return _buildAssessmentCard(lecture);
+    }
+
+    // If no URL, show empty message (friendly)
+    if (lecture.contentUrl.isEmpty) {
+      return Container(
+        height: 200,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.hourglass_empty, size: 48, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text(
+              'Content not uploaded yet',
+              style: GoogleFonts.outfit(
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     switch (lecture.type.toLowerCase()) {
@@ -393,6 +444,78 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
         }
         return const SizedBox.shrink();
     }
+  }
+
+  Widget _buildAssessmentCard(CourseLecture lecture) {
+    // For assessments, the actual assessment ID is linked via contentUrl
+    // Fallback to lecture.id for backward compatibility
+    final assessmentId = lecture.contentUrl.isNotEmpty
+        ? lecture.contentUrl
+        : lecture.id;
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.quiz_outlined, size: 48, color: AppTheme.primaryColor),
+          const SizedBox(height: 16),
+          Text(
+            lecture.title,
+            style: GoogleFonts.outfit(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            lecture.description ??
+                'Complete this assessment to test your knowledge.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.outfit(color: Colors.grey.shade600),
+          ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AssessmentTakingScreen(
+                      assessmentId: assessmentId,
+                      courseId: widget.courseId,
+                    ),
+                  ),
+                );
+
+                if (result == true) {
+                  _markAsComplete(lecture.id);
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.primaryColor,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Start Assessment'),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildExternalLinkCard(String url) {
@@ -465,30 +588,38 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
     int index,
     bool isCompleted,
     bool isCurrent,
+    bool isLocked,
   ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isCurrent
+        color: isCurrent && !isLocked
             ? AppTheme.primaryColor.withOpacity(0.05)
             : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isCurrent ? AppTheme.primaryColor : Colors.grey.shade200,
+          color: isCurrent && !isLocked
+              ? AppTheme.primaryColor
+              : Colors.grey.shade200,
         ),
       ),
       child: ListTile(
+        enabled: !isLocked,
         leading: Container(
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: isCompleted
+            color: isLocked
+                ? Colors.grey.shade200
+                : isCompleted
                 ? Colors.green.shade50
                 : AppTheme.primaryColor.withOpacity(0.1),
             shape: BoxShape.circle,
           ),
           child: Center(
-            child: isCompleted
+            child: isLocked
+                ? Icon(Icons.lock, color: Colors.grey.shade500, size: 16)
+                : isCompleted
                 ? Icon(Icons.check, color: Colors.green.shade700, size: 18)
                 : Text(
                     '${index + 1}',
@@ -502,20 +633,25 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
         title: Text(
           lecture.title,
           style: GoogleFonts.outfit(
-            fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
+            fontWeight: isCurrent && !isLocked
+                ? FontWeight.bold
+                : FontWeight.w500,
             fontSize: 14,
+            color: isLocked ? Colors.grey.shade500 : Colors.black87,
           ),
         ),
         subtitle: Text(
           '${lecture.durationMinutes} min',
           style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey.shade600),
         ),
-        trailing: isCurrent
+        trailing: isCurrent && !isLocked
             ? const Icon(Icons.play_arrow, color: AppTheme.primaryColor)
             : null,
-        onTap: () {
-          setState(() => _currentLectureIndex = index);
-        },
+        onTap: isLocked
+            ? null
+            : () {
+                setState(() => _currentLectureIndex = index);
+              },
       ),
     );
   }

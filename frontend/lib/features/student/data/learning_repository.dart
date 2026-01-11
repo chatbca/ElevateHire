@@ -86,6 +86,59 @@ class SupabaseLearningRepository {
     }
   }
 
+  // ============================================
+  // COLLEGE: ENROLLMENT MANAGEMENT
+  // ============================================
+
+  /// Fetch all enrolled students for a specific course (College view)
+  Future<List<Map<String, dynamic>>> getCourseEnrollments(
+    String courseId,
+  ) async {
+    try {
+      final response = await _client
+          .from('college_enrollment_view')
+          .select('*')
+          .eq('course_id', courseId)
+          .order('enrolled_at', ascending: false);
+
+      return List<Map<String, dynamic>>.from(response as List);
+    } catch (e) {
+      print('Error fetching course enrollments: $e');
+      return [];
+    }
+  }
+
+  /// Fetch all enrollments across all courses (College view)
+  Future<List<Map<String, dynamic>>> getAllEnrollments() async {
+    try {
+      final response = await _client
+          .from('college_enrollment_view')
+          .select('*')
+          .order('enrolled_at', ascending: false)
+          .limit(100);
+
+      return List<Map<String, dynamic>>.from(response as List);
+    } catch (e) {
+      print('Error fetching all enrollments: $e');
+      return [];
+    }
+  }
+
+  /// Get enrollment count for a course
+  Future<int> getCourseEnrollmentCount(String courseId) async {
+    try {
+      final response = await _client
+          .from('student_course_enrollments')
+          .select('id')
+          .eq('course_id', courseId);
+
+      return (response as List).length;
+    } catch (e) {
+      print('Error fetching enrollment count: $e');
+      return 0;
+    }
+  }
+
   Future<LearningCourse> getCourseById(String id) async {
     final response = await _client
         .from('learning_courses')
@@ -136,6 +189,7 @@ class SupabaseLearningRepository {
           'title': lecture.title,
           'content_type': lecture.type,
           'duration_minutes': lecture.durationMinutes,
+          'content_url': lecture.contentUrl,
           'order_index': j,
         });
       }
@@ -198,6 +252,7 @@ class SupabaseLearningRepository {
             'title': lecture.title,
             'content_type': lecture.type,
             'duration_minutes': lecture.durationMinutes,
+            'content_url': lecture.contentUrl,
             'order_index': j,
           });
         }
@@ -219,6 +274,7 @@ class SupabaseLearningRepository {
               'title': lecture.title,
               'content_type': lecture.type,
               'duration_minutes': lecture.durationMinutes,
+              'content_url': lecture.contentUrl,
               'order_index': j,
             });
           } else {
@@ -228,6 +284,7 @@ class SupabaseLearningRepository {
                 .update({
                   'title': lecture.title,
                   'duration_minutes': lecture.durationMinutes,
+                  'content_url': lecture.contentUrl,
                   'order_index': j,
                 })
                 .eq('id', lecture.id);

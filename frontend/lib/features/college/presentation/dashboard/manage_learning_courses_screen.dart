@@ -8,6 +8,7 @@ import '../../../student/domain/learning_course.dart';
 import 'course_creation_wizard.dart';
 import 'module_management_screen.dart';
 import 'certificate_template_screen.dart';
+import '../learning/course_enrollments_screen.dart';
 
 class ManageLearningCoursesScreen extends ConsumerStatefulWidget {
   const ManageLearningCoursesScreen({super.key});
@@ -525,6 +526,11 @@ class _ManageLearningCoursesScreenState
               tooltip: 'Modules',
             ),
             IconButton(
+              icon: const Icon(Icons.people_alt_outlined),
+              onPressed: () => _handleMenuAction('enrollments', course),
+              tooltip: 'Enrolled Students',
+            ),
+            IconButton(
               icon: const Icon(Icons.delete_outline, color: Colors.red),
               onPressed: () => _handleMenuAction('delete', course),
               tooltip: 'Delete',
@@ -549,6 +555,16 @@ class _ManageLearningCoursesScreenState
       case 'modules':
         // Navigate to module management (to be created)
         _showModuleManagement(course);
+        break;
+
+      case 'enrollments':
+        // Navigate to enrollments view
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => CourseEnrollmentsScreen(course: course),
+          ),
+        );
         break;
 
       case 'stats':
