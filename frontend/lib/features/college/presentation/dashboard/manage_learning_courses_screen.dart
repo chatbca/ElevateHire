@@ -9,6 +9,7 @@ import 'course_creation_wizard.dart';
 import 'module_management_screen.dart';
 import 'certificate_template_screen.dart';
 import '../learning/course_enrollments_screen.dart';
+import '../../data/college_providers.dart';
 
 class ManageLearningCoursesScreen extends ConsumerStatefulWidget {
   const ManageLearningCoursesScreen({super.key});
@@ -71,6 +72,20 @@ class _ManageLearningCoursesScreenState
                 ),
                 Row(
                   children: [
+                    FilledButton.icon(
+                      onPressed: () {
+                        ref
+                            .read(collegeDashboardIndexProvider.notifier)
+                            .setIndex(20);
+                      },
+                      icon: const Icon(Icons.bar_chart_rounded, size: 20),
+                      label: const Text('Analytics'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.teal,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
                     IconButton(
                       onPressed: () => setState(() => _isGridView = true),
                       icon: Icon(
@@ -611,9 +626,22 @@ class _ManageLearningCoursesScreenState
                 const Divider(),
                 _buildStatRow('Difficulty', course.difficulty),
                 const Divider(),
-                _buildStatRow(
-                  'Enrolled Students',
-                  '${course.studentsEnrolled}',
+                FutureBuilder<int>(
+                  future: ref
+                      .read(learningRepositoryProvider)
+                      .getCourseEnrollmentCount(course.id),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return _buildStatRow(
+                        'Enrolled Students',
+                        'Err: ${snapshot.error}',
+                      );
+                    }
+                    return _buildStatRow(
+                      'Enrolled Students',
+                      snapshot.hasData ? '${snapshot.data}' : '...',
+                    );
+                  },
                 ),
                 const Divider(),
                 _buildStatRow('Total Modules', '${course.sections.length}'),

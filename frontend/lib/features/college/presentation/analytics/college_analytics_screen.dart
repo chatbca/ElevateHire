@@ -5,6 +5,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/analytics_repository.dart';
 import '../../domain/analytics_models.dart';
+import '../../data/college_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 // Provider for analytics repository
@@ -27,39 +28,45 @@ class CollegeAnalyticsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final analyticsAsync = ref.watch(
-      FutureProvider<CollegeAnalytics>((ref) async {
-        final user = Supabase.instance.client.auth.currentUser;
-        if (user == null) throw Exception('User not authenticated');
-
-        // Fetch organization ID from user's profile
-        final profile = await Supabase.instance.client
-            .from('profiles')
-            .select('organization_id')
-            .eq('id', user.id)
-            .single();
-
-        final orgId = profile['organization_id'] as String;
-        final repo = ref.read(analyticsRepositoryProvider);
-        return await repo.getCollegeAnalytics(orgId);
-      }),
-    );
+    final collegeAsync = ref.watch(currentCollegeProvider);
 
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      body: analyticsAsync.when(
+      body: collegeAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text('Error loading analytics: $error'),
-            ],
-          ),
-        ),
-        data: (analytics) => _BuildDashboard(analytics: analytics),
+        error: (error, stack) =>
+            Center(child: Text('Error loading user profile: $error')),
+        data: (college) {
+          if (college == null) {
+            return const Center(child: Text('No college profile found'));
+          }
+
+          final orgId = college['id'] as String;
+          final analyticsAsync = ref.watch(collegeAnalyticsProvider(orgId));
+
+          return analyticsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stack) => Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text('Error loading analytics: $error'),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () {
+                      ref.invalidate(collegeAnalyticsProvider(orgId));
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+            data: (analytics) => _BuildDashboard(analytics: analytics),
+          );
+        },
       ),
     );
   }

@@ -385,3 +385,20 @@ final announcementsNotifierProvider =
     >(() {
       return AnnouncementsNotifier();
     });
+
+// =====================================================
+// DASHBOARD NAVIGATION PROVIDER
+// =====================================================
+class DashboardIndexNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void setIndex(int index) {
+    state = index;
+  }
+}
+
+final collegeDashboardIndexProvider =
+    NotifierProvider<DashboardIndexNotifier, int>(() {
+      return DashboardIndexNotifier();
+    });

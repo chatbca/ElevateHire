@@ -35,7 +35,7 @@ class CollegeDashboardScreen extends ConsumerStatefulWidget {
 
 class _CollegeDashboardScreenState
     extends ConsumerState<CollegeDashboardScreen> {
-  int _selectedIndex = 0;
+  // int _selectedIndex = 0; // REPLACED BY RIVERPOD PROVIDER
   bool _isSidebarCollapsed = false;
   bool _isInit = true; // To track if we've checked screen size
 
@@ -129,13 +129,15 @@ class _CollegeDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
+    final selectedIndex = ref.watch(collegeDashboardIndexProvider);
+
     return Scaffold(
       backgroundColor: Colors.grey[50],
       body: Row(
         children: [
           // Sidebar
           CollegeSidebar(
-            selectedIndex: _selectedIndex > 28 ? 2 : _selectedIndex,
+            selectedIndex: selectedIndex > 28 ? 2 : selectedIndex,
             isCollapsed: _isSidebarCollapsed,
             onToggleCollapse: () {
               setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
@@ -145,7 +147,9 @@ class _CollegeDashboardScreenState
                 // Logout
                 _handleLogout();
               } else {
-                setState(() => _selectedIndex = index);
+                ref
+                    .read(collegeDashboardIndexProvider.notifier)
+                    .setIndex(index);
               }
             },
           ),
@@ -154,10 +158,10 @@ class _CollegeDashboardScreenState
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
-              child: _screens.asMap().containsKey(_selectedIndex)
-                  ? _screens[_selectedIndex]
+              child: _screens.asMap().containsKey(selectedIndex)
+                  ? _screens[selectedIndex]
                   : Center(
-                      child: Text("Screen index $_selectedIndex not found"),
+                      child: Text("Screen index $selectedIndex not found"),
                     ),
             ),
           ),
@@ -371,15 +375,11 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                               // Debug button for student management
                               IconButton(
                                 onPressed: () {
-                                  if (context.mounted) {
-                                    final dashboardState = context
-                                        .findAncestorStateOfType<
-                                          _CollegeDashboardScreenState
-                                        >();
-                                    dashboardState?.setState(() {
-                                      dashboardState._selectedIndex = 30;
-                                    });
-                                  }
+                                  ref
+                                      .read(
+                                        collegeDashboardIndexProvider.notifier,
+                                      )
+                                      .setIndex(30);
                                 },
                                 icon: const Icon(Icons.bug_report, size: 24),
                                 tooltip: 'Debug Students',
@@ -388,15 +388,11 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                               // Simple test button
                               IconButton(
                                 onPressed: () {
-                                  if (context.mounted) {
-                                    final dashboardState = context
-                                        .findAncestorStateOfType<
-                                          _CollegeDashboardScreenState
-                                        >();
-                                    dashboardState?.setState(() {
-                                      dashboardState._selectedIndex = 31;
-                                    });
-                                  }
+                                  ref
+                                      .read(
+                                        collegeDashboardIndexProvider.notifier,
+                                      )
+                                      .setIndex(31);
                                 },
                                 icon: const Icon(Icons.science, size: 24),
                                 tooltip: 'Simple Test',
@@ -525,13 +521,11 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                             IconButton(
                               onPressed: () {
                                 if (context.mounted) {
-                                  final dashboardState = context
-                                      .findAncestorStateOfType<
-                                        _CollegeDashboardScreenState
-                                      >();
-                                  dashboardState?.setState(() {
-                                    dashboardState._selectedIndex = 30;
-                                  });
+                                  ref
+                                      .read(
+                                        collegeDashboardIndexProvider.notifier,
+                                      )
+                                      .setIndex(30);
                                 }
                               },
                               icon: const Icon(Icons.bug_report, size: 24),
@@ -542,13 +536,11 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                             IconButton(
                               onPressed: () {
                                 if (context.mounted) {
-                                  final dashboardState = context
-                                      .findAncestorStateOfType<
-                                        _CollegeDashboardScreenState
-                                      >();
-                                  dashboardState?.setState(() {
-                                    dashboardState._selectedIndex = 31;
-                                  });
+                                  ref
+                                      .read(
+                                        collegeDashboardIndexProvider.notifier,
+                                      )
+                                      .setIndex(31);
                                 }
                               },
                               icon: const Icon(Icons.science, size: 24),
@@ -810,6 +802,26 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                             ),
                             constraints.maxWidth,
                           ),
+                          _buildStatCardWrapper(
+                            context,
+                            DashboardStatsCard(
+                              title: 'Analytics',
+                              value: 'Dashboard',
+                              subtitle: 'View Insights',
+                              icon: Icons.bar_chart_rounded,
+                              color: Colors.teal,
+                              onTap: () {
+                                if (context.mounted) {
+                                  ref
+                                      .read(
+                                        collegeDashboardIndexProvider.notifier,
+                                      )
+                                      .setIndex(20);
+                                }
+                              },
+                            ),
+                            constraints.maxWidth,
+                          ),
                         ],
                       );
                     },
@@ -830,13 +842,9 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                           orgData: _orgData,
                           onViewAll: () {
                             if (context.mounted) {
-                              final dashboardState = context
-                                  .findAncestorStateOfType<
-                                    _CollegeDashboardScreenState
-                                  >();
-                              dashboardState?.setState(() {
-                                dashboardState._selectedIndex = 18;
-                              });
+                              ref
+                                  .read(collegeDashboardIndexProvider.notifier)
+                                  .setIndex(18);
                             }
                           },
                         ),
@@ -870,13 +878,12 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                                 orgData: _orgData,
                                 onViewAll: () {
                                   if (context.mounted) {
-                                    final dashboardState = context
-                                        .findAncestorStateOfType<
-                                          _CollegeDashboardScreenState
-                                        >();
-                                    dashboardState?.setState(() {
-                                      dashboardState._selectedIndex = 18;
-                                    });
+                                    ref
+                                        .read(
+                                          collegeDashboardIndexProvider
+                                              .notifier,
+                                        )
+                                        .setIndex(18);
                                   }
                                 },
                               ),

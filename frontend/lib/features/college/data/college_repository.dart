@@ -413,7 +413,11 @@ class CollegeRepository {
         created_at,
         updated_at
       ''')
-          .eq('role', 'student');
+          .filter(
+            'role',
+            'in',
+            '("student","college")',
+          ); // Show Students + Current User (College), Hide Admin (Bharath)
 
       // Filter by college if specified
       if (collegeId != null) {
@@ -529,14 +533,22 @@ class CollegeRepository {
       print('Fetching student stats for college: $collegeId');
 
       // Get students for this college
+      // Get students for this college using the RPC to exclude Admins correctly
+      final countResp = await _supabase.rpc(
+        'get_dashboard_student_count',
+        params: {'org_id': collegeId},
+      );
+      final totalStudents = countResp as int;
+
+      // Still need the list for detailed stats (cgpa, placement, etc)
+      // fetch profiles but we won't use .length for totalStudents
       final students = await _supabase
           .from('profiles')
           .select('id, profile_completion')
-          .eq('role', 'student')
           .eq('organization_id', collegeId);
+      // .eq('role', 'student'); // REMOVED: Count all for testing
 
-      final totalStudents = students.length;
-      print('Found $totalStudents students for stats');
+      print('Found $totalStudents students via RPC');
 
       if (totalStudents == 0) {
         return {
