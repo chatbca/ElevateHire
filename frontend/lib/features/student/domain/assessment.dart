@@ -470,7 +470,7 @@ class LectureProgress {
       id: json['id'] ?? '',
       studentId: json['student_id'] ?? '',
       lectureId: json['lecture_id'] ?? '',
-      completed: json['completed'] ?? false,
+      completed: json['is_completed'] ?? false,
       watchedAt: json['watched_at'] != null
           ? DateTime.tryParse(json['watched_at'])
           : null,
@@ -482,7 +482,7 @@ class LectureProgress {
     return {
       'student_id': studentId,
       'lecture_id': lectureId,
-      'completed': completed,
+      'is_completed': completed,
       'watched_at': watchedAt?.toIso8601String(),
       'watch_duration_seconds': watchDurationSeconds,
     };

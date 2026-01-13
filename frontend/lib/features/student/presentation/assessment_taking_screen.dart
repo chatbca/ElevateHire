@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -60,6 +61,32 @@ class _AssessmentTakingScreenState
           _existingSubmission = submission;
           _isLoading = false;
         });
+
+        if (submission != null && (submission.isPassed ?? false)) {
+          // Already passed
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => AlertDialog(
+                title: Text(
+                  'Assessment Completed',
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                ),
+                content: const Text(
+                  'You have already successfully completed this assessment.',
+                ),
+                actions: [
+                  FilledButton(
+                    onPressed: () =>
+                        Navigator.pop(context, true), // Return true as passed
+                    child: const Text('Go Back'),
+                  ),
+                ],
+              ),
+            );
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -82,8 +109,7 @@ class _AssessmentTakingScreenState
 
       // Create submission
       final submission = AssessmentSubmission(
-        id: DateTime.now().millisecondsSinceEpoch
-            .toString(), // Temporary ID, DB handles actual if uuid
+        id: const Uuid().v4(), // Temporary ID, DB handles actual if uuid
         studentId: user.id,
         assessmentId: widget.assessmentId,
         submittedAt: DateTime.now(),
@@ -92,23 +118,34 @@ class _AssessmentTakingScreenState
       );
 
       // Submit to DB
-      await ref.read(learningRepositoryProvider).submitAssessment(submission);
+      final submissionId = await ref
+          .read(learningRepositoryProvider)
+          .submitAssessment(submission);
+
+      bool isPassed = false;
 
       // Calculate score if auto-evaluated
       if (_assessment!.isAutoEvaluated) {
         final result = AssessmentResult.calculate(_assessment!, submission);
+        isPassed = result.passed;
 
         // Update submission with score
         await ref
             .read(learningRepositoryProvider)
             .evaluateSubmission(
-              submission
-                  .id, // Using the client-gen ID might be wrong if DB gen uuid.
-              // Wait, submitAssessment returns ID. I should use that.
+              submissionId, // Use the ID returned from the database
               result.scorePercentage,
               result.passed,
               'Auto-evaluated',
             );
+
+        // Trigger certificate generation if passed and is likely final assessment
+        // Heuristic: Check if title contains "Final" (case insensitive)
+        if (isPassed && _assessment!.title.toLowerCase().contains('final')) {
+          await ref
+              .read(learningRepositoryProvider)
+              .generateCertificate(widget.courseId);
+        }
       }
 
       // Mark module as complete if passed
@@ -124,14 +161,16 @@ class _AssessmentTakingScreenState
               'Assessment Submitted',
               style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
             ),
-            content: const Text(
-              'Your answers have been submitted successfully.',
+            content: Text(
+              isPassed
+                  ? 'Congratulations! You passed the assessment.'
+                  : 'Assessment submitted successfully.',
             ),
             actions: [
               FilledButton(
                 onPressed: () {
                   Navigator.pop(context); // Close dialog
-                  Navigator.pop(context, true); // Return to module screen
+                  Navigator.pop(context, isPassed); // Return passed status
                 },
                 child: const Text('Continue'),
               ),

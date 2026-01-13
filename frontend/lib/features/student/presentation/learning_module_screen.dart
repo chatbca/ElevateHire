@@ -453,68 +453,142 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
         ? lecture.contentUrl
         : lecture.id;
 
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+    // Check if this is the Final Assessment
+    final isFinalAssessment = lecture.title.toLowerCase().contains(
+      'final assessment',
+    );
+
+    // Get completion status
+    final lecturesProgress = ref.watch(
+      lectureProgressProvider(widget.courseId),
+    );
+    final isCompleted =
+        lecturesProgress.value?.any(
+          (p) => p.lectureId == lecture.id && p.completed,
+        ) ??
+        false;
+
+    return FutureBuilder<bool>(
+      future: isFinalAssessment
+          ? ref
+                .read(learningRepositoryProvider)
+                .checkAllModulesCompleted(widget.courseId)
+          : Future.value(true),
+      builder: (context, snapshot) {
+        final allModulesCompleted = snapshot.data ?? false;
+        final isLocked = isFinalAssessment && !allModulesCompleted;
+
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.grey.shade200),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.quiz_outlined, size: 48, color: AppTheme.primaryColor),
-          const SizedBox(height: 16),
-          Text(
-            lecture.title,
-            style: GoogleFonts.outfit(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            lecture.description ??
-                'Complete this assessment to test your knowledge.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(color: Colors.grey.shade600),
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () async {
-                final result = await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AssessmentTakingScreen(
-                      assessmentId: assessmentId,
-                      courseId: widget.courseId,
+          child: Column(
+            children: [
+              Icon(Icons.quiz_outlined, size: 48, color: AppTheme.primaryColor),
+              const SizedBox(height: 16),
+              Text(
+                lecture.title,
+                style: GoogleFonts.outfit(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                lecture.description ??
+                    'Complete this assessment to test your knowledge.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 24),
+
+              if (isCompleted)
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: null, // Disabled
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.green.shade50,
+                      disabledBackgroundColor: Colors.green.shade50,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    icon: Icon(
+                      Icons.check_circle,
+                      color: Colors.green.shade700,
+                    ),
+                    label: Text(
+                      'Completed',
+                      style: TextStyle(
+                        color: Colors.green.shade700,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                );
+                )
+              else if (isLocked)
+                SizedBox(
+                  width: double.infinity,
+                  child: Tooltip(
+                    message:
+                        'Complete all other lessons and assessments first.',
+                    child: FilledButton.icon(
+                      onPressed: null, // Disabled
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.grey.shade200,
+                        disabledBackgroundColor: Colors.grey.shade200,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                      icon: const Icon(Icons.lock, color: Colors.grey),
+                      label: const Text(
+                        'Locked: Finish all modules',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AssessmentTakingScreen(
+                            assessmentId: assessmentId,
+                            courseId: widget.courseId,
+                          ),
+                        ),
+                      );
 
-                if (result == true) {
-                  _markAsComplete(lecture.id);
-                }
-              },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Start Assessment'),
-            ),
+                      if (result == true) {
+                        _markAsComplete(lecture.id);
+                        // Refresh progress to update UI
+                      }
+                    },
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('Start Assessment'),
+                  ),
+                ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -719,6 +793,7 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
   Future<void> _markAsComplete(String lectureId) async {
     await ref.read(learningRepositoryProvider).markLectureComplete(lectureId);
     ref.invalidate(lectureProgressProvider(widget.courseId));
+    ref.invalidate(courseProgressProvider(widget.courseId));
   }
 }
 

@@ -474,11 +474,12 @@ class SupabaseLearningRepository {
           .select('*')
           .eq('student_id', studentId)
           .eq('assessment_id', assessmentId)
-          .order('submitted_at', ascending: false)
-          .limit(1)
-          .single();
+          .order('attempt_number', ascending: false)
+          .limit(1);
 
-      return AssessmentSubmission.fromJson(response);
+      final data = response as List<dynamic>;
+      if (data.isEmpty) return null;
+      return AssessmentSubmission.fromJson(data.first);
     } catch (e) {
       return null;
     }
@@ -495,8 +496,9 @@ class SupabaseLearningRepository {
     await _client.from('student_lecture_progress').upsert({
       'student_id': userId,
       'lecture_id': lectureId,
-      'completed': true,
+      'is_completed': true,
       'watched_at': DateTime.now().toIso8601String(),
+      'completed_at': DateTime.now().toIso8601String(),
     });
   }
 
@@ -518,32 +520,43 @@ class SupabaseLearningRepository {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return [];
 
-    // Get all lecture IDs for this course
-    final lectures = await _client
-        .from('learning_course_lectures')
-        .select('id')
-        .inFilter(
-          'section_id',
-          (await _client
-                      .from('learning_course_sections')
-                      .select('id')
-                      .eq('course_id', courseId)
-                  as List)
-              .map((s) => s['id'])
-              .toList(),
-        );
+    try {
+      // 1. Get Section IDs
+      final sectionsResponse = await _client
+          .from('learning_course_sections')
+          .select('id')
+          .eq('course_id', courseId);
 
-    final lectureIds = (lectures as List).map((l) => l['id']).toList();
+      final sections = sectionsResponse as List<dynamic>;
+      if (sections.isEmpty) return [];
 
-    final response = await _client
-        .from('student_lecture_progress')
-        .select('*')
-        .eq('student_id', userId)
-        .inFilter('lecture_id', lectureIds);
+      final sectionIds = sections.map((s) => s['id']).toList();
 
-    return (response as List)
-        .map((json) => LectureProgress.fromJson(json))
-        .toList();
+      // 2. Get Lecture IDs
+      final lecturesResponse = await _client
+          .from('learning_course_lectures')
+          .select('id')
+          .inFilter('section_id', sectionIds);
+
+      final lectures = lecturesResponse as List<dynamic>;
+      if (lectures.isEmpty) return [];
+
+      final lectureIds = lectures.map((l) => l['id']).toList();
+
+      // 3. Get Progress
+      final response = await _client
+          .from('student_lecture_progress')
+          .select('*')
+          .eq('student_id', userId)
+          .inFilter('lecture_id', lectureIds);
+
+      return (response as List)
+          .map((json) => LectureProgress.fromJson(json))
+          .toList();
+    } catch (e) {
+      // Return empty list on error instead of throwing, to prevent UI crash
+      return [];
+    }
   }
 
   Future<void> updateModuleProgress(
@@ -616,7 +629,7 @@ class SupabaseLearningRepository {
     final completedCount = completedLectures.where((l) => l.completed).length;
 
     final progressPercent = totalLectures > 0
-        ? (completedCount / totalLectures) * 100
+        ? (completedCount / totalLectures)
         : 0.0;
 
     return {
@@ -669,23 +682,72 @@ class SupabaseLearningRepository {
       return null;
     }
   }
+
+  Future<bool> generateCertificate(String courseId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return false;
+
+    try {
+      await _client.rpc(
+        'generate_certificate_for_student',
+        params: {'p_student_id': userId, 'p_course_id': courseId},
+      );
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<bool> checkAllModulesCompleted(String courseId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return false;
+
+    try {
+      // Get all sections for the course
+      final sections = await _client
+          .from('learning_course_sections')
+          .select('id, lectures:learning_course_lectures(id)')
+          .eq('course_id', courseId);
+
+      final allLectureIds = <String>[];
+      for (final section in sections) {
+        final lectures = section['lectures'] as List;
+        for (final lecture in lectures) {
+          allLectureIds.add(lecture['id'] as String);
+        }
+      }
+
+      if (allLectureIds.isEmpty)
+        return true; // No content, technically completed
+
+      // Get completed lectures
+      final completedLectures = await _client
+          .from('student_lecture_progress')
+          .select('lecture_id')
+          .eq('student_id', userId)
+          .eq('completed', true)
+          .inFilter('lecture_id', allLectureIds);
+
+      return (completedLectures as List).length == allLectureIds.length;
+    } catch (e) {
+      return false;
+    }
+  }
 }
 
 // Provider for course progress
-final courseProgressProvider = FutureProvider.family<double, String>((
-  ref,
-  courseId,
-) async {
-  try {
-    final result = await ref
-        .read(learningRepositoryProvider)
-        .getCourseProgress(courseId);
-    // Extract progress value from map
-    if (result['progress'] != null) {
-      return (result['progress'] as num).toDouble();
-    }
-    return 0.0;
-  } catch (e) {
-    return 0.0; // Default to 0% on error
-  }
-});
+final courseProgressProvider =
+    FutureProvider.family<Map<String, dynamic>, String>((ref, courseId) async {
+      try {
+        final result = await ref
+            .read(learningRepositoryProvider)
+            .getCourseProgress(courseId);
+        return result;
+      } catch (e) {
+        return {
+          'progress_percent': 0.0,
+          'completed_lectures': 0,
+          'total_lectures': 0,
+        }; // Default structure on error
+      }
+    });

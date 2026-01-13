@@ -118,16 +118,6 @@ class CertificateTemplatePreviewScreen extends StatelessWidget {
                   ),
                 );
               },
-              onShare: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Students can share certificates on social media',
-                    ),
-                    backgroundColor: Colors.blue,
-                  ),
-                );
-              },
             ),
 
             // Customization Info

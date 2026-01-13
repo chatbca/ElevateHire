@@ -391,7 +391,14 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                       ref
                           .watch(courseProgressProvider(course.id))
                           .maybeWhen(
-                            data: (progress) {
+                            data: (progressData) {
+                              final progress =
+                                  (progressData['progress_percent'] as num? ??
+                                          0.0)
+                                      .toDouble();
+                              print(
+                                'DEBUG: Course Progress: $progress',
+                              ); // Debugging
                               if (progress >= 1.0) {
                                 // 100% complete
                                 return Container(
@@ -460,7 +467,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                         ),
                                       ),
                                       ElevatedButton(
-                                        onPressed: () {
+                                        onPressed: () async {
                                           final user = Supabase
                                               .instance
                                               .client
@@ -470,20 +477,61 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                               user?.userMetadata?['full_name'] ??
                                               'Student';
 
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) => CertificateScreen(
-                                                studentName: userName,
-                                                courseName: course.title,
-                                                completionDate: DateTime.now(),
-                                                certificateId: const Uuid()
-                                                    .v4()
-                                                    .substring(0, 8)
-                                                    .toUpperCase(),
-                                              ),
-                                            ),
-                                          );
+                                          // 1. Generate/Save Certificate in Backend
+                                          final success = await ref
+                                              .read(learningRepositoryProvider)
+                                              .generateCertificate(course.id);
+
+                                          if (success) {
+                                            // 2. Invalidate certifications provider to refresh profile list
+                                            // ref.invalidate(certificationsProvider); // If imported, otherwise user will see it next time
+
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'Certificate generated and added to your profile!',
+                                                  ),
+                                                  backgroundColor: Colors.green,
+                                                ),
+                                              );
+
+                                              // 3. Navigate to View
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      CertificateScreen(
+                                                        studentName: userName,
+                                                        courseName:
+                                                            course.title,
+                                                        completionDate:
+                                                            DateTime.now(),
+                                                        certificateId:
+                                                            const Uuid()
+                                                                .v4()
+                                                                .substring(0, 8)
+                                                                .toUpperCase(),
+                                                      ),
+                                                ),
+                                              );
+                                            }
+                                          } else {
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(
+                                                    'Failed to generate certificate. Please try again.',
+                                                  ),
+                                                  backgroundColor: Colors.red,
+                                                ),
+                                              );
+                                            }
+                                          }
                                         },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.white,
@@ -493,7 +541,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                             vertical: 10,
                                           ),
                                         ),
-                                        child: const Text('View'),
+                                        child: const Text('Get Certificate'),
                                       ),
                                     ],
                                   ),

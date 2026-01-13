@@ -215,243 +215,219 @@ class MyLearningScreen extends ConsumerWidget {
     final progressAsync = ref.watch(courseProgressProvider(course.id));
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 20,
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header with gradient
-          Container(
-            height: 120,
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(
-                    (course.title.hashCode * 0xFFFFFF).toInt(),
-                  ).withOpacity(0.8),
-                  Color(
-                    ((course.title.hashCode + 1) * 0xFFFFFF).toInt(),
-                  ).withOpacity(0.6),
-                ],
-              ),
-            ),
-            padding: const EdgeInsets.all(20),
-            child: Row(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Thumbnail
                 Container(
-                  width: 60,
-                  height: 60,
+                  width: 80,
+                  height: 80,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
+                    color: AppTheme.primaryColor.withOpacity(0.05),
                   ),
-                  child: Icon(
-                    Icons.school,
-                    size: 32,
-                    color: AppTheme.primaryColor,
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.network(
+                    'https://img.freepik.com/free-vector/gradient-technological-background-with-mobile-phone_23-2147926297.jpg',
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(
+                                (course.title.hashCode * 0xFFFFFF).toInt(),
+                              ).withOpacity(0.8),
+                              Color(
+                                ((course.title.hashCode + 1) * 0xFFFFFF)
+                                    .toInt(),
+                              ).withOpacity(0.6),
+                            ],
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.school_outlined,
+                          size: 32,
+                          color: Colors.white.withOpacity(0.5),
+                        ),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(width: 16),
+                // Course Details
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          course.domainType ?? 'General',
-                          style: GoogleFonts.outfit(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.primaryColor,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              course.domainType ?? 'General',
+                              style: GoogleFonts.outfit(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primaryColor,
+                              ),
+                            ),
                           ),
-                        ),
+                          // Stats (Small)
+                          Text(
+                            '${course.totalLectures} Lectures',
+                            style: GoogleFonts.outfit(
+                              fontSize: 11,
+                              color: Colors.grey.shade500,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Text(
                         course.title,
                         style: GoogleFonts.outfit(
-                          fontSize: 18,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: const Color(0xFF1E293B),
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        course.providerName,
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          color: Colors.grey.shade500,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 16),
+            // Progress Section (Horizontal)
+            progressAsync.when(
+              data: (progressData) {
+                final progress =
+                    (progressData['progress_percent'] as num? ?? 0.0)
+                        .toDouble();
+                final percentage = (progress * 100).toInt();
+                Color progressColor;
+                if (percentage < 30) {
+                  progressColor = Colors.orange;
+                } else if (percentage < 70) {
+                  progressColor = AppTheme.primaryColor;
+                } else {
+                  progressColor = const Color(0xFF10B981);
+                }
 
-          // Progress & Stats
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Progress bar
-                progressAsync.when(
-                  data: (progress) {
-                    final percentage = (progress * 100).toInt();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Progress',
-                              style: GoogleFonts.outfit(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.grey.shade700,
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: LinearProgressIndicator(
+                                    value: progress,
+                                    backgroundColor: Colors.grey.shade100,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      progressColor,
+                                    ),
+                                    minHeight: 6,
+                                  ),
+                                ),
                               ),
-                            ),
-                            Text(
-                              '$percentage% Complete',
-                              style: GoogleFonts.outfit(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryColor,
+                              const SizedBox(width: 12),
+                              Text(
+                                '$percentage%',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: progressColor,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    SizedBox(
+                      height: 36,
+                      child: FilledButton(
+                        onPressed: () {
+                          if (course.sections.isNotEmpty) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => LearningModuleScreen(
+                                  sectionId: course.sections[0].id,
+                                  section: course.sections[0],
+                                  courseId: course.id,
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                         ),
-                        const SizedBox(height: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            backgroundColor: Colors.grey.shade200,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              percentage == 100
-                                  ? const Color(0xFF10B981)
-                                  : AppTheme.primaryColor,
-                            ),
-                            minHeight: 8,
+                        child: Text(
+                          'Continue',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                      ],
-                    );
-                  },
-                  loading: () => const SizedBox(
-                    height: 8,
-                    child: LinearProgressIndicator(),
-                  ),
-                  error: (_, __) => const SizedBox.shrink(),
-                ),
-
-                const SizedBox(height: 20),
-
-                // Stats row
-                Row(
-                  children: [
-                    _buildStatChip(
-                      Icons.folder_outlined,
-                      '${course.sections.length} modules',
-                      AppTheme.primaryColor,
-                    ),
-                    const SizedBox(width: 12),
-                    _buildStatChip(
-                      Icons.play_circle_outline,
-                      '${course.totalLectures} lectures',
-                      AppTheme.secondaryColor,
+                      ),
                     ),
                   ],
-                ),
-
-                const SizedBox(height: 20),
-
-                // Continue button
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      // Navigate to first incomplete module
-                      if (course.sections.isNotEmpty) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => LearningModuleScreen(
-                              sectionId: course.sections[0].id,
-                              section: course.sections[0],
-                              courseId: course.id,
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.play_arrow, size: 22),
-                    label: Text(
-                      'Continue Learning',
-                      style: GoogleFonts.outfit(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.primaryColor,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                );
+              },
+              loading: () => const LinearProgressIndicator(minHeight: 2),
+              error: (_, __) => const SizedBox.shrink(),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatChip(IconData icon, String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: GoogleFonts.outfit(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
