@@ -35,21 +35,20 @@ final landingStatsProvider = FutureProvider<Map<String, int>>((ref) async {
   };
 });
 
-final landingFeedProvider = FutureProvider<List<Map<String, dynamic>>>((
-  ref,
-) async {
-  final supabase = Supabase.instance.client;
+final landingFeedProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+      final supabase = Supabase.instance.client;
 
-  try {
-    final response = await supabase.rpc('get_public_feed');
-    if (response is List) {
-      return List<Map<String, dynamic>>.from(response);
-    }
-  } catch (e) {
-    print('Error fetching public feed: $e');
-    // Return empty list on error
-    return [];
-  }
+      try {
+        final response = await supabase.rpc('get_public_feed');
+        if (response is List) {
+          return List<Map<String, dynamic>>.from(response);
+        }
+      } catch (e) {
+        print('Error fetching public feed: $e');
+        // Return empty list on error
+        return [];
+      }
 
-  return [];
-});
+      return [];
+    });

@@ -60,7 +60,7 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
           .from('posts')
           .select(
             // Fetch both image columns for author, and organization logo
-            '*, author:profiles(id, full_name, avatar_url, profile_image_url, role, organization_id, organization:organizations(name, logo_url))',
+            '*, author:profiles(id, full_name, avatar_url, profile_image_url, profile_photo_url, role, organization_id, organization:organizations(name, logo_url))',
           )
           .order('created_at', ascending: false)
           .limit(20);
@@ -251,12 +251,24 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white,
+            const Color(0xFFF3F0FF), // Subtle violet tint
+          ],
+        ),
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF6A11CB).withOpacity(0.1),
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: const Color(0xFF6A11CB).withOpacity(0.05),
             blurRadius: 10,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -285,8 +297,13 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                       vertical: 12,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(24),
+                      color: Colors.white,
+                      gradient: LinearGradient(
+                        colors: [Colors.grey[50]!, Colors.grey[100]!],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(50),
                       border: Border.all(color: Colors.grey[200]!),
                     ),
                     child: Text(
@@ -378,12 +395,23 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
       margin: const EdgeInsets.only(bottom: 24),
       decoration: BoxDecoration(
         color: Colors.white,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white,
+            Colors.white, // Keep mostly white for readability
+            const Color(0xFFF0F4FF), // Very subtle blue tint at bottom right
+          ],
+          stops: const [0.0, 0.7, 1.0],
+        ),
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.withOpacity(0.1), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.03),
             blurRadius: 10,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 4),
           ),
         ],
       ),

@@ -155,65 +155,46 @@ class _StudentSidebarState extends State<StudentSidebar> {
                 _buildNavItem(2, 'Resume Builder', Icons.description_rounded),
                 _buildNavItem(3, 'Job Applications', Icons.work_rounded),
                 _buildNavItem(4, 'Interview Prep', Icons.video_call_rounded),
-                _buildNavItem(5, 'Skill Assessments', Icons.assignment_rounded),
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Learning & Growth'),
-                _buildNavItem(6, 'Learning Paths', Icons.school_rounded),
+                _buildNavItem(5, 'Learning Paths', Icons.school_rounded),
                 _buildNavItem(
-                  7,
+                  6,
                   'Certifications',
                   Icons.workspace_premium_rounded,
                 ),
                 _buildNavItem(
-                  8,
+                  7,
                   'Practice Arena',
                   Icons.sports_esports_rounded,
                 ),
-                _buildNavItem(9, 'Aptitude Tests', Icons.quiz_rounded),
+                _buildNavItem(8, 'Aptitude Tests', Icons.quiz_rounded),
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Events & Opportunities'),
-                _buildNavItem(10, 'Campus Events', Icons.event_rounded),
-                _buildNavItem(11, 'Hackathons', Icons.code_rounded),
-                _buildNavItem(12, 'Workshops', Icons.build_rounded),
-                _buildNavItem(13, 'Webinars', Icons.record_voice_over_rounded),
+                _buildNavItem(9, 'Events', Icons.event_rounded),
 
                 const SizedBox(height: 24),
-                _buildSectionHeader('Network & Connect'),
-                _buildNavItem(
-                  14,
-                  'Alumni Network',
-                  Icons.connect_without_contact_rounded,
-                ),
-                _buildNavItem(15, 'Mentorship', Icons.psychology_rounded),
-                _buildNavItem(16, 'Study Groups', Icons.group_rounded),
-                _buildNavItem(17, 'My Network', Icons.network_locked_rounded),
+                const SizedBox(height: 24),
+                _buildSectionHeader('Connect'),
+                _buildNavItem(10, 'My Network', Icons.network_locked_rounded),
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Progress & Analytics'),
-                _buildNavItem(18, 'My Progress', Icons.trending_up_rounded),
-                _buildNavItem(19, 'Achievements', Icons.emoji_events_rounded),
-                _buildNavItem(20, 'Skill Analytics', Icons.bar_chart_rounded),
-                _buildNavItem(21, 'Notifications', Icons.notifications_rounded),
+                _buildNavItem(11, 'My Analytics', Icons.bar_chart_rounded),
               ],
             ),
           ),
 
-          // Settings & Logout
+          // Logout
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                _buildNavItem(22, 'Settings', Icons.settings_rounded),
-                const SizedBox(height: 8),
-                _buildNavItem(
-                  23,
-                  'Logout',
-                  Icons.logout_rounded,
-                  isDestructive: true,
-                ),
-              ],
+            child: _buildNavItem(
+              12,
+              'Logout',
+              Icons.logout_rounded,
+              isDestructive: true,
             ),
           ),
         ],
@@ -251,7 +232,7 @@ class _StudentSidebarState extends State<StudentSidebar> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => widget.onItemSelected(index),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(50),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             padding: EdgeInsets.symmetric(
@@ -259,10 +240,19 @@ class _StudentSidebarState extends State<StudentSidebar> {
               vertical: 12,
             ),
             decoration: BoxDecoration(
-              color: isSelected
-                  ? AppTheme.primaryColor.withValues(alpha: 0.1)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
+              gradient: isSelected
+                  ? LinearGradient(
+                      colors: [
+                        AppTheme.primaryColor.withValues(alpha: 0.15),
+                        AppTheme.primaryColor.withValues(alpha: 0.05),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    )
+                  : null,
+              borderRadius: BorderRadius.circular(
+                50,
+              ), // Pill shape for purely rounded ends
             ),
             child: widget.isCollapsed
                 ? Center(

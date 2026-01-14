@@ -202,7 +202,7 @@ class _CollegeRegistrationScreenState
                         ),
                       ),
                       Text(
-                        'Intelligent Placement Operations System',
+                        'Networking and Placement Training System',
                         style: GoogleFonts.outfit(
                           fontSize: 24,
                           color: const Color(0xFF64748B),

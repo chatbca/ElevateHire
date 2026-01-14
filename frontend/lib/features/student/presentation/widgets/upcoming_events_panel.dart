@@ -4,6 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../screens/events_list_screen.dart';
+
+import '../../../shared/data/shared_events_repository.dart';
 
 class UpcomingEventsPanel extends ConsumerStatefulWidget {
   const UpcomingEventsPanel({super.key});
@@ -29,34 +32,18 @@ class _UpcomingEventsPanelState extends ConsumerState<UpcomingEventsPanel> {
       final user = _supabase.auth.currentUser;
       if (user == null) return;
 
-      // Get user's org
-      final profile = await _supabase
-          .from('profiles')
-          .select('organization_id')
-          .eq('id', user.id)
-          .single();
-      final orgId = profile['organization_id'];
+      final repo = SharedEventsRepository(_supabase);
+      final events = await repo.getStudentRegisteredEvents(user.id);
 
-      if (orgId == null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-
-      final response = await _supabase
-          .from('announcements')
-          .select()
-          .eq('college_id', orgId)
-          .eq('announcement_type', 'event')
-          .eq('is_published', true)
-          .order(
-            'created_at',
-            ascending: false,
-          ) // Ideally check start date if exists
-          .limit(3);
+      // Filter for upcoming only (start_date > now)
+      final upcomingEvents = events.where((e) {
+        if (e['start_date'] == null) return true;
+        return DateTime.parse(e['start_date']).isAfter(DateTime.now());
+      }).toList();
 
       if (mounted) {
         setState(() {
-          _events = List<Map<String, dynamic>>.from(response);
+          _events = upcomingEvents.take(3).toList();
           _isLoading = false;
         });
       }
@@ -72,6 +59,14 @@ class _UpcomingEventsPanelState extends ConsumerState<UpcomingEventsPanel> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white,
+            const Color(0xFFFFF3E0), // Light Orange tint
+          ],
+        ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -99,7 +94,14 @@ class _UpcomingEventsPanelState extends ConsumerState<UpcomingEventsPanel> {
                 ),
               ),
               TextButton(
-                onPressed: () {},
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const EventsListScreen(),
+                    ),
+                  );
+                },
                 child: Text(
                   'View All',
                   style: GoogleFonts.outfit(
@@ -147,7 +149,7 @@ class _UpcomingEventsPanelState extends ConsumerState<UpcomingEventsPanel> {
             Icon(Icons.event_busy_rounded, color: Colors.grey[300], size: 40),
             const SizedBox(height: 8),
             Text(
-              'No upcoming events',
+              'No upcoming registered events',
               style: GoogleFonts.outfit(color: Colors.grey[500]),
             ),
           ],
@@ -157,28 +159,25 @@ class _UpcomingEventsPanelState extends ConsumerState<UpcomingEventsPanel> {
   }
 
   Widget _buildEventItemFromData(Map<String, dynamic> event) {
-    // Announcements table fields: title, content, publish_at/created_at
-    // No explicit 'location' or 'event_date' in announcements schema yet,
-    // assuming content contains details or just use created_at/publish_at for now.
-    // Or we rely on 'announcements' table not having strict event fields.
-    // Ideally we'd parse content or add fields, but for now we map what we have.
-
     final title = event['title'] ?? 'Event';
-    final description = event['content'] ?? 'No details';
-    final date = event['publish_at'] != null
+    final description = event['description'] ?? 'No details';
+    final date = event['start_date'] != null
         ? DateFormat(
             'MMM d, h:mm a',
-          ).format(DateTime.parse(event['publish_at']))
+          ).format(DateTime.parse(event['start_date']))
         : 'TBA';
-    // const location = 'Campus'; // Placeholder as location not in schema
+    final location = event['is_online'] == true
+        ? 'Online'
+        : (event['venue'] ?? 'TBA');
 
-    return _buildEventItem(
-      title,
-      description,
-      date,
-      'Campus', // Placeholder
-      Colors.blue,
-    );
+    // Determine color based on type
+    final type = (event['event_type'] ?? 'EVENT').toString().toUpperCase();
+    Color color = Colors.blue;
+    if (type == 'HACKATHON') color = Colors.orange;
+    if (type == 'WORKSHOP') color = Colors.green;
+    if (type == 'WEBINAR') color = Colors.purple;
+
+    return _buildEventItem(title, description, date, location, color);
   }
 
   Widget _buildEventItem(

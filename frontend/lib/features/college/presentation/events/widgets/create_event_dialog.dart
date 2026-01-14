@@ -4,10 +4,12 @@ import '../../../../../core/theme/app_theme.dart';
 
 class CreateEventDialog extends StatefulWidget {
   final Function(Map<String, dynamic>) onEventCreated;
-  
+  final Map<String, dynamic>? initialData;
+
   const CreateEventDialog({
     super.key,
     required this.onEventCreated,
+    this.initialData,
   });
 
   @override
@@ -20,7 +22,7 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
   final _descriptionController = TextEditingController();
   final _venueController = TextEditingController();
   final _maxParticipantsController = TextEditingController();
-  
+
   String _selectedType = 'hackathon';
   DateTime? _startDate;
   DateTime? _endDate;
@@ -29,6 +31,34 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
   bool _isOnline = false;
   bool _requiresRegistration = true;
   bool _provideCertificate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialData != null) {
+      final data = widget.initialData!;
+      _titleController.text = data['title'] ?? '';
+      _descriptionController.text = data['description'] ?? '';
+      _selectedType = data['event_type'] ?? 'hackathon';
+      _isOnline = data['is_online'] == true;
+      _venueController.text = _isOnline ? '' : (data['venue'] ?? '');
+      _maxParticipantsController.text = (data['max_participants'] ?? 0)
+          .toString();
+      _requiresRegistration = data['requires_approval'] == true;
+      _provideCertificate = data['provide_certificate'] == true;
+
+      if (data['start_date'] != null) {
+        final start = DateTime.parse(data['start_date']);
+        _startDate = start;
+        _startTime = TimeOfDay.fromDateTime(start);
+      }
+      if (data['end_date'] != null) {
+        final end = DateTime.parse(data['end_date']);
+        _endDate = end;
+        _endTime = TimeOfDay.fromDateTime(end);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -54,7 +84,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Create New Event',
+                  widget.initialData != null
+                      ? 'Edit Event'
+                      : 'Create New Event',
                   style: GoogleFonts.outfit(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -67,9 +99,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                 ),
               ],
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Form
             Expanded(
               child: Form(
@@ -98,28 +130,38 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                           child: DropdownButton<String>(
                             value: _selectedType,
                             isExpanded: true,
-                            items: [
-                              {'value': 'hackathon', 'label': '🏆 Hackathon'},
-                              {'value': 'workshop', 'label': '🔧 Workshop'},
-                              {'value': 'guest_lecture', 'label': '🎤 Guest Lecture'},
-                              {'value': 'competition', 'label': '🏅 Competition'},
-                              {'value': 'seminar', 'label': '📚 Seminar'},
-                              {'value': 'webinar', 'label': '💻 Webinar'},
-                            ].map((item) {
-                              return DropdownMenuItem<String>(
-                                value: item['value'],
-                                child: Text(item['label']!),
-                              );
-                            }).toList(),
+                            items:
+                                [
+                                  {
+                                    'value': 'hackathon',
+                                    'label': '🏆 Hackathon',
+                                  },
+                                  {'value': 'workshop', 'label': '🔧 Workshop'},
+                                  {
+                                    'value': 'guest_lecture',
+                                    'label': '🎤 Guest Lecture',
+                                  },
+                                  {
+                                    'value': 'competition',
+                                    'label': '🏅 Competition',
+                                  },
+                                  {'value': 'seminar', 'label': '📚 Seminar'},
+                                  {'value': 'webinar', 'label': '💻 Webinar'},
+                                ].map((item) {
+                                  return DropdownMenuItem<String>(
+                                    value: item['value'],
+                                    child: Text(item['label']!),
+                                  );
+                                }).toList(),
                             onChanged: (value) {
                               setState(() => _selectedType = value!);
                             },
                           ),
                         ),
                       ),
-                      
+
                       const SizedBox(height: 16),
-                      
+
                       // Event Title
                       TextFormField(
                         controller: _titleController,
@@ -134,9 +176,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                           return null;
                         },
                       ),
-                      
+
                       const SizedBox(height: 16),
-                      
+
                       // Description
                       TextFormField(
                         controller: _descriptionController,
@@ -152,9 +194,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                           return null;
                         },
                       ),
-                      
+
                       const SizedBox(height: 16),
-                      
+
                       // Date and Time
                       Row(
                         children: [
@@ -179,7 +221,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                                           padding: const EdgeInsets.all(12),
                                           decoration: BoxDecoration(
                                             color: Colors.grey[100],
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                           child: Text(
                                             _startDate != null
@@ -197,7 +241,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                                           padding: const EdgeInsets.all(12),
                                           decoration: BoxDecoration(
                                             color: Colors.grey[100],
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                           child: Text(
                                             _startTime != null
@@ -234,7 +280,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                                           padding: const EdgeInsets.all(12),
                                           decoration: BoxDecoration(
                                             color: Colors.grey[100],
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                           child: Text(
                                             _endDate != null
@@ -252,7 +300,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                                           padding: const EdgeInsets.all(12),
                                           decoration: BoxDecoration(
                                             color: Colors.grey[100],
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                           ),
                                           child: Text(
                                             _endTime != null
@@ -269,9 +319,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                           ),
                         ],
                       ),
-                      
+
                       const SizedBox(height: 16),
-                      
+
                       // Online/Offline Toggle
                       Row(
                         children: [
@@ -291,9 +341,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                           ),
                         ],
                       ),
-                      
+
                       const SizedBox(height: 16),
-                      
+
                       // Venue (if offline)
                       if (!_isOnline) ...[
                         TextFormField(
@@ -303,7 +353,8 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                             hintText: 'Enter venue location',
                           ),
                           validator: (value) {
-                            if (!_isOnline && (value == null || value.isEmpty)) {
+                            if (!_isOnline &&
+                                (value == null || value.isEmpty)) {
                               return 'Please enter venue';
                             }
                             return null;
@@ -311,7 +362,7 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                         ),
                         const SizedBox(height: 16),
                       ],
-                      
+
                       // Max Participants
                       TextFormField(
                         controller: _maxParticipantsController,
@@ -330,9 +381,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                           return null;
                         },
                       ),
-                      
+
                       const SizedBox(height: 16),
-                      
+
                       // Additional Options
                       CheckboxListTile(
                         title: const Text('Requires Registration'),
@@ -342,7 +393,7 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                         },
                         controlAffinity: ListTileControlAffinity.leading,
                       ),
-                      
+
                       CheckboxListTile(
                         title: const Text('Provide Certificate'),
                         value: _provideCertificate,
@@ -356,9 +407,9 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Action Buttons
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
@@ -370,7 +421,11 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
                 const SizedBox(width: 16),
                 FilledButton(
                   onPressed: _createEvent,
-                  child: const Text('Create Event'),
+                  child: Text(
+                    widget.initialData != null
+                        ? 'Update Event'
+                        : 'Create Event',
+                  ),
                 ),
               ],
             ),
@@ -426,7 +481,10 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
 
   void _createEvent() {
     if (_formKey.currentState!.validate()) {
-      if (_startDate == null || _endDate == null || _startTime == null || _endTime == null) {
+      if (_startDate == null ||
+          _endDate == null ||
+          _startTime == null ||
+          _endTime == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please select all dates and times')),
         );
@@ -441,7 +499,7 @@ class _CreateEventDialogState extends State<CreateEventDialog> {
         _startTime!.hour,
         _startTime!.minute,
       );
-      
+
       final endDateTime = DateTime(
         _endDate!.year,
         _endDate!.month,

@@ -12,103 +12,136 @@ class StudentHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(dashboardStatsProvider);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Welcome Header
-          _buildWelcomeHeader(),
-          const SizedBox(height: 32),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 800;
+        final isExtraSmall = constraints.maxWidth < 600;
 
-          // Progress Trackers
-          statsAsync.when(
-            data: (stats) => Row(
-              children: [
-                Expanded(
-                  child: _buildProgressCard(
-                    'Resume Strength',
-                    stats.resumeStrength,
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(isMobile ? 16 : 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Welcome Header
+              _buildWelcomeHeader(),
+              const SizedBox(height: 32),
+
+              // Progress Trackers
+              statsAsync.when(
+                data: (stats) {
+                  final cards = [
+                    _buildProgressCard(
+                      'Resume Strength',
+                      stats.resumeStrength,
+                      AppTheme.primaryColor,
+                    ),
+                    const SizedBox(width: 24, height: 16),
+                    _buildProgressCard(
+                      'Profile Completion',
+                      stats.profileCompletion,
+                      AppTheme.secondaryColor,
+                    ),
+                    const SizedBox(width: 24, height: 16),
+                    _buildProgressCard(
+                      'Skill Score',
+                      stats.skillScore,
+                      Colors.orange,
+                    ),
+                  ];
+
+                  if (isMobile) {
+                    return Column(
+                          children: [
+                            cards[0],
+                            cards[1], // SizedBox
+                            cards[2],
+                            cards[3], // SizedBox
+                            cards[4],
+                          ],
+                        )
+                        .animate()
+                        .fadeIn(delay: 200.ms)
+                        .slideY(begin: 0.2, end: 0);
+                  }
+
+                  return Row(
+                    children: [
+                      Expanded(child: cards[0]),
+                      const SizedBox(width: 24),
+                      Expanded(child: cards[2]),
+                      const SizedBox(width: 24),
+                      Expanded(child: cards[4]),
+                    ],
+                  ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0);
+                },
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, stack) => Text('Error loading stats: $err'),
+              ),
+
+              const SizedBox(height: 40),
+
+              // Quick Access Grid
+              Text(
+                'Quick Access',
+                style: GoogleFonts.outfit(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.textColor,
+                ),
+              ).animate().fadeIn(delay: 400.ms),
+              const SizedBox(height: 16),
+
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: isExtraSmall
+                    ? 2
+                    : isMobile
+                    ? 3
+                    : 4, // 4 on desktop, 3 on tablet, 2 on mobile
+                crossAxisSpacing: isMobile ? 16 : 24,
+                mainAxisSpacing: isMobile ? 16 : 24,
+                childAspectRatio: 1.5,
+                children: [
+                  _buildQuickActionCard(
+                    'Resume Builder',
+                    Icons.description_rounded,
                     AppTheme.primaryColor,
                   ),
-                ),
-                const SizedBox(width: 24),
-                Expanded(
-                  child: _buildProgressCard(
-                    'Profile Completion',
-                    stats.profileCompletion,
+                  _buildQuickActionCard(
+                    'Job Listings',
+                    Icons.work_rounded,
                     AppTheme.secondaryColor,
                   ),
-                ),
-                const SizedBox(width: 24),
-                Expanded(
-                  child: _buildProgressCard(
-                    'Skill Score',
-                    stats.skillScore,
-                    Colors.orange,
+                  _buildQuickActionCard(
+                    'Aptitude Center',
+                    Icons.psychology_rounded,
+                    AppTheme.accentColor,
                   ),
-                ),
-              ],
-            ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, stack) => Text('Error loading stats: $err'),
-          ),
+                  _buildQuickActionCard(
+                    'Skill Courses',
+                    Icons.school_rounded,
+                    Colors.teal[300]!,
+                  ),
+                  _buildQuickActionCard(
+                    'Mock Interview',
+                    Icons.mic_rounded,
+                    Colors.orange[300]!,
+                  ),
+                  _buildQuickActionCard(
+                    'Events',
+                    Icons.event_rounded,
+                    Colors.pink[300]!,
+                  ),
+                ],
+              ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.2, end: 0),
 
-          const SizedBox(height: 40),
-
-          // Quick Access Grid
-          Text(
-            'Quick Access',
-            style: GoogleFonts.outfit(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textColor,
-            ),
-          ).animate().fadeIn(delay: 400.ms),
-          const SizedBox(height: 16),
-
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 3,
-            crossAxisSpacing: 24,
-            mainAxisSpacing: 24,
-            childAspectRatio: 1.5,
-            children: [
-              _buildQuickActionCard(
-                'Resume Builder',
-                Icons.description_rounded,
-                AppTheme.primaryColor,
-              ),
-              _buildQuickActionCard(
-                'Job Listings',
-                Icons.work_rounded,
-                AppTheme.secondaryColor,
-              ),
-              _buildQuickActionCard(
-                'Aptitude Center',
-                Icons.psychology_rounded,
-                AppTheme.accentColor,
-              ),
-              _buildQuickActionCard(
-                'Skill Courses',
-                Icons.school_rounded,
-                Colors.teal[300]!,
-              ),
-              _buildQuickActionCard(
-                'Mock Interview',
-                Icons.mic_rounded,
-                Colors.orange[300]!,
-              ),
-              _buildQuickActionCard(
-                'Events',
-                Icons.event_rounded,
-                Colors.pink[300]!,
-              ),
+              // Bottom padding for scrolling
+              const SizedBox(height: 80),
             ],
-          ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.2, end: 0),
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 

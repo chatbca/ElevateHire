@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../assessments/recruiter_assessments_screen.dart';
 import '../../../networking/presentation/screens/network_screen.dart';
 import '../../../college/presentation/dashboard/manage_learning_courses_screen.dart';
+import '../../../jobs/presentation/job_posting_screen.dart';
+import '../events/recruiter_events_screen.dart';
 
 class RecruiterDashboardScreen extends StatefulWidget {
   const RecruiterDashboardScreen({super.key});
@@ -56,6 +58,7 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
     const Center(child: Text('Candidates - Coming Soon')),
     const ManageLearningCoursesScreen(), // Learning Management
     const RecruiterAssessmentsScreen(), // Assessments Tab
+    const RecruiterEventsScreen(), // Events Tab (New)
     const NetworkScreen(), // Network/Messages Tab
     const Center(child: Text('Profile - Coming Soon')),
   ];
@@ -81,6 +84,22 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
           ),
         ],
       ),
+      floatingActionButton: _selectedIndex == 1
+          ? FloatingActionButton.extended(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const JobPostingScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Post Job'),
+              backgroundColor: Colors.black87,
+              foregroundColor: Colors.white,
+            )
+          : null,
       body: _screens[_selectedIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
@@ -114,6 +133,11 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
             icon: Icon(Icons.quiz_outlined),
             selectedIcon: Icon(Icons.quiz_rounded),
             label: 'Assessments', // New Tab
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.event_outlined),
+            selectedIcon: Icon(Icons.event_rounded),
+            label: 'Events',
           ),
           NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline_rounded),

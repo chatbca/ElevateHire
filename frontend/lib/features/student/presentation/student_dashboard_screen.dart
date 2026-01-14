@@ -10,14 +10,21 @@ import 'widgets/student_sidebar.dart';
 
 import 'widgets/recent_activities_panel.dart';
 import 'widgets/upcoming_events_panel.dart';
-import 'widgets/quick_actions_panel.dart';
+// import 'widgets/quick_actions_panel.dart'; // Removed
 import 'widgets/social_feed_panel.dart';
+import 'widgets/messaging_preview_widget.dart';
+import 'widgets/connection_requests_widget.dart';
 import 'widgets/dashboard_stats_panel.dart';
+import 'widgets/job_carousel_widget.dart';
+import '../../jobs/presentation/job_listing_screen.dart';
+import 'widgets/course_carousel_widget.dart';
 import '../../aptitude/presentation/screens/aptitude_home_screen.dart';
 import '../../networking/presentation/screens/network_screen.dart';
 import '../../interview/presentation/interview_landing_screen.dart';
 import '../../interview/presentation/practice_arena_screen.dart';
 import 'learning_catalog_screen.dart';
+import 'events/student_events_screen.dart';
+import 'analytics/student_analytics_screen.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   const StudentDashboardScreen({super.key});
@@ -44,12 +51,11 @@ class _StudentDashboardScreenState
     ),
     // 2. Resume Builder
     const ResumeBuilderLauncher(),
-    // 3. Job Applications
-    const Center(child: Text("Job Applications Module")),
+    // 3. Job Applications / Jobs
+    const JobListingScreen(),
     // 4. Interview Prep
     const InterviewLandingScreen(),
-    // 5. Skill Assessments
-    const Center(child: Text("Skill Assessments Module")),
+
     // 6. Learning Paths
     // 6. Learning Paths Hub
     const LearningCatalogScreen(),
@@ -59,33 +65,12 @@ class _StudentDashboardScreenState
     const PracticeArenaScreen(),
     // 9. Mock Tests
     const AptitudeHomeScreen(),
-    // 10. Campus Events
-    const Center(child: Text("Campus Events Module")),
-    // 11. Hackathons
-    const Center(child: Text("Hackathons Module")),
-    // 12. Workshops
-    const Center(child: Text("Workshops Module")),
-    // 13. Webinars
-    const Center(child: Text("Webinars Module")),
-    // 14. Alumni Network
-    const Center(child: Text("Alumni Network Module")),
-    // 15. Mentorship
-    const Center(child: Text("Mentorship Module")),
-    // 16. Study Groups
-    const Center(child: Text("Study Groups Module")),
-    // 17. Messages
-    // 17. Messages
+    // 9. Events (Consolidated)
+    const StudentEventsScreen(),
+    // 10. Messages (Was 13)
     const NetworkScreen(),
-    // 18. My Progress
-    const Center(child: Text("My Progress Module")),
-    // 19. Achievements
-    const Center(child: Text("Achievements Module")),
-    // 20. Skill Analytics
-    const Center(child: Text("Skill Analytics Module")),
-    // 21. Notifications
-    const Center(child: Text("Notifications Module")),
-    // 22. Settings
-    const Center(child: Text("Settings Module")),
+    // 11. My Analytics
+    const StudentAnalyticsScreen(),
   ];
 
   @override
@@ -106,13 +91,30 @@ class _StudentDashboardScreenState
                     isMobile: true, // New flag to hide collapse button
                     onToggleCollapse: () {}, // Noop in drawer
                     onItemSelected: (index) {
-                      if (index == 23) {
+                      if (index == 12) {
                         _handleLogout();
                       } else {
                         setState(() => _selectedIndex = index);
                         Navigator.pop(context); // Close drawer
                       }
                     },
+                  ),
+                )
+              : null,
+          floatingActionButton: isMobile && _selectedIndex == 0
+              ? FloatingActionButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const NetworkScreen(),
+                      ),
+                    );
+                  },
+                  backgroundColor: AppTheme.primaryColor,
+                  child: const Icon(
+                    Icons.chat_bubble_outline,
+                    color: Colors.white,
                   ),
                 )
               : null,
@@ -127,7 +129,7 @@ class _StudentDashboardScreenState
                     setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
                   },
                   onItemSelected: (index) {
-                    if (index == 23) {
+                    if (index == 12) {
                       _handleLogout();
                     } else {
                       setState(() => _selectedIndex = index);
@@ -391,233 +393,446 @@ class _StudentDashboardHomeContentState
       return const Center(child: CircularProgressIndicator());
     }
 
-    final isMobile = MediaQuery.of(context).size.width < 800;
+    // Determine layout based on width
+    final isMobile = MediaQuery.of(context).size.width < 900;
+    final isTablet =
+        MediaQuery.of(context).size.width >= 900 &&
+        MediaQuery.of(context).size.width < 1200;
+    final isDesktop = MediaQuery.of(context).size.width >= 1200;
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(isMobile ? 16 : 32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Reponsive Header
-          if (isMobile)
-            // MOBILE HEADER: Stacked
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Row 1: Menu (Left) + Actions (Right)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Menu Button
-                    if (Scaffold.maybeOf(context)?.hasDrawer ?? false)
-                      IconButton(
-                        onPressed: () {
-                          Scaffold.of(context).openDrawer();
-                        },
-                        icon: const Icon(Icons.menu_rounded, size: 28),
-                      )
-                    else
-                      const SizedBox.shrink(),
+    // Common Padding
+    final padding = EdgeInsets.all(isMobile ? 16 : 32);
 
-                    // Right Actions
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () {},
-                          icon: Stack(
-                            children: [
-                              const Icon(
-                                Icons.notifications_outlined,
-                                size: 28,
-                              ),
-                              Positioned(
-                                right: 2,
-                                top: 2,
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.red,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          onPressed: _handleLogout,
-                          icon: const Icon(Icons.logout_rounded, size: 24),
-                          tooltip: 'Sign Out',
-                        ),
-                        const SizedBox(width: 16),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const StudentProfileScreenSimple(),
-                              ),
-                            );
-                          },
-                          child: Stack(
-                            children: [
-                              CircleAvatar(
-                                radius: 20,
-                                backgroundImage:
-                                    _studentProfile?['profile_photo_url'] !=
-                                            null &&
-                                        _studentProfile!['profile_photo_url']
-                                            .isNotEmpty
-                                    ? NetworkImage(
-                                        _studentProfile!['profile_photo_url'],
-                                      )
-                                    : null,
-                                backgroundColor: AppTheme.primaryColor,
-                                child:
-                                    _studentProfile?['profile_photo_url'] ==
-                                            null ||
-                                        _studentProfile!['profile_photo_url']
-                                            .isEmpty
-                                    ? Text(
-                                        userName.isNotEmpty
-                                            ? userName[0].toUpperCase()
-                                            : 'S',
-                                        style: GoogleFonts.outfit(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              Positioned(
-                                bottom: 0,
-                                right: 0,
-                                child: Container(
-                                  width: 12,
-                                  height: 12,
-                                  decoration: BoxDecoration(
-                                    color: Colors.green,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 1,
+    if (isDesktop) {
+      return Padding(
+        padding: const EdgeInsets.all(32),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Center Main Content (Feed) - Independent Scroll
+            Expanded(
+              flex: 5,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    children: [
+                      // DESKTOP: Original Row Layout (Header)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                if (Scaffold.maybeOf(context)?.hasDrawer ??
+                                    false)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: IconButton(
+                                      onPressed: () {
+                                        Scaffold.of(context).openDrawer();
+                                      },
+                                      icon: const Icon(
+                                        Icons.menu_rounded,
+                                        size: 28,
+                                      ),
                                     ),
                                   ),
-                                  child: const Icon(
-                                    Icons.edit,
-                                    color: Colors.white,
-                                    size: 8,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        collegeName,
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 16,
+                                          color: Colors.grey[600],
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Wrap(
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        children: [
+                                          Text(
+                                            'Welcome back, $userName',
+                                            style: GoogleFonts.outfit(
+                                              fontSize: 28,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          if (_collegeInfo?['logo_url'] !=
+                                                  null &&
+                                              _collegeInfo!['logo_url']
+                                                  .isNotEmpty) ...[
+                                            Container(
+                                              padding: const EdgeInsets.all(4),
+                                              decoration: BoxDecoration(
+                                                color: Colors.green.withValues(
+                                                  alpha: 0.1,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                    child: Image.network(
+                                                      _collegeInfo!['logo_url'],
+                                                      width: 20,
+                                                      height: 20,
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder:
+                                                          (
+                                                            context,
+                                                            error,
+                                                            stackTrace,
+                                                          ) {
+                                                            return const Icon(
+                                                              Icons
+                                                                  .verified_rounded,
+                                                              color:
+                                                                  Colors.green,
+                                                              size: 20,
+                                                            );
+                                                          },
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  const Icon(
+                                                    Icons.verified_rounded,
+                                                    color: Colors.green,
+                                                    size: 16,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ] else ...[
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: AppTheme.primaryColor
+                                                    .withValues(alpha: 0.1),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Text(
+                                                'Student',
+                                                style: GoogleFonts.outfit(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: AppTheme.primaryColor,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                // Row 2: Text Content (Full Width)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      collegeName,
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
-                        color: Colors.grey[600],
-                        fontWeight: FontWeight.w500,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          'Welcome back, $userName',
-                          style: GoogleFonts.outfit(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        // Badge logic
-                        if (_collegeInfo?['logo_url'] != null &&
-                            _collegeInfo!['logo_url'].isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Colors.green.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    _collegeInfo!['logo_url'],
-                                    width: 20,
-                                    height: 20,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return const Icon(
-                                        Icons.verified_rounded,
-                                        color: Colors.green,
-                                        size: 20,
-                                      );
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                const Icon(
-                                  Icons.verified_rounded,
-                                  color: Colors.green,
-                                  size: 16,
                                 ),
                               ],
                             ),
                           ),
-                        ] else ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withValues(
-                                alpha: 0.1,
+                          const SizedBox(width: 16),
+                          Row(
+                            children: [
+                              IconButton(
+                                onPressed: () {},
+                                icon: Stack(
+                                  children: [
+                                    const Icon(
+                                      Icons.notifications_outlined,
+                                      size: 28,
+                                    ),
+                                    Positioned(
+                                      right: 2,
+                                      top: 2,
+                                      child: Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          color: Colors.red,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              'Student',
-                              style: GoogleFonts.outfit(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryColor,
+                              const SizedBox(width: 8),
+                              IconButton(
+                                onPressed: _handleLogout,
+                                icon: const Icon(
+                                  Icons.logout_rounded,
+                                  size: 24,
+                                ),
+                                tooltip: 'Sign Out',
                               ),
-                            ),
+                              const SizedBox(width: 16),
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const StudentProfileScreenSimple(),
+                                    ),
+                                  );
+                                },
+                                child: Stack(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 20,
+                                      backgroundImage:
+                                          _studentProfile?['profile_photo_url'] !=
+                                                  null &&
+                                              _studentProfile!['profile_photo_url']
+                                                  .isNotEmpty
+                                          ? NetworkImage(
+                                              _studentProfile!['profile_photo_url'],
+                                            )
+                                          : null,
+                                      backgroundColor: AppTheme.primaryColor,
+                                      child:
+                                          _studentProfile?['profile_photo_url'] ==
+                                                  null ||
+                                              _studentProfile!['profile_photo_url']
+                                                  .isEmpty
+                                          ? Text(
+                                              userName.isNotEmpty
+                                                  ? userName[0].toUpperCase()
+                                                  : 'S',
+                                              style: GoogleFonts.outfit(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            )
+                                          : null,
+                                    ),
+                                    Positioned(
+                                      bottom: 0,
+                                      right: 0,
+                                      child: Container(
+                                        width: 12,
+                                        height: 12,
+                                        decoration: BoxDecoration(
+                                          color: Colors.green,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.edit,
+                                          color: Colors.white,
+                                          size: 8,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 32),
+                      // Profile Completion Banner (if incomplete)
+                      if ((_studentProfile?['profile_completion'] ?? 0) <
+                          100) ...[
+                        Container(
+                          padding: const EdgeInsets.all(24),
+                          margin: const EdgeInsets.only(bottom: 32),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                AppTheme.primaryColor,
+                                AppTheme.primaryColor.withValues(alpha: 0.8),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.primaryColor.withValues(
+                                  alpha: 0.3,
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  color: Colors.white,
+                                  size: 28,
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Complete Your Profile',
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Add skills, experience, and projects to boost your visibility.',
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.9,
+                                        ),
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  '${_studentProfile?['profile_completion'] ?? 30}%',
+                                  style: GoogleFonts.outfit(
+                                    color: AppTheme.primaryColor,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
+                      const DashboardStatsPanel(),
+                      const SizedBox(height: 24),
+                      const SocialFeedPanel(),
+                      const SizedBox(height: 100), // Bottom padding
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 32),
+            // Right Sidebar - Independent Scroll
+            Expanded(
+              flex: 3,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    children: [
+                      const MessagingPreviewWidget(),
+                      const SizedBox(height: 24),
+                      const ConnectionRequestsWidget(),
+                      const SizedBox(height: 24),
+                      // Featured Opportunities
+                      const JobCarouselWidget(),
+                      const SizedBox(height: 24),
+                      // Available Courses
+                      const CourseCarouselWidget(),
+                      const SizedBox(height: 24),
+                      const RecentActivitiesPanel(),
+                      const SizedBox(height: 24),
+                      const UpcomingEventsPanel(),
+                      const SizedBox(height: 100),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Mobile & Tablet Layout (Stacked)
+    return SingleChildScrollView(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Reponsive Header (Mobile Only)
+          if (isMobile) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (Scaffold.maybeOf(context)?.hasDrawer ?? false)
+                  IconButton(
+                    onPressed: () => Scaffold.of(context).openDrawer(),
+                    icon: const Icon(Icons.menu_rounded, size: 28),
+                  )
+                else
+                  const SizedBox.shrink(),
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () {},
+                      icon: const Icon(Icons.notifications_outlined, size: 28),
                     ),
+                    const SizedBox(width: 8),
+                    if (_studentProfile?['profile_photo_url'] != null)
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundImage: NetworkImage(
+                          _studentProfile!['profile_photo_url'],
+                        ),
+                      ),
                   ],
                 ),
               ],
-            )
-          else
-            // DESKTOP: Original Row Layout
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Welcome back, $userName',
+              style: GoogleFonts.outfit(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 24),
+          ] else ...[
+            // Tablet Header handles itself or is implicit
+            // DESKTOP: Original Row Layout (Header) - Re-using the desktop header for tablet as it's a row
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -829,8 +1044,8 @@ class _StudentDashboardHomeContentState
                 ),
               ],
             ),
-
-          const SizedBox(height: 32),
+            const SizedBox(height: 32),
+          ],
 
           // Profile Completion Banner (if incomplete)
           if ((_studentProfile?['profile_completion'] ?? 0) < 100) ...[
@@ -914,72 +1129,49 @@ class _StudentDashboardHomeContentState
             ),
           ],
 
-          // Stats Cards (Dynamic Skill Score Engine)
-          const DashboardStatsPanel(),
-          const SizedBox(height: 32),
-
-          const SizedBox(height: 32),
-
-          // Main Panels
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 800) {
-                // Mobile: Stack everything vertically
-                return const Column(
-                  children: [
-                    SocialFeedPanel(),
-                    SizedBox(height: 24),
-                    UpcomingEventsPanel(),
-                    SizedBox(height: 24),
-                    QuickActionsPanel(),
-                    SizedBox(height: 24),
-                    RecentActivitiesPanel(),
-                  ],
-                );
-              } else if (constraints.maxWidth < 1100) {
-                // Tablet: Feed on top, others in row
-                return const Column(
-                  children: [
-                    SocialFeedPanel(),
-                    SizedBox(height: 24),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: UpcomingEventsPanel()),
-                        SizedBox(width: 24),
-                        Expanded(child: QuickActionsPanel()),
-                      ],
-                    ),
-                    SizedBox(height: 24),
-                    RecentActivitiesPanel(),
-                  ],
-                );
-              } else {
-                return const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Center Feed (LinkedIn Style)
-                    Expanded(flex: 5, child: SocialFeedPanel()),
-                    SizedBox(width: 24),
-                    // Right Sidebar
-                    Expanded(
-                      flex: 3,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          QuickActionsPanel(),
-                          SizedBox(height: 24),
-                          RecentActivitiesPanel(), // Moved here as requested
-                          SizedBox(height: 24),
-                          UpcomingEventsPanel(),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              }
-            },
-          ),
+          if (isTablet) ...[
+            const DashboardStatsPanel(),
+            const SizedBox(height: 32),
+            const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: SocialFeedPanel()),
+                SizedBox(width: 24),
+                Expanded(
+                  flex: 2,
+                  child: Column(
+                    children: [
+                      MessagingPreviewWidget(),
+                      SizedBox(height: 24),
+                      JobCarouselWidget(),
+                      SizedBox(height: 24),
+                      CourseCarouselWidget(),
+                      SizedBox(height: 24),
+                      RecentActivitiesPanel(),
+                      SizedBox(height: 24),
+                      UpcomingEventsPanel(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            // Mobile Stack
+            const DashboardStatsPanel(),
+            const SizedBox(height: 24),
+            // const MessagingPreviewWidget(), // Important on mobile too? Or rely on FAB? Layout says FAB.
+            // const SizedBox(height: 24),
+            const JobCarouselWidget(),
+            const SizedBox(height: 24),
+            const CourseCarouselWidget(),
+            const SizedBox(height: 24),
+            const SocialFeedPanel(),
+            const SizedBox(height: 24),
+            const UpcomingEventsPanel(),
+            const SizedBox(height: 24),
+            const RecentActivitiesPanel(),
+          ],
+          const SizedBox(height: 100),
         ],
       ),
     );

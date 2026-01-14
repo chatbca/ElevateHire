@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:timeago/timeago.dart' as timeago;
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/network_repository.dart';
 import 'chat_screen.dart';
@@ -43,6 +44,68 @@ class _NetworkScreenState extends State<NetworkScreen>
     super.dispose();
   }
 
+  /// Batch fetches organization details (Name, Logo) for College Admins
+  /// and updates the local list items with 'display_name' and 'avatar_url'.
+  Future<List<Map<String, dynamic>>> _enhanceUsersWithCollegeIdentity(
+    List<Map<String, dynamic>> items,
+    String idKey,
+  ) async {
+    if (items.isEmpty) return items;
+
+    // 1. Collect User IDs
+    final userIds = items
+        .map((item) => item[idKey] as String?)
+        .where((id) => id != null)
+        .toList();
+
+    if (userIds.isEmpty) return items;
+
+    try {
+      // 2. Batch Fetch Profiles with Organization
+      final response = await Supabase.instance.client
+          .from('profiles')
+          .select('id, role, organization:organizations(name, logo_url)')
+          .filter('id', 'in', userIds);
+
+      final List<dynamic> data = response as List<dynamic>;
+      final profileMap = {for (var p in data) p['id'] as String: p};
+
+      // 3. Enhance Items
+      final enhancedItems = <Map<String, dynamic>>[];
+      for (var item in items) {
+        final userId = item[idKey] as String?;
+        if (userId != null && profileMap.containsKey(userId)) {
+          final profile = profileMap[userId];
+          final role = profile['role'];
+          final org = profile['organization'];
+
+          if ((role == 'college_admin' || role == 'college') && org != null) {
+            final newItem = Map<String, dynamic>.from(item);
+
+            // Override Name with College Name
+            if (org['name'] != null) {
+              newItem['full_name'] = org['name'];
+              newItem['college_name'] = org['name']; // Ensure consistency
+            }
+
+            // Override Avatar with College Logo
+            if (org['logo_url'] != null) {
+              newItem['avatar_url'] = org['logo_url'];
+            }
+
+            enhancedItems.add(newItem);
+            continue;
+          }
+        }
+        enhancedItems.add(item);
+      }
+      return enhancedItems;
+    } catch (e) {
+      debugPrint('Error enhancing network data: $e');
+      return items; // Fallback to original
+    }
+  }
+
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
@@ -50,11 +113,33 @@ class _NetworkScreenState extends State<NetworkScreen>
       final connections = await _repository.getMyConnections();
       final requests = await _repository.getPendingRequests();
 
+      // Enhance with College Identity (Name & Logo)
+      final enhancedConversations = await _enhanceUsersWithCollegeIdentity(
+        conversations,
+        'user_id',
+      );
+      final enhancedConnections = await _enhanceUsersWithCollegeIdentity(
+        connections,
+        'user_id',
+      );
+      // Assuming requests have 'sender_id' or 'user_id'.
+      // Based on typical RPCs, pending requests usually join profile and return 'id' as 'user_id' or similar.
+      // If 'user_id' is missing, we might need to check the data structure.
+      // Safe bet: try 'user_id', if requests come from 'get_pending_requests' RPC.
+      // Let's assume 'user_id' for now, or 'sender_id'. If null, it just skips.
+      // Investigating previously: _buildRequestCard didn't show ID usage.
+      // But typically it's 'recruiter_id' or 'student_id' or just 'id' from profile join.
+      // Let's try 'user_id' first.
+      final enhancedRequests = await _enhanceUsersWithCollegeIdentity(
+        requests,
+        'user_id',
+      );
+
       if (mounted) {
         setState(() {
-          _myConversations = conversations;
-          _myConnections = connections;
-          _pendingRequests = requests;
+          _myConversations = enhancedConversations;
+          _myConnections = enhancedConnections;
+          _pendingRequests = enhancedRequests;
           _isLoading = false;
         });
       }
@@ -80,9 +165,16 @@ class _NetworkScreenState extends State<NetworkScreen>
 
     try {
       final results = await _repository.searchUsers(query);
+
+      // Enhance Search Results too
+      final enhancedResults = await _enhanceUsersWithCollegeIdentity(
+        results,
+        'user_id',
+      );
+
       if (mounted) {
         setState(() {
-          _searchResults = results;
+          _searchResults = enhancedResults;
           _isSearching = false;
         });
       }

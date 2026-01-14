@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import '../../../../core/theme/app_theme.dart';
+import '../screens/activity_history_screen.dart';
 
 class RecentActivitiesPanel extends ConsumerStatefulWidget {
   const RecentActivitiesPanel({super.key});
@@ -29,16 +30,96 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
       final user = _supabase.auth.currentUser;
       if (user == null) return;
 
-      final response = await _supabase
-          .from('student_activity_logs')
-          .select()
+      // Fetch Job Applications
+      final applicationsResponse = await _supabase
+          .from('job_applications')
+          .select('*, job:jobs(title, organization:organizations(name))')
           .eq('student_id', user.id)
-          .order('created_at', ascending: false)
+          .order('applied_at', ascending: false)
           .limit(5);
+
+      final List<Map<String, dynamic>> activities = [];
+
+      for (var app in applicationsResponse) {
+        activities.add({
+          'activity_type': 'job_application',
+          'created_at': app['applied_at'],
+          'activity_data': {
+            'job_title': app['job']['title'],
+            'company': app['job']['organization']['name'],
+            'status': app['status'],
+          },
+        });
+      }
+
+      // Fetch Course Enrollments
+      try {
+        final enrollmentsResponse = await _supabase
+            .from('student_course_enrollments')
+            .select(
+              'created_at, progress_percent, course:learning_courses(title, id)',
+            )
+            .eq('student_id', user.id)
+            .order('created_at', ascending: false)
+            .limit(5);
+
+        for (var enroll in enrollmentsResponse) {
+          final course = enroll['course'];
+          if (course != null) {
+            activities.add({
+              'activity_type': 'course_progress',
+              'created_at':
+                  enroll['created_at'] ?? DateTime.now().toIso8601String(),
+              'activity_data': {
+                'course_title': course['title'],
+                'course_id': course['id'],
+                'progress': enroll['progress_percent'] ?? 0,
+              },
+            });
+          }
+        }
+      } catch (e) {
+        debugPrint('Error loading enrollments: $e');
+        // Continue even if enrollments fail
+      }
+
+      // Fetch Event Registrations
+      try {
+        final eventsResponse = await _supabase
+            .from('event_registrations')
+            .select('created_at, events(title, id)')
+            .eq('student_id', user.id)
+            .order('created_at', ascending: false)
+            .limit(5);
+
+        for (var reg in eventsResponse) {
+          final event = reg['events'];
+          if (event != null) {
+            activities.add({
+              'activity_type': 'event_registration',
+              'created_at':
+                  reg['created_at'] ?? DateTime.now().toIso8601String(),
+              'activity_data': {
+                'event_title': event['title'],
+                'event_id': event['id'],
+              },
+            });
+          }
+        }
+      } catch (e) {
+        debugPrint('Error loading event registrations: $e');
+      }
+
+      // Sort combined activities by date
+      activities.sort((a, b) {
+        final dateA = DateTime.parse(a['created_at']);
+        final dateB = DateTime.parse(b['created_at']);
+        return dateB.compareTo(dateA);
+      });
 
       if (mounted) {
         setState(() {
-          _activities = List<Map<String, dynamic>>.from(response);
+          _activities = activities.take(5).toList();
           _isLoading = false;
         });
       }
@@ -51,9 +132,18 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
   @override
   Widget build(BuildContext context) {
     return Container(
+      // ... existing build method is fine ...
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: Colors.white,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white,
+            const Color(0xFFE3F2FD), // Light Blue tint
+          ],
+        ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -78,7 +168,14 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
                 ),
               ),
               TextButton(
-                onPressed: () {}, // TODO: Navigate to full history
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ActivityHistoryScreen(),
+                    ),
+                  );
+                },
                 child: Text(
                   'View All',
                   style: GoogleFonts.outfit(
@@ -108,7 +205,14 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
           const SizedBox(height: 16),
           Center(
             child: TextButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ActivityHistoryScreen(),
+                  ),
+                );
+              },
               icon: const Icon(Icons.history_rounded),
               label: const Text('View Activity History'),
               style: TextButton.styleFrom(foregroundColor: Colors.grey[600]),
@@ -120,6 +224,7 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
   }
 
   Widget _buildEmptyState() {
+    // ...
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
@@ -165,16 +270,29 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
         color = Colors.green;
         break;
       case 'job_application':
-        title = 'Job Application';
-        description = 'Applied for ${data['job_title']} at ${data['company']}';
+        title = 'Applied for Job';
+        description = '${data['job_title']} at ${data['company']}';
         icon = Icons.work_outline_rounded;
         color = Colors.orange;
+        break;
+      case 'course_progress':
+        title = 'Course Progress';
+        description =
+            'Continued ${data['course_title']} (${data['progress']}%)';
+        icon = Icons.school_rounded;
+        color = Colors.blueAccent;
         break;
       case 'certificate_upload':
         title = 'Certificate Uploaded';
         description = 'Uploaded ${data['certificate_name']}';
         icon = Icons.workspace_premium_rounded;
         color = Colors.purple;
+        break;
+      case 'event_registration':
+        title = 'Event Registration';
+        description = 'Registered for ${data['event_title']}';
+        icon = Icons.event_available_rounded;
+        color = Colors.teal;
         break;
       default:
         title = type.replaceAll('_', ' ').capitalize();
@@ -243,11 +361,5 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
         ],
       ),
     );
-  }
-}
-
-extension StringExtension on String {
-  String capitalize() {
-    return "${this[0].toUpperCase()}${substring(1)}";
   }
 }

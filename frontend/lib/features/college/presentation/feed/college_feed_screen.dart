@@ -52,7 +52,7 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
       final response = await _supabase
           .from('posts')
           .select(
-            '*, author:profiles(id, full_name, avatar_url, profile_image_url, role, organization_id, organization:organizations(name, logo_url))',
+            '*, author:profiles(id, full_name, avatar_url, profile_image_url, profile_photo_url, role, organization_id, organization:organizations(name, logo_url))',
           )
           .order('created_at', ascending: false)
           .limit(20);

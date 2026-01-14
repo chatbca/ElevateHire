@@ -33,10 +33,28 @@ final currentCollegeProvider = FutureProvider<Map<String, dynamic>?>((
 // EVENTS PROVIDERS
 // =====================================================
 
+class CollegeEventFilter {
+  final String? eventType;
+  final String? status;
+
+  const CollegeEventFilter({this.eventType, this.status});
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is CollegeEventFilter &&
+        other.eventType == eventType &&
+        other.status == status;
+  }
+
+  @override
+  int get hashCode => eventType.hashCode ^ status.hashCode;
+}
+
 final eventsProvider =
-    FutureProvider.family<List<Map<String, dynamic>>, Map<String, String?>>((
+    FutureProvider.family<List<Map<String, dynamic>>, CollegeEventFilter>((
       ref,
-      filters,
+      filter,
     ) async {
       final repository = ref.watch(collegeRepositoryProvider);
       final college = await ref.watch(currentCollegeProvider.future);
@@ -45,8 +63,8 @@ final eventsProvider =
 
       return await repository.getEvents(
         collegeId: college['id'],
-        eventType: filters['eventType'],
-        status: filters['status'],
+        eventType: filter.eventType,
+        status: filter.status,
       );
     });
 

@@ -18,12 +18,24 @@ class EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final eventType = event['type'] as String;
-    final status = event['status'] as String;
-    final startDate = event['startDate'] as DateTime;
-    final registeredCount = event['registeredCount'] as int;
-    final maxParticipants = event['maxParticipants'] as int;
-    
+    final eventType = (event['event_type'] ?? 'event') as String;
+    final status = (event['status'] ?? 'upcoming') as String;
+    final startDate =
+        DateTime.tryParse(event['start_date']?.toString() ?? '') ??
+        DateTime.now();
+
+    // Handle registration count from join query
+    int registeredCount = 0;
+    if (event['event_registrations'] != null &&
+        event['event_registrations'] is List) {
+      final regs = event['event_registrations'] as List;
+      if (regs.isNotEmpty && regs[0] is Map) {
+        registeredCount = (regs[0]['count'] as int?) ?? 0;
+      }
+    }
+
+    final maxParticipants = (event['max_participants'] as int?) ?? 100;
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -56,7 +68,9 @@ class EventCard extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: _getEventTypeColor(eventType).withValues(alpha: 0.1),
+                        color: _getEventTypeColor(
+                          eventType,
+                        ).withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -105,9 +119,16 @@ class EventCard extends StatelessWidget {
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete_rounded, size: 16, color: Colors.red),
+                              Icon(
+                                Icons.delete_rounded,
+                                size: 16,
+                                color: Colors.red,
+                              ),
                               SizedBox(width: 8),
-                              Text('Delete', style: TextStyle(color: Colors.red)),
+                              Text(
+                                'Delete',
+                                style: TextStyle(color: Colors.red),
+                              ),
                             ],
                           ),
                         ),
@@ -127,9 +148,9 @@ class EventCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Event title
                 Text(
                   event['title'],
@@ -141,9 +162,9 @@ class EventCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                
+
                 const SizedBox(height: 8),
-                
+
                 // Event description
                 Text(
                   event['description'],
@@ -154,9 +175,9 @@ class EventCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                
+
                 const Spacer(),
-                
+
                 // Event details
                 Column(
                   children: [
@@ -167,7 +188,9 @@ class EventCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     _buildDetailRow(
                       Icons.location_on_rounded,
-                      event['isOnline'] ? 'Online' : event['venue'],
+                      (event['is_online'] == true)
+                          ? 'Online'
+                          : (event['venue'] ?? 'TBA'),
                     ),
                     const SizedBox(height: 8),
                     _buildDetailRow(
@@ -176,9 +199,9 @@ class EventCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Status and progress
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -222,19 +245,12 @@ class EventCard extends StatelessWidget {
   Widget _buildDetailRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(
-          icon,
-          size: 14,
-          color: Colors.grey[500],
-        ),
+        Icon(icon, size: 14, color: Colors.grey[500]),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             text,
-            style: GoogleFonts.outfit(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[600]),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -305,7 +321,7 @@ class EventCard extends StatelessWidget {
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final difference = date.difference(now).inDays;
-    
+
     if (difference == 0) {
       return 'Today';
     } else if (difference == 1) {

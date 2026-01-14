@@ -24,6 +24,7 @@ import '../../data/college_providers.dart';
 import '../../../interview/presentation/college/college_interview_dashboard.dart';
 import 'manage_learning_courses_screen.dart';
 import '../analytics/college_analytics_screen.dart';
+import '../jobs/college_job_applications_screen.dart';
 
 class CollegeDashboardScreen extends ConsumerStatefulWidget {
   const CollegeDashboardScreen({super.key});
@@ -61,7 +62,8 @@ class _CollegeDashboardScreenState
     // 2. Students
     const StudentManagementScreen(),
     // 3. Placement Drives
-    const Center(child: Text("Placement Drives Module")),
+    // 3. Placement Drives
+    const CollegeJobApplicationsScreen(),
     // 4. Resume Hub
     const Center(child: Text("Resume Hub Module")),
     // 5. Skill Assessments
@@ -75,55 +77,45 @@ class _CollegeDashboardScreenState
     // 9. Certifications
     const Center(child: Text("Certifications Module")),
     // 10. Events Manager
+    // 10. Events Manager
     const EventsManagerScreen(),
-    // 11. Hackathons
-    const Center(child: Text("Hackathons Module")),
-    // 12. Workshops
-    const Center(child: Text("Workshops Module")),
-    // 13. Guest Lectures
-    // 13. Guest Lectures
-    const Center(child: Text("Guest Lectures Module")),
-    // 14. Company Network
+    // 11. Company Network (Was 14)
     const Center(child: Text("Company Network Module")),
-    // 15. Alumni Connect
+    // 12. Alumni Connect (Was 15)
     const Center(child: Text("Alumni Connect Module")),
-    // 16. Mentorship
+    // 13. Mentorship (Was 16)
     const Center(child: Text("Mentorship Module")),
-    // 17. Campus Feed
+    // 14. Campus Feed (Was 17)
     const CollegeFeedScreen(),
-    // 18. Messaging Hub
-    // 19. Messaging Hub
+    // 15. My Network (Was 18)
     const NetworkScreen(),
-    // 20. Notifications
-    // 20. Notifications - should satisfy index 19?? NO wait, we removed 9.
-    // 17. Campus Feed (index 17) -> was 18
-    // 18. Network (index 18) -> was 19
-    // 19. Notifications (index 19) -> was 20
+    // 16. Notifications (Was 19)
     const Center(child: Text("Notifications Module")),
-    // 20. Analytics Dashboard
+    // 17. Analytics Dashboard (Was 20)
     const CollegeAnalyticsScreen(),
-    // 21. Placement Reports
+    // 18. Placement Reports (Was 21)
     const Center(child: Text("Placement Reports Module")),
-    // 22. Skill Analytics
+    // 19. Skill Analytics (Was 22)
     const Center(child: Text("Skill Analytics Module")),
-    // 23. NAAC Reports
+    // 20. NAAC Reports (Was 23)
     const Center(child: Text("NAAC Reports Module")),
-    // 24. Question Bank
+    // 21. Question Bank (Was 24)
     const QuestionBankScreen(),
-    // 25. Learning Content
-    // 25. Learning Content
+    // 22. Learning Content (Was 25)
     const ManageLearningCoursesScreen(),
-    // 26. Templates
+    // 23. Templates (Was 26)
     const Center(child: Text("Templates Module")),
-    // 27. Documents
+    // 24. Documents (Was 27)
     const Center(child: Text("Documents Module")),
-    // 28. Settings
+    // 25. Settings (Was 28)
     const CollegeSettingsScreen(),
 
     // -- HIDDEN SCREENS (Accessed via App Bar actions) --
-    // 30. Students Debug
+    // 26. Logout (Placeholder, usually specific handling) - No screen needed if handled by unique ID
+    const SizedBox(),
+    // 27. Students Debug
     const StudentManagementDebug(),
-    // 31. Students Simple Test
+    // 28. Students Simple Test
     const StudentTestSimple(),
   ];
 
@@ -137,13 +129,13 @@ class _CollegeDashboardScreenState
         children: [
           // Sidebar
           CollegeSidebar(
-            selectedIndex: selectedIndex > 28 ? 2 : selectedIndex,
+            selectedIndex: selectedIndex > 25 ? 2 : selectedIndex,
             isCollapsed: _isSidebarCollapsed,
             onToggleCollapse: () {
               setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
             },
             onItemSelected: (index) {
-              if (index == 30) {
+              if (index == 26) {
                 // Logout
                 _handleLogout();
               } else {

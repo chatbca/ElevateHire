@@ -131,7 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
 
               Text(
-                'Intelligent Placement System',
+                'Networking and Placement Training System',
                 style: GoogleFonts.outfit(
                   fontSize: 14,
                   color: Colors.grey[600],

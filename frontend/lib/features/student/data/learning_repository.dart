@@ -493,6 +493,7 @@ class SupabaseLearningRepository {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
 
+    // 1. Mark as completed
     await _client.from('student_lecture_progress').upsert({
       'student_id': userId,
       'lecture_id': lectureId,
@@ -500,6 +501,38 @@ class SupabaseLearningRepository {
       'watched_at': DateTime.now().toIso8601String(),
       'completed_at': DateTime.now().toIso8601String(),
     });
+
+    // 2. Trigger progress sync for the course
+    try {
+      // Find course_id for this lecture
+      // (This requires a join or nested select. For efficiency, we might assume we know it,
+      // but simpler to fetch it to be safe)
+      final lectureRes = await _client
+          .from('learning_course_lectures')
+          .select('section:learning_course_sections(course_id)')
+          .eq('id', lectureId)
+          .single();
+
+      final courseId = lectureRes['section']['course_id'] as String;
+
+      // Calculate new progress
+      final progressData = await getCourseProgress(courseId);
+      final percent = (progressData['progress_percent'] as double) * 100;
+      final isCompleted = percent >= 100;
+
+      // Update enrollment
+      await _client
+          .from('student_course_enrollments')
+          .update({
+            'progress_percent': percent,
+            'is_completed': isCompleted,
+            'last_accessed_at': DateTime.now().toIso8601String(),
+          })
+          .eq('student_id', userId)
+          .eq('course_id', courseId);
+    } catch (e) {
+      print('Error syncing course progress: $e');
+    }
   }
 
   Future<void> updateLectureProgress(

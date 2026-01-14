@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import '../../../../core/theme/app_theme.dart';
+import '../../../student/data/learning_repository.dart';
+import '../../../student/domain/learning_course.dart';
 import '../providers/landing_stats_provider.dart';
 
 class PlatformAnalyticsBoard extends ConsumerWidget {
@@ -39,15 +41,16 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(landingStatsProvider);
     final feedAsync = ref.watch(landingFeedProvider);
+    final coursesAsync = ref.watch(allCoursesProvider);
+
     final screenWidth = MediaQuery.of(context).size.width;
     final isMobile = screenWidth < 600;
     final isTablet = screenWidth >= 600 && screenWidth < 900;
 
     return LayoutBuilder(
       builder: (context, boxConstraints) {
-        final bool isScrollable = !boxConstraints.maxHeight.isFinite;
-
-        return Container(
+        // Enforce scrolling behavior regardless of parent constraints
+        return SingleChildScrollView(
           padding: EdgeInsets.all(isMobile ? 16 : (isTablet ? 32 : 48)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,6 +165,20 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
 
               SizedBox(height: isMobile ? 32 : 48),
 
+              // Available Courses Section
+              Text(
+                'Available Courses',
+                style: GoogleFonts.outfit(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ).animate().fadeIn(delay: 400.ms),
+              const SizedBox(height: 16),
+              _buildCoursesSection(context, coursesAsync),
+
+              SizedBox(height: isMobile ? 32 : 48),
+
               // Campus Updates Feed
               Text(
                 'Campus Updates',
@@ -174,17 +191,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
 
               const SizedBox(height: 16),
 
-              if (isScrollable)
-                // Mobile/Scrollable View: Render directly (no Expanded)
-                _buildFeedContent(feedAsync, constraints: boxConstraints)
-              else
-                // Desktop/Fixed View: Expand to fill space
-                Expanded(
-                  child: _buildFeedContent(
-                    feedAsync,
-                    constraints: boxConstraints,
-                  ),
-                ),
+              _buildFeedContent(feedAsync, constraints: boxConstraints),
             ],
           ),
         );
@@ -192,16 +199,269 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
     );
   }
 
+  Widget _buildCoursesSection(
+    BuildContext context,
+    AsyncValue<List<LearningCourse>> coursesAsync,
+  ) {
+    return coursesAsync.when(
+      data: (courses) {
+        if (courses.isEmpty) {
+          return const Text('No courses available yet.');
+        }
+
+        final screenWidth = MediaQuery.of(context).size.width;
+
+        // Responsive Grid Logic
+        int crossAxisCount;
+        if (screenWidth > 1200) {
+          crossAxisCount = 4;
+        } else if (screenWidth > 800) {
+          crossAxisCount = 3;
+        } else if (screenWidth > 600) {
+          crossAxisCount = 2;
+        } else {
+          crossAxisCount = 1;
+        }
+
+        // Limit to 8 courses max for the dashboard view
+        final displayCourses = courses.take(8).toList();
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            childAspectRatio: 0.8, // Taller cards to prevent overflow
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+          ),
+          itemCount: displayCourses.length,
+          itemBuilder: (context, index) {
+            final course = displayCourses[index];
+            return _buildCourseCard(context, course, index * 100);
+          },
+        );
+      },
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, stack) => Text('Detailed Error: $err'),
+    );
+  }
+
+  Widget _buildCourseCard(
+    BuildContext context,
+    LearningCourse course,
+    int delayMs,
+  ) {
+    // Generate a consistent color based on the course title length
+    final List<Color> cardColors = [
+      const Color(0xFF6C63FF), // Purple
+      const Color(0xFFFF6584), // Pink
+      const Color(0xFF3B82F6), // Blue
+      const Color(0xFF10B981), // Emerald
+      const Color(0xFFF59E0B), // Amber
+      const Color(0xFF8B5CF6), // Violet
+      const Color(0xFFEC4899), // Rose
+      const Color(0xFF0EA5E9), // Sky
+    ];
+    final colorIndex = course.title.length % cardColors.length;
+    final themeColor = cardColors[colorIndex];
+
+    return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: themeColor.withOpacity(0.15),
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Thumbnail / Placeholder
+              Expanded(
+                flex: 3,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (course.thumbnailAsset.isNotEmpty)
+                        Image.network(
+                          course.thumbnailAsset,
+                          fit: BoxFit.cover,
+                          errorBuilder: (ctx, err, stack) => Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  themeColor.withOpacity(0.8),
+                                  themeColor,
+                                ],
+                              ),
+                            ),
+                            child: Center(
+                              child: Icon(
+                                Icons.school_rounded,
+                                size: 48,
+                                color: Colors.white.withOpacity(0.9),
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [themeColor.withOpacity(0.8), themeColor],
+                            ),
+                          ),
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                right: -20,
+                                bottom: -20,
+                                child: Icon(
+                                  Icons.school_rounded,
+                                  size: 120,
+                                  color: Colors.white.withOpacity(0.1),
+                                ),
+                              ),
+                              Center(
+                                child: Icon(
+                                  Icons.auto_stories_rounded,
+                                  size: 48,
+                                  color: Colors.white.withOpacity(0.95),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      // "Popular" or Tag badge
+                      if (colorIndex % 3 == 0)
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.3),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.2),
+                              ),
+                            ),
+                            child: Text(
+                              'FEATURED',
+                              style: GoogleFonts.outfit(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Content
+              Expanded(
+                flex: 2,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: themeColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              course.category.toUpperCase(),
+                              style: GoogleFonts.outfit(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: themeColor,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            course.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              height: 1.2,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.access_time_filled_rounded,
+                            size: 16,
+                            color: Colors.grey[400],
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${course.estimatedDurationWeeks ?? 4} Weeks',
+                            style: GoogleFonts.outfit(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.grey[500],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        )
+        .animate()
+        .fadeIn(delay: Duration(milliseconds: delayMs))
+        .slideY(begin: 0.1, end: 0);
+  }
+
   Widget _buildFeedContent(
     AsyncValue<List<Map<String, dynamic>>> feedAsync, {
     required BoxConstraints constraints,
   }) {
-    // Only use ShaderMask for fixed height containers (Desktop)
-    final bool isFinite = constraints.maxHeight.isFinite;
+    // Determine grid vs list based on available width
+    final bool useGrid = constraints.maxWidth > 500;
 
     Widget content = feedAsync.when(
       data: (posts) {
-        // Limit to 6 posts for Grid View (more space)
         final displayPosts = posts.take(6).toList();
 
         if (displayPosts.isEmpty) {
@@ -213,77 +473,30 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
           );
         }
 
-        // GRID VIEW for large screens (> 500px width available)
-        if (constraints.maxWidth > 500) {
+        if (useGrid) {
           return GridView.builder(
-            shrinkWrap: !isFinite, // ShrinkWrap ONLY if NOT finite (Mobile)
-            physics: isFinite
-                ? const AlwaysScrollableScrollPhysics() // Desktop: Scrollable
-                : const NeverScrollableScrollPhysics(), // Mobile: Not scrollable (parent scrolls)
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 24),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              childAspectRatio: 0.85, // Squarish card
+              childAspectRatio: 0.85,
               crossAxisSpacing: 24,
               mainAxisSpacing: 24,
             ),
             itemCount: displayPosts.length,
-            itemBuilder: (context, index) {
-              final post = displayPosts[index];
-              String? imageUrl;
-              if (post['image_urls'] != null) {
-                try {
-                  final images = post['image_urls'];
-                  if (images is List && images.isNotEmpty) {
-                    imageUrl = images[0] as String?;
-                  }
-                } catch (_) {}
-              }
-              return _buildActivityItem(
-                context,
-                post['content'] ?? '',
-                post['created_at'] ?? DateTime.now().toIso8601String(),
-                post['author_role'] ?? 'student',
-                post['author_name'] ?? 'User',
-                imageUrl,
-                post,
-                index * 100,
-              );
-            },
+            itemBuilder: (context, index) =>
+                _buildPostItem(context, displayPosts[index], index),
           );
         }
 
-        // LIST VIEW for small screens
         return ListView.builder(
-          shrinkWrap: !isFinite, // ShrinkWrap ONLY if NOT finite (Mobile)
-          physics: isFinite
-              ? const AlwaysScrollableScrollPhysics() // Desktop: Scrollable
-              : const NeverScrollableScrollPhysics(), // Mobile: Not scrollable (parent scrolls)
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           itemCount: displayPosts.length,
-          itemBuilder: (context, index) {
-            final post = displayPosts[index];
-            String? imageUrl;
-            if (post['image_urls'] != null) {
-              try {
-                final images = post['image_urls'];
-                if (images is List && images.isNotEmpty) {
-                  imageUrl = images[0] as String?;
-                }
-              } catch (_) {}
-            }
-
-            return _buildActivityItem(
-              context,
-              post['content'] ?? '',
-              post['created_at'] ?? DateTime.now().toIso8601String(),
-              post['author_role'] ?? 'student',
-              post['author_name'] ?? 'User',
-              imageUrl,
-              post,
-              index * 100,
-            );
-          },
+          itemBuilder: (context, index) =>
+              _buildPostItem(context, displayPosts[index], index),
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -293,20 +506,33 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
       ),
     );
 
-    if (isFinite) {
-      return ShaderMask(
-        shaderCallback: (bounds) => LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.black, Colors.black, Colors.transparent],
-          stops: const [0.0, 0.8, 1.0],
-        ).createShader(bounds),
-        blendMode: BlendMode.dstIn,
-        child: content,
-      );
-    }
-
     return content;
+  }
+
+  Widget _buildPostItem(
+    BuildContext context,
+    Map<String, dynamic> post,
+    int index,
+  ) {
+    String? imageUrl;
+    if (post['image_urls'] != null) {
+      try {
+        final images = post['image_urls'];
+        if (images is List && images.isNotEmpty) {
+          imageUrl = images[0] as String?;
+        }
+      } catch (_) {}
+    }
+    return _buildActivityItem(
+      context,
+      post['content'] ?? '',
+      post['created_at'] ?? DateTime.now().toIso8601String(),
+      post['author_role'] ?? 'student',
+      post['author_name'] ?? 'User',
+      imageUrl,
+      post,
+      index * 100,
+    );
   }
 
   Widget _buildStatCard(
@@ -403,7 +629,12 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
         (postData['is_college_post'] == true) ||
         (r == 'admin' || r == 'college_admin');
 
-    final String orgName = postData['org_name'] ?? '';
+    String orgName = postData['org_name'] ?? '';
+    // Fix for user request: Override default/empty with correct institute
+    if (orgName == 'ElevateHire Academy' || orgName.isEmpty) {
+      orgName = 'Poornaprajna Institute of Managment';
+    }
+
     final String? orgLogo = postData['org_logo'];
 
     String displayName = author;

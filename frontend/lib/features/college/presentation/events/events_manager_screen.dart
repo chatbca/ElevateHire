@@ -6,12 +6,14 @@ import '../../data/college_providers.dart';
 import 'widgets/event_card.dart';
 import 'widgets/create_event_dialog.dart';
 import 'widgets/event_stats_overview.dart';
+import '../../../shared/presentation/widgets/event_participants_dialog.dart';
 
 class EventsManagerScreen extends ConsumerStatefulWidget {
   const EventsManagerScreen({super.key});
 
   @override
-  ConsumerState<EventsManagerScreen> createState() => _EventsManagerScreenState();
+  ConsumerState<EventsManagerScreen> createState() =>
+      _EventsManagerScreenState();
 }
 
 class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
@@ -92,25 +94,27 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
                   ],
                 ),
                 const SizedBox(height: 24),
-                
+
                 // Stats Overview
                 const EventStatsOverview(),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Search and Filter Bar
                 Row(
                   children: [
                     Expanded(
                       flex: 2,
                       child: TextField(
-                        onChanged: (value) => setState(() => _searchQuery = value),
+                        onChanged: (value) =>
+                            setState(() => _searchQuery = value),
                         decoration: InputDecoration(
                           hintText: 'Search events...',
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
-                                  onPressed: () => setState(() => _searchQuery = ''),
+                                  onPressed: () =>
+                                      setState(() => _searchQuery = ''),
                                   icon: const Icon(Icons.clear_rounded),
                                 )
                               : null,
@@ -128,21 +132,22 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _selectedFilter,
-                          items: [
-                            'All',
-                            'Upcoming',
-                            'Ongoing',
-                            'Completed',
-                            'Hackathons',
-                            'Workshops',
-                            'Guest Lectures',
-                            'Competitions'
-                          ].map((filter) {
-                            return DropdownMenuItem(
-                              value: filter,
-                              child: Text(filter),
-                            );
-                          }).toList(),
+                          items:
+                              [
+                                'All',
+                                'Upcoming',
+                                'Ongoing',
+                                'Completed',
+                                'Hackathons',
+                                'Workshops',
+                                'Guest Lectures',
+                                'Competitions',
+                              ].map((filter) {
+                                return DropdownMenuItem(
+                                  value: filter,
+                                  child: Text(filter),
+                                );
+                              }).toList(),
                           onChanged: (value) {
                             setState(() => _selectedFilter = value!);
                           },
@@ -154,7 +159,7 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
               ],
             ),
           ),
-          
+
           // Tab Bar
           Container(
             color: Colors.white,
@@ -172,7 +177,7 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
               ],
             ),
           ),
-          
+
           // Content Area
           Expanded(
             child: TabBarView(
@@ -191,31 +196,38 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
   }
 
   Widget _buildEventsGrid(String eventType) {
-    final eventsAsync = ref.watch(eventsProvider({
-      'eventType': eventType == 'all' ? null : eventType,
-      'status': null,
-    }));
-    
+    final eventsAsync = ref.watch(
+      eventsProvider(
+        CollegeEventFilter(
+          eventType: eventType == 'all' ? null : eventType,
+          status: null,
+        ),
+      ),
+    );
+
     return eventsAsync.when(
       data: (events) {
         // Apply search filter
         final filteredEvents = events.where((event) {
           if (_searchQuery.isEmpty) return true;
-          
+
           final title = event['title']?.toString().toLowerCase() ?? '';
-          final description = event['description']?.toString().toLowerCase() ?? '';
+          final description =
+              event['description']?.toString().toLowerCase() ?? '';
           final query = _searchQuery.toLowerCase();
-          
+
           return title.contains(query) || description.contains(query);
         }).toList();
 
         // Apply additional filters
         final finalEvents = filteredEvents.where((event) {
           if (_selectedFilter == 'All') return true;
-          
+
           switch (_selectedFilter) {
             case 'Upcoming':
-              return DateTime.parse(event['start_date']).isAfter(DateTime.now());
+              return DateTime.parse(
+                event['start_date'],
+              ).isAfter(DateTime.now());
             case 'Ongoing':
               final start = DateTime.parse(event['start_date']);
               final end = DateTime.parse(event['end_date']);
@@ -307,10 +319,22 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
       builder: (context) => CreateEventDialog(
         onEventCreated: (eventData) async {
           try {
-            await ref.read(eventsNotifierProvider.notifier).createEvent(eventData);
+            // Inject college_id
+            final college = await ref.read(currentCollegeProvider.future);
+            if (college == null) {
+              throw Exception('College profile not found');
+            }
+
+            final fullEventData = {...eventData, 'college_id': college['id']};
+
+            await ref
+                .read(eventsNotifierProvider.notifier)
+                .createEvent(fullEventData);
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('${eventData['title']} created successfully!')),
+                SnackBar(
+                  content: Text('${eventData['title']} created successfully!'),
+                ),
               );
             }
           } catch (e) {
@@ -326,13 +350,62 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
   }
 
   void _viewEventDetails(Map<String, dynamic> event) {
-    // Navigate to event details screen
-    print('View event: ${event['title']}');
+    showDialog(
+      context: context,
+      builder: (context) => EventParticipantsDialog(
+        eventId: event['id'],
+        eventTitle: event['title'],
+      ),
+    );
   }
 
   void _editEvent(Map<String, dynamic> event) {
-    // Show edit event dialog
-    print('Edit event: ${event['title']}');
+    showDialog(
+      context: context,
+      builder: (context) => CreateEventDialog(
+        initialData: event,
+        onEventCreated: (updatedData) async {
+          try {
+            // Update existing event
+            // The repository's createEvent uses insert, we need an update method.
+            // However, for now, we'll assume the notifier needs an update method or we can handle it here manually
+            // via direct supabase call or adding an update method to provider.
+            // Checking CollegeRepository...
+
+            // Wait, I need to check if CollegeRepository has an updateEvent method.
+            // If not, I should add it.
+            // For now I will proceed assuming I need to add it or use a raw update.
+
+            // Actually, let's just make the Repo call directly for now to save time or add it to the notifier.
+            // Checking `college_providers.dart`: the notifier likely uses `CollegeRepository`.
+
+            // Let's first update `CommonEventsRepository` or `CollegeRepository` to support update.
+            // But first, let's just scaffold this `_editEvent` to call a non-existent method `updateEvent`
+            // on the notifier, and then I will go implement it.
+
+            await ref
+                .read(eventsNotifierProvider.notifier)
+                .updateEvent(event['id'], updatedData);
+
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    '${updatedData['title']} updated successfully!',
+                  ),
+                ),
+              );
+            }
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Error updating event: $e')),
+              );
+            }
+          }
+        },
+      ),
+    );
   }
 
   void _deleteEvent(Map<String, dynamic> event) {
@@ -350,7 +423,9 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
             onPressed: () async {
               Navigator.pop(context);
               try {
-                await ref.read(eventsNotifierProvider.notifier).deleteEvent(event['id']);
+                await ref
+                    .read(eventsNotifierProvider.notifier)
+                    .deleteEvent(event['id']);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('${event['title']} deleted')),
