@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import '../../../../core/theme/app_theme.dart';
+import '../../data/network_repository.dart';
 
 class ChatScreen extends StatefulWidget {
   final String targetUserId;
@@ -84,6 +85,49 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _confirmClearChat() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear Chat?'),
+        content: const Text(
+          'This will delete all messages in this conversation. This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clear', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      await _clearChat();
+    }
+  }
+
+  Future<void> _clearChat() async {
+    try {
+      await NetworkRepository().clearChatHistory(widget.targetUserId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Chat cleared successfully')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error clearing chat: $e')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // If embedded, we might want a transparent background or white, depending on the container.
@@ -103,6 +147,32 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 onPressed: () => Navigator.pop(context),
               ),
+              actions: [
+                PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'clear') _confirmClearChat();
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'clear',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.delete_outline,
+                            color: Colors.red,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Clear Chat',
+                            style: GoogleFonts.outfit(color: Colors.red),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               title: Row(
                 children: [
                   CircleAvatar(

@@ -31,14 +31,29 @@ class SupabaseLearningRepository {
 
       final List<dynamic> data = response as List<dynamic>;
 
-      // Debug: Print first course to see structure
-      if (data.isNotEmpty) {
-        print('DEBUG: Course with sections: ${data[0]}');
-        print('DEBUG: Sections count: ${data[0]['sections']?.length ?? 0}');
+      if (data.isEmpty) return [];
+
+      // Fetch enrollment counts for all courses
+      final courseIds = data.map((c) => c['id']).toList();
+      final enrollmentResponse = await _client
+          .from('student_course_enrollments')
+          .select('course_id')
+          .filter('course_id', 'in', courseIds);
+
+      // Count enrollments per course
+      final enrollmentCounts = <String, int>{};
+      for (final enrollment in enrollmentResponse as List) {
+        final courseId = enrollment['course_id'] as String;
+        enrollmentCounts[courseId] = (enrollmentCounts[courseId] ?? 0) + 1;
       }
 
+      // Map to LearningCourse objects with enrollment counts
       return data
-          .map((json) => LearningCourse.fromJson(json))
+          .map((json) {
+            final courseId = json['id'] as String;
+            json['enrollment_count'] = enrollmentCounts[courseId] ?? 0;
+            return LearningCourse.fromJson(json);
+          })
           .toList()
           .cast<LearningCourse>();
     } catch (e) {

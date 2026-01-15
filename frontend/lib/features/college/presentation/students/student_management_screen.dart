@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../../../../core/theme/app_theme.dart';
+import '../../../networking/presentation/screens/network_profile_view.dart';
+import '../../../networking/presentation/screens/chat_screen.dart';
 import 'widgets/student_card.dart';
 import 'widgets/student_stats_panel.dart';
 import 'widgets/bulk_actions_panel.dart';
@@ -289,8 +293,6 @@ class _StudentManagementScreenState
           Expanded(
             child: Consumer(
               builder: (context, ref, child) {
-                print('UI: Building student management screen');
-
                 // Get college first
                 final collegeAsync = ref.watch(currentCollegeProvider);
 
@@ -302,14 +304,12 @@ class _StudentManagementScreenState
                       );
                     }
 
-                    print('UI: College found: ${college['id']}');
                     final studentsAsync = ref.watch(
                       studentsProvider(college['id']),
                     );
 
                     return studentsAsync.when(
                       data: (students) {
-                        print('UI: Received ${students.length} students in UI');
                         if (students.isEmpty) {
                           return Center(
                             child: Column(
@@ -352,9 +352,6 @@ class _StudentManagementScreenState
                         final filteredStudents = _filterAndSortStudents(
                           students,
                         );
-                        print(
-                          'UI: After filtering: ${filteredStudents.length} students',
-                        );
 
                         return TabBarView(
                           controller: _tabController,
@@ -368,7 +365,6 @@ class _StudentManagementScreenState
                         );
                       },
                       loading: () {
-                        print('UI: Students still loading...');
                         return const Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -381,7 +377,6 @@ class _StudentManagementScreenState
                         );
                       },
                       error: (err, stack) {
-                        print('UI: Error in students: $err');
                         return Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -424,7 +419,6 @@ class _StudentManagementScreenState
                     );
                   },
                   loading: () {
-                    print('UI: College still loading...');
                     return const Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -437,7 +431,6 @@ class _StudentManagementScreenState
                     );
                   },
                   error: (err, stack) {
-                    print('UI: Error in college: $err');
                     return Center(child: Text('Error loading college: $err'));
                   },
                 );
@@ -529,6 +522,48 @@ class _StudentManagementScreenState
     return filtered;
   }
 
+  Future<void> _verifyStudent(Map<String, dynamic> student) async {
+    try {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Verify Student'),
+          content: Text(
+            'Are you sure you want to mark ${student['full_name']} as verified?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Verify'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm == true) {
+        await ref.read(collegeRepositoryProvider).verifyStudent(student['id']);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Student verified successfully')),
+          );
+          // Refresh lists
+          ref.invalidate(studentsProvider);
+          ref.invalidate(studentStatsProvider);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error verifying student: $e')));
+      }
+    }
+  }
+
   Widget _buildStudentGrid(
     List<Map<String, dynamic>> allStudents,
     String filterStatus,
@@ -601,6 +636,7 @@ class _StudentManagementScreenState
         itemBuilder: (context, index) {
           final student = filtered[index];
           final isSelected = _selectedStudents.contains(student['id']);
+          final isVerified = student['is_verified'] ?? false;
 
           return StudentCard(
             student: student,
@@ -616,7 +652,7 @@ class _StudentManagementScreenState
               });
             },
             onMessage: () => _messageStudent(student),
-            onAssignTest: () => _assignTestToStudent(student),
+            onVerify: !isVerified ? () => _verifyStudent(student) : null,
           );
         },
       ),
@@ -680,21 +716,152 @@ class _StudentManagementScreenState
   }
 
   void _viewStudentDetails(Map<String, dynamic> student) {
-    // Navigate to student details page
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Viewing details for ${student['full_name']}')),
-    );
+    try {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => NetworkProfileView(
+            userId: student['id'],
+            userName: student['full_name'] ?? 'Student',
+            userAvatar: student['profile_photo_url'],
+            userRole: 'student',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening profile: $e')));
+      }
+    }
   }
 
   void _messageStudent(Map<String, dynamic> student) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Messaging ${student['full_name']}')),
+    showDialog(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(
+          'Message ${student['full_name']}',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+        ),
+        children: [
+          SimpleDialogOption(
+            onPressed: () {
+              Navigator.pop(context); // Close dialog
+              // Open App Chat
+              try {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ChatScreen(
+                      targetUserId: student['id'],
+                      targetUserName: student['full_name'] ?? 'Student',
+                      targetUserAvatar: student['profile_photo_url'],
+                    ),
+                  ),
+                );
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error opening chat: $e')),
+                  );
+                }
+              }
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.chat_bubble_outline,
+                      color: AppTheme.primaryColor,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('In-App Chat', style: GoogleFonts.outfit(fontSize: 16)),
+                ],
+              ),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () {
+              Navigator.pop(context); // Close dialog
+              _openWhatsApp(student);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.message_outlined,
+                      color: Colors.green,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('WhatsApp', style: GoogleFonts.outfit(fontSize: 16)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  void _assignTestToStudent(Map<String, dynamic> student) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Assigning test to ${student['full_name']}')),
+  Future<void> _openWhatsApp(Map<String, dynamic> student) async {
+    final phone = student['phone'] as String?;
+    if (phone == null || phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No phone number available for this student'),
+        ),
+      );
+      return;
+    }
+
+    // Basic cleaning of phone number
+    var cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    if (!cleanPhone.startsWith('91') && cleanPhone.length == 10) {
+      cleanPhone = '91$cleanPhone'; // Default to India code if missing
+    }
+
+    final message = Uri.encodeComponent(
+      'Hello ${student['full_name']}, regarding your placement opportunities...',
     );
+
+    final url = Uri.parse('https://wa.me/$cleanPhone?text=$message');
+
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not launch WhatsApp')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error launching WhatsApp: $e')));
+      }
+    }
   }
+
+  // _assignTestToStudent function removed as requested and no longer used
 }

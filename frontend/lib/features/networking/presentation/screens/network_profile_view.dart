@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'chat_screen.dart'; // Added import
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:timeago/timeago.dart' as timeago;
@@ -481,7 +482,16 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               const SizedBox(width: 12),
               OutlinedButton.icon(
                 onPressed: () {
-                  // Message logic
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ChatScreen(
+                        targetUserId: widget.userId,
+                        targetUserName: widget.userName,
+                        targetUserAvatar: widget.userAvatar,
+                      ),
+                    ),
+                  );
                 },
                 icon: const Icon(Icons.message_rounded, size: 18),
                 label: const Text('Message'),
@@ -1542,7 +1552,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           .from('student_certifications')
           .select('''
             *,
-            certification_providers(name, logo_url)
+            certification_providers!left(name, logo_url)
           ''')
           .eq('student_id', widget.userId)
           .order('created_at', ascending: false);

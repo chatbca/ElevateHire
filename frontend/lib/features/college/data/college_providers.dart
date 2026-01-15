@@ -199,6 +199,17 @@ final collegeAnalyticsProvider = FutureProvider<Map<String, dynamic>>((
   return await repository.getCollegeAnalytics(college['id']);
 });
 
+final dashboardStatsV2Provider = FutureProvider<Map<String, dynamic>>((
+  ref,
+) async {
+  final repository = ref.watch(collegeRepositoryProvider);
+  final college = await ref.watch(currentCollegeProvider.future);
+
+  if (college == null) return {};
+
+  return await repository.getCollegeDashboardStatsV2(college['id']);
+});
+
 // =====================================================
 // DEPARTMENTS & PROGRAMS PROVIDERS
 // =====================================================

@@ -399,133 +399,31 @@ class CollegeRepository {
     String? searchQuery,
   }) async {
     try {
-      print('Fetching students for college: $collegeId');
+      print('Fetching students via RPC for college: $collegeId');
 
-      // Get students from profiles table
-      var query = _supabase
-          .from('profiles')
-          .select('''
-        id,
-        email,
-        full_name,
-        phone,
-        organization_id,
-        created_at,
-        updated_at
-      ''')
-          .filter(
-            'role',
-            'in',
-            '("student","college")',
-          ); // Show Students + Current User (College), Hide Admin (Bharath)
+      if (collegeId == null) return [];
 
-      // Filter by college if specified
-      if (collegeId != null) {
-        query = query.eq('organization_id', collegeId);
-      }
+      final response = await _supabase.rpc(
+        'get_college_students_v2',
+        params: {'p_org_id': collegeId, 'p_search_query': searchQuery},
+      );
 
-      var students = await query.order('created_at', ascending: false);
-      print('Found ${students.length} students');
+      // Cast response safely
+      final results = List<Map<String, dynamic>>.from(response);
 
-      if (students.isEmpty) {
-        return [];
-      }
-
-      // Try to get student profiles one by one to avoid complex queries
-      final results = <Map<String, dynamic>>[];
-
-      for (final student in students) {
-        try {
-          // Get student profile for this specific student
-          final profileQuery = await _supabase
-              .from('student_profiles')
-              .select('*')
-              .eq('id', student['id'])
-              .maybeSingle();
-
-          // Get organization for this student
-          final orgQuery = await _supabase
-              .from('organizations')
-              .select('id, name, short_code')
-              .eq('id', student['organization_id'])
-              .maybeSingle();
-
-          // Combine the data
-          results.add({
-            ...student,
-            'student_profiles':
-                profileQuery ??
-                {
-                  'usn': 'USN${student['id'].toString().substring(0, 6)}',
-                  'cgpa': 0.0,
-                  'placement_status': 'seeking',
-                  'placed_company': null,
-                  'placed_package': null,
-                  'semester': null,
-                  'current_year': null,
-                  'department_id': null,
-                  'program_id': null,
-                  'batch_id': null,
-                },
-            'organizations':
-                orgQuery ??
-                {
-                  'id': student['organization_id'],
-                  'name': 'Unknown College',
-                  'short_code': 'UNK',
-                },
-          });
-        } catch (e) {
-          print('Error fetching data for student ${student['id']}: $e');
-          // Add student with fallback data
-          results.add({
-            ...student,
-            'student_profiles': {
-              'usn': 'USN${student['id'].toString().substring(0, 6)}',
-              'cgpa': 0.0,
-              'placement_status': 'seeking',
-              'placed_company': null,
-              'placed_package': null,
-              'semester': null,
-              'current_year': null,
-              'department_id': null,
-              'program_id': null,
-              'batch_id': null,
-            },
-            'organizations': {
-              'id': student['organization_id'],
-              'name': 'Unknown College',
-              'short_code': 'UNK',
-            },
-          });
-        }
-      }
-
-      // Apply search filter if provided
-      if (searchQuery != null && searchQuery.isNotEmpty) {
-        final filteredResults = results.where((student) {
-          final name = student['full_name']?.toString().toLowerCase() ?? '';
-          final email = student['email']?.toString().toLowerCase() ?? '';
-          final usn =
-              student['student_profiles']?['usn']?.toString().toLowerCase() ??
-              '';
-          final query = searchQuery.toLowerCase();
-
-          return name.contains(query) ||
-              email.contains(query) ||
-              usn.contains(query);
-        }).toList();
-
-        print('After search filter: ${filteredResults.length} students');
-        return filteredResults;
-      }
-
-      print('Returning ${results.length} students with real data');
+      print('Returning ${results.length} students with real data via RPC');
       return results;
     } catch (e) {
-      print('Error fetching students: $e');
+      print('Error fetching students via RPC: $e');
       return [];
     }
+  }
+
+  Future<void> verifyStudent(String studentId) async {
+    await _supabase.rpc(
+      'verify_student_v2',
+      params: {'student_uuid': studentId},
+    );
   }
 
   Future<Map<String, dynamic>> getStudentStats(String collegeId) async {
@@ -756,6 +654,27 @@ class CollegeRepository {
       'assessments': assessmentStats,
       'last_updated': DateTime.now().toIso8601String(),
     };
+  }
+
+  Future<Map<String, dynamic>> getCollegeDashboardStatsV2(
+    String collegeId,
+  ) async {
+    try {
+      final response = await _supabase.rpc(
+        'get_college_dashboard_stats_v2',
+        params: {'org_id': collegeId},
+      );
+      return response as Map<String, dynamic>;
+    } catch (e) {
+      print('Error calling get_college_dashboard_stats_v2: $e');
+      return {
+        'total_students': 0,
+        'active_students': 0,
+        'active_events': 0,
+        'placement_rate': 0,
+        'program_split': [],
+      };
+    }
   }
 
   // =====================================================

@@ -8,7 +8,7 @@ class StudentCard extends StatelessWidget {
   final VoidCallback onTap;
   final Function(bool) onSelect;
   final VoidCallback onMessage;
-  final VoidCallback onAssignTest;
+  final VoidCallback? onVerify;
 
   const StudentCard({
     super.key,
@@ -17,48 +17,25 @@ class StudentCard extends StatelessWidget {
     required this.onTap,
     required this.onSelect,
     required this.onMessage,
-    required this.onAssignTest,
+    this.onVerify,
   });
 
   @override
   Widget build(BuildContext context) {
     // Extract data from the new structure - handle null student_profiles
-    final studentProfile = student['student_profiles'] is List 
-        ? (student['student_profiles'] as List).isNotEmpty 
-            ? (student['student_profiles'] as List)[0] 
-            : null
+    final studentProfile = student['student_profiles'] is List
+        ? (student['student_profiles'] as List).isNotEmpty
+              ? (student['student_profiles'] as List)[0]
+              : null
         : student['student_profiles'];
-    
-    final organization = student['organizations'] is List
-        ? (student['organizations'] as List).isNotEmpty
-            ? (student['organizations'] as List)[0]
-            : null
-        : student['organizations'];
-    
-    final placementStatus = studentProfile?['placement_status'] ?? 'seeking';
-    final cgpa = studentProfile?['cgpa'] ?? 0.0;
+
     final usn = studentProfile?['usn'] ?? 'N/A';
-    final semester = studentProfile?['semester'] ?? 0;
-    final placedCompany = studentProfile?['placed_company'] ?? '';
-    final placedPackage = studentProfile?['placed_package'] ?? 0;
-    
+    final isVerified = student['is_verified'] ?? false;
+
     final fullName = student['full_name'] ?? 'Unknown';
     final email = student['email'] ?? '';
-    final phone = student['phone'] ?? '';
-    
-    // Mock data for skills (since we don't have this in the current structure)
-    final verifiedSkills = <String>['Java', 'Python']; // Mock data
-    final totalSkills = <String>['Java', 'Python', 'JavaScript', 'React']; // Mock data
-    
-    // Calculate profile completion based on real data
-    int profileCompletion = 0;
-    if (fullName.isNotEmpty) profileCompletion += 15;
-    if (email.isNotEmpty) profileCompletion += 15;
-    if (phone.isNotEmpty) profileCompletion += 15;
-    if (usn != 'N/A' && usn.isNotEmpty && !usn.startsWith('USN')) profileCompletion += 20;
-    if (cgpa > 0) profileCompletion += 20;
-    if (placementStatus != 'seeking') profileCompletion += 15;
-    
+    final phone = student['phone'] ?? studentProfile?['phone'] ?? '';
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -100,31 +77,34 @@ class StudentCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _getStatusColor(placementStatus).withValues(alpha: 0.1),
+                        color: (isVerified ? Colors.green : Colors.orange)
+                            .withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        _getStatusLabel(placementStatus),
+                        isVerified ? 'VERIFIED' : 'PENDING',
                         style: GoogleFonts.outfit(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: _getStatusColor(placementStatus),
+                          color: isVerified ? Colors.green : Colors.orange,
                         ),
                       ),
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 8),
-                
+
                 // Student Avatar and Name
                 Row(
                   children: [
                     CircleAvatar(
                       radius: 24,
-                      backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
+                      backgroundColor: AppTheme.primaryColor.withValues(
+                        alpha: 0.1,
+                      ),
                       child: Text(
-                        fullName[0].toUpperCase(),
+                        fullName.isNotEmpty ? fullName[0].toUpperCase() : '?',
                         style: GoogleFonts.outfit(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -159,119 +139,67 @@ class StudentCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Department and Batch
                 Text(
-                  'Computer Science • 2024-26', // Mock data for now
+                  _buildCourseInfo(),
                   style: GoogleFonts.outfit(
                     fontSize: 12,
                     color: Colors.grey[600],
                   ),
                 ),
-                
+
                 const SizedBox(height: 12),
-                
-                // Key Stats
+
+                // Email & Phone
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildStatItem('CGPA', cgpa.toString(), Colors.blue),
-                    _buildStatItem('Profile', '$profileCompletion%', Colors.green),
-                    _buildStatItem('Skills', '${verifiedSkills.length}/${totalSkills.length}', Colors.orange),
+                    Icon(
+                      Icons.email_outlined,
+                      size: 14,
+                      color: Colors.grey[500],
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        email.isNotEmpty ? email : 'No Email',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          color: Colors.grey[700],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
-                
-                const SizedBox(height: 16),
-                
-                // Skills Preview
-                if (verifiedSkills.isNotEmpty) ...[
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: verifiedSkills.take(3).map((skill) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          skill,
-                          style: GoogleFonts.outfit(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.green[700],
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                
-                // Placement Status
-                if (placementStatus == 'placed') ...[
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.phone_outlined,
+                      size: 14,
+                      color: Colors.grey[500],
                     ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.work_rounded, size: 16, color: Colors.green),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Placed at ${placedCompany.isNotEmpty ? placedCompany : 'Unknown Company'}',
-                            style: GoogleFonts.outfit(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.green[700],
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        phone.isNotEmpty ? phone : 'No Phone',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          color: Colors.grey[700],
                         ),
-                      ],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ] else ...[
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: _getPlacementStatusColor(placementStatus).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _getPlacementStatusIcon(placementStatus),
-                          size: 16,
-                          color: _getPlacementStatusColor(placementStatus),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            _getPlacementStatusLabel(placementStatus),
-                            style: GoogleFonts.outfit(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: _getPlacementStatusColor(placementStatus),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                
+                  ],
+                ),
+
                 const Spacer(),
-                
+
                 // Action Buttons
                 Row(
                   children: [
@@ -286,18 +214,27 @@ class StudentCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: onAssignTest,
-                        icon: const Icon(Icons.assignment_rounded, size: 14),
-                        label: const Text('Test'),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          textStyle: GoogleFonts.outfit(fontSize: 11),
+                    if (onVerify != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: onVerify,
+                          icon: const Icon(
+                            Icons.verified_user_outlined,
+                            size: 14,
+                          ),
+                          label: const Text('Verify'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            foregroundColor: Colors.green, // Distinct color
+                            side: const BorderSide(
+                              color: Colors.green,
+                            ), // Green border
+                            textStyle: GoogleFonts.outfit(fontSize: 11),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ],
@@ -308,84 +245,19 @@ class StudentCard extends StatelessWidget {
     );
   }
 
-  Widget _buildStatItem(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: GoogleFonts.outfit(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: color,
-          ),
-        ),
-        Text(
-          label,
-          style: GoogleFonts.outfit(
-            fontSize: 10,
-            color: Colors.grey[600],
-          ),
-        ),
-      ],
-    );
-  }
+  String _buildCourseInfo() {
+    final programName = student['program']?['name'];
+    final departmentName = student['department']?['name'];
 
-  Color _getStatusColor(String status) {
-    switch (status) {
-      case 'verified':
-        return Colors.green;
-      case 'pending':
-        return Colors.orange;
-      default:
-        return Colors.grey;
-    }
-  }
+    // Prefer program name, fallback to department name, then 'General'
+    final displayName = programName ?? departmentName ?? 'General';
 
-  String _getStatusLabel(String status) {
-    switch (status) {
-      case 'verified':
-        return 'VERIFIED';
-      case 'pending':
-        return 'PENDING';
-      default:
-        return 'UNKNOWN';
-    }
-  }
+    final startYear = student['batch']?['start_year'];
+    final endYear = student['batch']?['end_year'];
 
-  Color _getPlacementStatusColor(String status) {
-    switch (status) {
-      case 'placed':
-        return Colors.green;
-      case 'interviewing':
-        return Colors.blue;
-      case 'seeking':
-        return Colors.orange;
-      default:
-        return Colors.grey;
+    if (startYear != null && endYear != null) {
+      return '$displayName • $startYear-${endYear.toString().substring(2)}';
     }
-  }
-
-  IconData _getPlacementStatusIcon(String status) {
-    switch (status) {
-      case 'placed':
-        return Icons.work_rounded;
-      case 'interviewing':
-        return Icons.video_call_rounded;
-      case 'seeking':
-        return Icons.search_rounded;
-      default:
-        return Icons.help_rounded;
-    }
-  }
-
-  String _getPlacementStatusLabel(String status) {
-    switch (status) {
-      case 'interviewing':
-        return 'In Interview Process';
-      case 'seeking':
-        return 'Seeking Opportunities';
-      default:
-        return 'Status Unknown';
-    }
+    return displayName;
   }
 }

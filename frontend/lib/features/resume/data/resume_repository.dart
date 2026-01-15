@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'package:printing/printing.dart';
 import 'package:flutter/foundation.dart';
@@ -923,7 +924,10 @@ class ResumeRepository {
     CreativeTemplate(),
     ClassicTemplate(),
   ];
-  final SupabaseClient _supabase = Supabase.instance.client;
+  final SupabaseClient _supabase;
+
+  ResumeRepository([SupabaseClient? client])
+    : _supabase = client ?? Supabase.instance.client;
 
   List<ResumeTemplate> getTemplates() => _templates;
 
@@ -962,5 +966,126 @@ class ResumeRepository {
 
   Future<List<Map<String, dynamic>>> getResumes(String userId) async {
     return [];
+  }
+
+  // Upload PDF Resume
+  Future<String> uploadResume({File? file, Uint8List? bytes}) async {
+    try {
+      if (file == null && bytes == null) {
+        throw Exception('No file or bytes provided');
+      }
+
+      final userId = _supabase.auth.currentUser!.id;
+      final fileName = '$userId/resume.pdf'; // Overwrite existing
+
+      // Upload file to Supabase Storage
+      if (kIsWeb) {
+        if (bytes == null) throw Exception('Bytes required for web upload');
+        await _supabase.storage
+            .from('resumes')
+            .uploadBinary(
+              fileName,
+              bytes,
+              fileOptions: const FileOptions(
+                upsert: true,
+                contentType: 'application/pdf',
+              ),
+            );
+      } else {
+        if (file == null) throw Exception('File required for mobile upload');
+        await _supabase.storage
+            .from('resumes')
+            .upload(
+              fileName,
+              file,
+              fileOptions: const FileOptions(
+                upsert: true,
+                contentType: 'application/pdf',
+              ),
+            );
+      }
+
+      // Get Public URL
+      final url = _supabase.storage.from('resumes').getPublicUrl(fileName);
+
+      // Update User Profile
+      await _supabase
+          .from('student_profiles')
+          .update({'resume_url': url})
+          .eq('id', userId);
+
+      return url;
+    } catch (e) {
+      throw Exception('Failed to upload resume: $e');
+    }
+  }
+
+  // Delete Resume
+  Future<void> deleteResume() async {
+    try {
+      final userId = _supabase.auth.currentUser!.id;
+      final fileName = '$userId/resume.pdf';
+
+      await _supabase.storage.from('resumes').remove([fileName]);
+
+      await _supabase
+          .from('student_profiles')
+          .update({'resume_url': null})
+          .eq('id', userId);
+    } catch (e) {
+      throw Exception('Failed to delete resume: $e');
+    }
+  }
+
+  // Get Latest Resume URL
+  Future<String?> getResumeUrl() async {
+    try {
+      final userId = _supabase.auth.currentUser!.id;
+      final response = await _supabase
+          .from('student_profiles')
+          .select('resume_url')
+          .eq('id', userId)
+          .maybeSingle();
+
+      if (response == null) return null;
+      return response['resume_url'] as String?;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Get Resume Feedback
+  Future<List<Map<String, dynamic>>> getResumeFeedback() async {
+    try {
+      final userId = _supabase.auth.currentUser!.id;
+      final response = await _supabase
+          .from('resume_feedback')
+          .select('*, provider:provider_id(full_name, avatar_url, role)')
+          .eq('student_id', userId)
+          .order('created_at', ascending: false);
+
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // Add Feedback (For College/Recruiter)
+  Future<void> addFeedback(String studentId, String content) async {
+    try {
+      final providerId = _supabase.auth.currentUser!.id;
+      await _supabase.from('resume_feedback').insert({
+        'student_id': studentId,
+        'provider_id': providerId,
+        'content': content,
+      });
+    } catch (e) {
+      throw Exception('Failed to add feedback: $e');
+    }
+  }
+
+  // Helper to get current user ID
+  String getCurrentUserId() {
+    return _supabase.auth.currentUser!.id;
   }
 }

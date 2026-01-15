@@ -375,17 +375,20 @@ class _NetworkScreenState extends State<NetworkScreen>
         Icons.people_outline,
       );
     }
-    return GridView.builder(
-      padding: const EdgeInsets.all(24),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 220,
-        childAspectRatio: 0.8,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      child: GridView.builder(
+        padding: const EdgeInsets.all(24),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 220,
+          childAspectRatio: 0.8,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+        ),
+        itemCount: _myConnections.length,
+        itemBuilder: (context, index) =>
+            _buildConnectionCard(_myConnections[index]),
       ),
-      itemCount: _myConnections.length,
-      itemBuilder: (context, index) =>
-          _buildConnectionCard(_myConnections[index]),
     );
   }
 
@@ -397,12 +400,15 @@ class _NetworkScreenState extends State<NetworkScreen>
         Icons.people_outline,
       );
     }
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: _myConnections.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) =>
-          _buildConnectionCard(_myConnections[index], isList: true),
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: _myConnections.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) =>
+            _buildConnectionCard(_myConnections[index], isList: true),
+      ),
     );
   }
 
@@ -503,59 +509,71 @@ class _NetworkScreenState extends State<NetworkScreen>
         if (!isMobile)
           Padding(
             padding: const EdgeInsets.all(16.0),
-            child: Text(
-              'Messages',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Messages',
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh, size: 20),
+                  onPressed: _loadData,
+                ),
+              ],
             ),
           ),
         Expanded(
-          child: ListView.separated(
-            padding: isMobile ? const EdgeInsets.all(16) : EdgeInsets.zero,
-            itemCount: _myConversations.length,
-            separatorBuilder: (_, __) =>
-                Divider(height: 1, color: Colors.grey.shade100),
-            itemBuilder: (context, index) {
-              final conversation = _myConversations[index];
-              final name = conversation['full_name'] ?? 'Unknown';
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundImage: conversation['avatar_url'] != null
-                      ? NetworkImage(conversation['avatar_url'])
-                      : null,
-                  child: conversation['avatar_url'] == null
-                      ? Text(name[0])
-                      : null,
-                ),
-                title: Text(
-                  name,
-                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(
-                  'Click to chat...',
-                  style: GoogleFonts.outfit(fontSize: 12),
-                ),
-                onTap: () {
-                  if (isMobile) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChatScreen(
-                          targetUserId:
-                              conversation['user_id'] ?? conversation['id'],
-                          targetUserName: name,
-                          targetUserAvatar: conversation['avatar_url'],
+          child: RefreshIndicator(
+            onRefresh: _loadData,
+            child: ListView.separated(
+              padding: isMobile ? const EdgeInsets.all(16) : EdgeInsets.zero,
+              itemCount: _myConversations.length,
+              separatorBuilder: (_, __) =>
+                  Divider(height: 1, color: Colors.grey.shade100),
+              itemBuilder: (context, index) {
+                final conversation = _myConversations[index];
+                final name = conversation['full_name'] ?? 'Unknown';
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundImage: conversation['avatar_url'] != null
+                        ? NetworkImage(conversation['avatar_url'])
+                        : null,
+                    child: conversation['avatar_url'] == null
+                        ? Text(name[0])
+                        : null,
+                  ),
+                  title: Text(
+                    name,
+                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    'Click to chat...',
+                    style: GoogleFonts.outfit(fontSize: 12),
+                  ),
+                  onTap: () {
+                    if (isMobile) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChatScreen(
+                            targetUserId:
+                                conversation['user_id'] ?? conversation['id'],
+                            targetUserName: name,
+                            targetUserAvatar: conversation['avatar_url'],
+                          ),
                         ),
-                      ),
-                    );
-                  } else {
-                    _openChat(conversation);
-                  }
-                },
-              );
-            },
+                      );
+                    } else {
+                      _openChat(conversation);
+                    }
+                  },
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -570,59 +588,64 @@ class _NetworkScreenState extends State<NetworkScreen>
         Icons.mail_outline,
       );
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: _pendingRequests.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final request = _pendingRequests[index];
-        final name = request['full_name'] ?? 'Unknown User';
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4)],
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundImage: request['avatar_url'] != null
-                    ? NetworkImage(request['avatar_url'])
-                    : null,
-                child: request['avatar_url'] == null ? Text(name[0]) : null,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      request['role'] ?? 'Student',
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
+    return RefreshIndicator(
+      onRefresh: _loadData,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: _pendingRequests.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final request = _pendingRequests[index];
+          final name = request['full_name'] ?? 'Unknown User';
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4)],
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundImage: request['avatar_url'] != null
+                      ? NetworkImage(request['avatar_url'])
+                      : null,
+                  child: request['avatar_url'] == null ? Text(name[0]) : null,
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.check, color: Colors.green),
-                onPressed: () => _handleRequest(request['id'], true),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, color: Colors.red),
-                onPressed: () => _handleRequest(request['id'], false),
-              ),
-            ],
-          ),
-        );
-      },
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        request['role'] ?? 'Student',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.check, color: Colors.green),
+                  onPressed: () =>
+                      _handleRequest(request['connection_id'], true),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.red),
+                  onPressed: () =>
+                      _handleRequest(request['connection_id'], false),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 

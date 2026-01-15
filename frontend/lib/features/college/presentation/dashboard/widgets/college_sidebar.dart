@@ -169,8 +169,8 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Skill Development'),
-                _buildNavItem(7, 'Learning Paths', Icons.school_rounded),
-                _buildNavItem(8, 'Skill Validation', Icons.verified_rounded),
+                // _buildNavItem(7, 'Learning Paths', Icons.school_rounded), // REMOVED
+                // _buildNavItem(8, 'Skill Validation', Icons.verified_rounded), // REMOVED
 
                 // _buildNavItem(9, 'Mock Tests', Icons.timer_rounded), // REMOVED
                 _buildNavItem(
@@ -186,19 +186,15 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                 const SizedBox(height: 24),
                 _buildSectionHeader('Network & Alumni'),
                 _buildNavItem(11, 'Company Network', Icons.business_rounded),
-                _buildNavItem(
-                  12,
-                  'Alumni Connect',
-                  Icons.connect_without_contact_rounded,
-                ),
-                _buildNavItem(13, 'Mentorship', Icons.psychology_rounded),
 
+                // _buildNavItem(12, 'Alumni Connect', Icons.connect_without_contact_rounded), // REMOVED
+                // _buildNavItem(13, 'Mentorship', Icons.psychology_rounded), // REMOVED
                 const SizedBox(height: 24),
                 _buildSectionHeader('Communication'),
                 _buildNavItem(14, 'Campus Feed', Icons.feed_rounded),
                 _buildNavItem(15, 'My Network', Icons.network_locked_rounded),
-                _buildNavItem(16, 'Notifications', Icons.notifications_rounded),
 
+                // _buildNavItem(16, 'Notifications', Icons.notifications_rounded), // REMOVED
                 const SizedBox(height: 24),
                 _buildSectionHeader('Analytics & Reports'),
                 _buildNavItem(
@@ -211,9 +207,9 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                   'Placement Reports',
                   Icons.assessment_rounded,
                 ),
-                _buildNavItem(19, 'Skill Analytics', Icons.trending_up_rounded),
-                _buildNavItem(20, 'NAAC Reports', Icons.folder_shared_rounded),
 
+                // _buildNavItem(19, 'Skill Analytics', Icons.trending_up_rounded), // REMOVED
+                // _buildNavItem(20, 'NAAC Reports', Icons.folder_shared_rounded), // REMOVED
                 const SizedBox(height: 24),
                 _buildSectionHeader('Content Management'),
                 _buildNavItem(21, 'Question Bank', Icons.quiz_rounded),
@@ -222,8 +218,8 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                   'Learning Content',
                   Icons.library_books_rounded,
                 ),
-                _buildNavItem(23, 'Templates', Icons.design_services_rounded),
-                _buildNavItem(24, 'Documents', Icons.folder_open_rounded),
+                // _buildNavItem(23, 'Templates', Icons.design_services_rounded), // REMOVED
+                // _buildNavItem(24, 'Documents', Icons.folder_open_rounded), // REMOVED
               ],
             ),
           ),
@@ -234,7 +230,7 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
             child: Column(
               children: [
                 // Toggle Button Removed from bottom
-                _buildNavItem(25, 'Settings', Icons.settings_rounded),
+                // _buildNavItem(25, 'Settings', Icons.settings_rounded), // REMOVED
                 const SizedBox(height: 8),
                 _buildNavItem(
                   26,
@@ -276,76 +272,142 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => widget.onItemSelected(index),
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.isCollapsed ? 0 : 16,
-              vertical: 12,
-            ),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? AppTheme.primaryColor.withValues(alpha: 0.1)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: widget.isCollapsed
-                ? Center(
-                    child: Icon(
-                      icon,
-                      size: 24,
-                      color: isDestructive
-                          ? Colors.red[400]
-                          : isSelected
-                          ? AppTheme.primaryColor
-                          : Colors.grey[500],
-                    ),
-                  )
-                : Row(
-                    children: [
-                      Icon(
-                        icon,
-                        size: 22,
-                        color: isDestructive
+      child: _HoverNavItem(
+        isSelected: isSelected,
+        isDestructive: isDestructive,
+        isCollapsed: widget.isCollapsed,
+        icon: icon,
+        title: title,
+        onTap: () => widget.onItemSelected(index),
+      ),
+    );
+  }
+}
+
+// Hover-aware navigation item with smooth animations
+class _HoverNavItem extends StatefulWidget {
+  final bool isSelected;
+  final bool isDestructive;
+  final bool isCollapsed;
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  const _HoverNavItem({
+    required this.isSelected,
+    required this.isDestructive,
+    required this.isCollapsed,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  State<_HoverNavItem> createState() => _HoverNavItemState();
+}
+
+class _HoverNavItemState extends State<_HoverNavItem> {
+  bool _isHovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovering = true),
+      onExit: (_) => setState(() => _isHovering = false),
+      child: AnimatedScale(
+        scale: _isHovering && !widget.isSelected ? 1.02 : 1.0,
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOut,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(20),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.isCollapsed ? 0 : 16,
+                vertical: 12,
+              ),
+              decoration: BoxDecoration(
+                gradient: widget.isSelected
+                    ? LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppTheme.primaryColor.withOpacity(0.15),
+                          AppTheme.primaryColor.withOpacity(0.08),
+                        ],
+                      )
+                    : null,
+                color: !widget.isSelected && _isHovering
+                    ? Colors.grey.withOpacity(0.05)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: widget.isSelected
+                    ? [
+                        BoxShadow(
+                          color: AppTheme.primaryColor.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: widget.isCollapsed
+                  ? Center(
+                      child: Icon(
+                        widget.icon,
+                        size: 24,
+                        color: widget.isDestructive
                             ? Colors.red[400]
-                            : isSelected
+                            : widget.isSelected
                             ? AppTheme.primaryColor
                             : Colors.grey[500],
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: GoogleFonts.outfit(
-                            fontSize: 14,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: isDestructive
-                                ? Colors.red[400]
-                                : isSelected
-                                ? AppTheme.primaryColor
-                                : Colors.grey[600],
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                    )
+                  : Row(
+                      children: [
+                        Icon(
+                          widget.icon,
+                          size: 22,
+                          color: widget.isDestructive
+                              ? Colors.red[400]
+                              : widget.isSelected
+                              ? AppTheme.primaryColor
+                              : Colors.grey[500],
                         ),
-                      ),
-                      if (isSelected) ...[
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: AppTheme.primaryColor,
-                            shape: BoxShape.circle,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            widget.title,
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              fontWeight: widget.isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: widget.isDestructive
+                                  ? Colors.red[400]
+                                  : widget.isSelected
+                                  ? AppTheme.primaryColor
+                                  : Colors.grey[600],
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        if (widget.isSelected) ...[
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: AppTheme.primaryColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
+            ),
           ),
         ),
       ),

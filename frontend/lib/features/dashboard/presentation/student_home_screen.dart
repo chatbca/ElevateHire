@@ -1,8 +1,13 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart'; // For kIsWeb
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../resume/data/resume_providers.dart';
 import 'dashboard_controller.dart';
 
 class StudentHomeScreen extends ConsumerWidget {
@@ -78,7 +83,9 @@ class StudentHomeScreen extends ConsumerWidget {
                 error: (err, stack) => Text('Error loading stats: $err'),
               ),
 
-              const SizedBox(height: 40),
+              const SizedBox(height: 32),
+              _buildResumeSection(context, ref),
+              const SizedBox(height: 32),
 
               // Quick Access Grid
               Text(
@@ -237,6 +244,268 @@ class StudentHomeScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Widget _buildResumeSection(BuildContext context, WidgetRef ref) {
+    final resumeUrlAsync = ref.watch(resumeUrlProvider);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primaryColor.withOpacity(0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'My Resume',
+                style: GoogleFonts.outfit(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.textColor,
+                ),
+              ),
+              resumeUrlAsync.when(
+                data: (url) {
+                  if (url != null) {
+                    return Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => _viewResume(url),
+                          icon: const Icon(Icons.visibility_rounded),
+                          tooltip: 'View Resume',
+                          color: AppTheme.primaryColor,
+                        ),
+                        IconButton(
+                          onPressed: () => _deleteResume(context, ref),
+                          icon: const Icon(Icons.delete_rounded),
+                          tooltip: 'Delete Resume',
+                          color: Colors.red[400],
+                        ),
+                      ],
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+                loading: () => const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                error: (_, __) =>
+                    const Icon(Icons.error_outline, color: Colors.red),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          resumeUrlAsync.when(
+            data: (url) {
+              if (url != null) {
+                return InkWell(
+                  onTap: () => _viewResume(url),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppTheme.primaryColor.withOpacity(0.1),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.picture_as_pdf_rounded,
+                            color: Colors.red,
+                            size: 32,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Current Resume.pdf',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.textColor,
+                                ),
+                              ),
+                              Text(
+                                'Click to view or update via upload',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 14,
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return _buildUploadPlaceholder(context, ref);
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, __) => _buildUploadPlaceholder(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUploadPlaceholder(BuildContext context, WidgetRef ref) {
+    return InkWell(
+      onTap: () => _uploadResume(context, ref),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.grey[50],
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Colors.grey[300]!,
+            style: BorderStyle.solid, // Solid border for clarity
+          ),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.cloud_upload_rounded, size: 48, color: Colors.grey[400]),
+            const SizedBox(height: 12),
+            Text(
+              'Upload your Resume (PDF)',
+              style: GoogleFonts.outfit(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey[600],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Max file size: 5MB',
+              style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[500]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _uploadResume(BuildContext context, WidgetRef ref) async {
+    try {
+      FilePickerResult? result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+        withData: true, // Required for web
+      );
+
+      if (result != null) {
+        // Show uploading indicator
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Uploading resume...')));
+        }
+
+        if (kIsWeb) {
+          final bytes = result.files.single.bytes;
+          if (bytes != null) {
+            await ref.read(resumeRepositoryProvider).uploadResume(bytes: bytes);
+          } else {
+            throw Exception("Failed to read file data");
+          }
+        } else if (result.files.single.path != null) {
+          final file = File(result.files.single.path!);
+          await ref.read(resumeRepositoryProvider).uploadResume(file: file);
+        }
+
+        // Refresh provider
+        ref.invalidate(resumeUrlProvider);
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Resume uploaded successfully!')),
+          );
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error uploading resume: $e')));
+      }
+    }
+  }
+
+  Future<void> _deleteResume(BuildContext context, WidgetRef ref) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Resume?'),
+        content: const Text(
+          'Are you sure you want to delete your current resume?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await ref.read(resumeRepositoryProvider).deleteResume();
+        ref.invalidate(resumeUrlProvider);
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Resume deleted.')));
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        }
+      }
+    }
+  }
+
+  Future<void> _viewResume(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    }
   }
 
   Widget _buildQuickActionCard(String title, IconData icon, Color color) {

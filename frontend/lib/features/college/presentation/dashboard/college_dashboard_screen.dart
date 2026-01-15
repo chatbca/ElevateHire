@@ -8,7 +8,9 @@ import 'widgets/active_drives_panel.dart';
 import 'widgets/college_sidebar.dart';
 import 'widgets/company_requests_panel.dart';
 import 'widgets/dashboard_stats_card.dart';
-import 'widgets/student_snapshot_panel.dart';
+// import 'widgets/student_snapshot_panel.dart'; // Can remove if unused, but kept for safe-delete/history
+import 'widgets/college_running_courses_panel.dart';
+import 'widgets/program_distribution_chart.dart';
 import '../team/team_management_screen.dart';
 import '../students/student_management_screen.dart';
 import '../students/student_management_debug.dart';
@@ -22,6 +24,7 @@ import 'widgets/feed_preview_widget.dart'; // New Import
 import '../../../networking/presentation/screens/network_screen.dart';
 import '../../data/college_providers.dart';
 import '../../../interview/presentation/college/college_interview_dashboard.dart';
+import '../resume_hub/resume_hub_screen.dart'; // Resume Hub Import
 import 'manage_learning_courses_screen.dart';
 import '../analytics/college_analytics_screen.dart';
 import '../jobs/college_job_applications_screen.dart';
@@ -66,7 +69,7 @@ class _CollegeDashboardScreenState
     // 3. Placement Drives
     const CollegeJobApplicationsScreen(),
     // 4. Resume Hub
-    const Center(child: Text("Resume Hub Module")),
+    const ResumeHubScreen(),
     // 5. Skill Assessments
     const SkillAssessmentsScreen(),
     // 6. Interview Management
@@ -336,93 +339,32 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                           ],
                         ),
                         const SizedBox(height: 16),
-                        // 2. Actions Row (Scrollable if needed, or wrapped)
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              IconButton(
-                                onPressed: () {},
-                                icon: Stack(
-                                  children: [
-                                    const Icon(
-                                      Icons.notifications_outlined,
-                                      size: 28,
-                                    ),
-                                    Positioned(
-                                      right: 2,
-                                      top: 2,
-                                      child: Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: const BoxDecoration(
-                                          color: Colors.red,
-                                          shape: BoxShape.circle,
+                        // College Logo
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            GestureDetector(
+                              onTap: _handleLogout,
+                              child: CircleAvatar(
+                                radius: 20,
+                                backgroundImage:
+                                    _orgData != null &&
+                                        _orgData!['logo_url'] != null
+                                    ? NetworkImage(_orgData!['logo_url'])
+                                    : null,
+                                backgroundColor: primaryColor,
+                                child: _orgData?['logo_url'] == null
+                                    ? Text(
+                                        userName[0].toUpperCase(),
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
                                         ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              // Debug button for student management
-                              IconButton(
-                                onPressed: () {
-                                  ref
-                                      .read(
-                                        collegeDashboardIndexProvider.notifier,
                                       )
-                                      .setIndex(30);
-                                },
-                                icon: const Icon(Icons.bug_report, size: 24),
-                                tooltip: 'Debug Students',
+                                    : null,
                               ),
-                              const SizedBox(width: 8),
-                              // Simple test button
-                              IconButton(
-                                onPressed: () {
-                                  ref
-                                      .read(
-                                        collegeDashboardIndexProvider.notifier,
-                                      )
-                                      .setIndex(31);
-                                },
-                                icon: const Icon(Icons.science, size: 24),
-                                tooltip: 'Simple Test',
-                              ),
-                              const SizedBox(width: 8),
-                              IconButton(
-                                onPressed: _handleLogout,
-                                icon: const Icon(
-                                  Icons.logout_rounded,
-                                  size: 24,
-                                ),
-                                tooltip: 'Sign Out',
-                              ),
-                              const SizedBox(width: 16),
-                              GestureDetector(
-                                onTap: _handleLogout,
-                                child: CircleAvatar(
-                                  radius: 20,
-                                  backgroundImage:
-                                      _orgData != null &&
-                                          _orgData!['logo_url'] != null
-                                      ? NetworkImage(_orgData!['logo_url'])
-                                      : null,
-                                  backgroundColor: primaryColor,
-                                  child: _orgData?['logo_url'] == null
-                                      ? Text(
-                                          userName[0].toUpperCase(),
-                                          style: GoogleFonts.outfit(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ],
                     );
@@ -483,91 +425,27 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        Row(
-                          children: [
-                            IconButton(
-                              onPressed: () {},
-                              icon: Stack(
-                                children: [
-                                  const Icon(
-                                    Icons.notifications_outlined,
-                                    size: 28,
-                                  ),
-                                  Positioned(
-                                    right: 2,
-                                    top: 2,
-                                    child: Container(
-                                      width: 8,
-                                      height: 8,
-                                      decoration: const BoxDecoration(
-                                        color: Colors.red,
-                                        shape: BoxShape.circle,
-                                      ),
+                        // College Logo
+                        GestureDetector(
+                          onTap: _handleLogout,
+                          child: CircleAvatar(
+                            radius: 20,
+                            backgroundImage:
+                                _orgData != null &&
+                                    _orgData!['logo_url'] != null
+                                ? NetworkImage(_orgData!['logo_url'])
+                                : null,
+                            backgroundColor: primaryColor,
+                            child: _orgData?['logo_url'] == null
+                                ? Text(
+                                    userName[0].toUpperCase(),
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            // Debug button for student management
-                            IconButton(
-                              onPressed: () {
-                                if (context.mounted) {
-                                  ref
-                                      .read(
-                                        collegeDashboardIndexProvider.notifier,
-                                      )
-                                      .setIndex(30);
-                                }
-                              },
-                              icon: const Icon(Icons.bug_report, size: 24),
-                              tooltip: 'Debug Students',
-                            ),
-                            const SizedBox(width: 8),
-                            // Simple test button
-                            IconButton(
-                              onPressed: () {
-                                if (context.mounted) {
-                                  ref
-                                      .read(
-                                        collegeDashboardIndexProvider.notifier,
-                                      )
-                                      .setIndex(31);
-                                }
-                              },
-                              icon: const Icon(Icons.science, size: 24),
-                              tooltip: 'Simple Test',
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              onPressed: _handleLogout,
-                              icon: const Icon(Icons.logout_rounded, size: 24),
-                              tooltip: 'Sign Out',
-                            ),
-                            const SizedBox(width: 16),
-                            GestureDetector(
-                              onTap: _handleLogout,
-                              child: CircleAvatar(
-                                radius: 20,
-                                backgroundImage:
-                                    _orgData != null &&
-                                        _orgData!['logo_url'] != null
-                                    ? NetworkImage(_orgData!['logo_url'])
-                                    : null,
-                                backgroundColor: primaryColor,
-                                child: _orgData?['logo_url'] == null
-                                    ? Text(
-                                        userName[0].toUpperCase(),
-                                        style: GoogleFonts.outfit(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ],
+                                  )
+                                : null,
+                          ),
                         ),
                       ],
                     );
@@ -662,244 +540,192 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                 ),
               ],
 
-              // B. Highlight Cards - Real Data from Database
+              // B. Highlight Cards & Analytics
               Consumer(
                 builder: (context, ref, child) {
-                  final studentStatsAsync = ref.watch(studentStatsProvider);
-                  final eventStatsAsync = ref.watch(eventStatsProvider);
-
-                  return LayoutBuilder(
-                    builder: (context, constraints) {
-                      return Wrap(
-                        spacing: 20,
-                        runSpacing: 20,
-                        alignment: WrapAlignment.start,
-                        children: [
-                          _buildStatCardWrapper(
-                            context,
-                            studentStatsAsync.when(
-                              data: (stats) => DashboardStatsCard(
-                                title: 'Total Students',
-                                value: '${stats['total_students'] ?? 0}',
-                                subtitle: 'Registered',
-                                icon: Icons.people_outline_rounded,
-                                color: Colors.blue,
-                                onTap: () {},
-                              ),
-                              loading: () => DashboardStatsCard(
-                                title: 'Total Students',
-                                value: '...',
-                                subtitle: 'Loading',
-                                icon: Icons.people_outline_rounded,
-                                color: Colors.blue,
-                                onTap: () {},
-                              ),
-                              error: (_, __) => DashboardStatsCard(
-                                title: 'Total Students',
-                                value: '0',
-                                subtitle: 'Error',
-                                icon: Icons.people_outline_rounded,
-                                color: Colors.blue,
-                                onTap: () {},
-                              ),
-                            ),
-                            constraints.maxWidth,
-                          ),
-                          _buildStatCardWrapper(
-                            context,
-                            studentStatsAsync.when(
-                              data: (stats) => DashboardStatsCard(
-                                title: 'Placement Rate',
-                                value: '${stats['placement_rate'] ?? 0}%',
-                                subtitle: 'Target: 100%',
-                                icon: Icons.trending_up_rounded,
-                                color: Colors.green,
-                                onTap: () {},
-                              ),
-                              loading: () => DashboardStatsCard(
-                                title: 'Placement Rate',
-                                value: '...',
-                                subtitle: 'Loading',
-                                icon: Icons.trending_up_rounded,
-                                color: Colors.green,
-                                onTap: () {},
-                              ),
-                              error: (_, __) => DashboardStatsCard(
-                                title: 'Placement Rate',
-                                value: '0%',
-                                subtitle: 'Error',
-                                icon: Icons.trending_up_rounded,
-                                color: Colors.green,
-                                onTap: () {},
-                              ),
-                            ),
-                            constraints.maxWidth,
-                          ),
-                          _buildStatCardWrapper(
-                            context,
-                            eventStatsAsync.when(
-                              data: (stats) => DashboardStatsCard(
-                                title: 'Active Events',
-                                value: '${stats['active_events'] ?? 0}',
-                                subtitle: 'Ongoing',
-                                icon: Icons.event_rounded,
-                                color: Colors.orange,
-                                onTap: () {},
-                              ),
-                              loading: () => DashboardStatsCard(
-                                title: 'Active Events',
-                                value: '...',
-                                subtitle: 'Loading',
-                                icon: Icons.event_rounded,
-                                color: Colors.orange,
-                                onTap: () {},
-                              ),
-                              error: (_, __) => DashboardStatsCard(
-                                title: 'Active Events',
-                                value: '0',
-                                subtitle: 'Error',
-                                icon: Icons.event_rounded,
-                                color: Colors.orange,
-                                onTap: () {},
-                              ),
-                            ),
-                            constraints.maxWidth,
-                          ),
-                          _buildStatCardWrapper(
-                            context,
-                            studentStatsAsync.when(
-                              data: (stats) => DashboardStatsCard(
-                                title: 'Active Students',
-                                value: '${stats['active_students'] ?? 0}',
-                                subtitle: 'Seeking Jobs',
-                                icon: Icons.business_rounded,
-                                color: Colors.purple,
-                                onTap: () {},
-                              ),
-                              loading: () => DashboardStatsCard(
-                                title: 'Active Students',
-                                value: '...',
-                                subtitle: 'Loading',
-                                icon: Icons.business_rounded,
-                                color: Colors.purple,
-                                onTap: () {},
-                              ),
-                              error: (_, __) => DashboardStatsCard(
-                                title: 'Active Students',
-                                value: '0',
-                                subtitle: 'Error',
-                                icon: Icons.business_rounded,
-                                color: Colors.purple,
-                                onTap: () {},
-                              ),
-                            ),
-                            constraints.maxWidth,
-                          ),
-                          _buildStatCardWrapper(
-                            context,
-                            DashboardStatsCard(
-                              title: 'Analytics',
-                              value: 'Dashboard',
-                              subtitle: 'View Insights',
-                              icon: Icons.bar_chart_rounded,
-                              color: Colors.teal,
-                              onTap: () {
-                                if (context.mounted) {
-                                  ref
-                                      .read(
-                                        collegeDashboardIndexProvider.notifier,
-                                      )
-                                      .setIndex(20);
-                                }
-                              },
-                            ),
-                            constraints.maxWidth,
-                          ),
-                        ],
-                      );
-                    },
+                  final dashboardStatsAsync = ref.watch(
+                    dashboardStatsV2Provider,
                   );
-                },
-              ),
 
-              const SizedBox(height: 32),
+                  return dashboardStatsAsync.when(
+                    data: (stats) {
+                      final totalStudents = stats['total_students'] ?? 0;
+                      final activeEvents = stats['active_events'] ?? 0;
+                      final placementRate = stats['placement_rate'] ?? 0;
+                      final activeStudents = stats['active_students'] ?? 0;
+                      final programData =
+                          stats['program_split'] ?? []; // For pie chart
 
-              // C. Main Panels
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth < 1100) {
-                    final isMobile = constraints.maxWidth < 900;
-                    return Column(
-                      children: [
-                        FeedPreviewWidget(
-                          orgData: _orgData,
-                          onViewAll: () {
-                            if (context.mounted) {
-                              ref
-                                  .read(collegeDashboardIndexProvider.notifier)
-                                  .setIndex(18);
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 24),
-                        const ActiveDrivesPanel(),
-                        const SizedBox(height: 24),
-                        if (isMobile) ...[
-                          const StudentSnapshotPanel(),
-                          const SizedBox(height: 24),
-                          const CompanyRequestsPanel(),
-                        ] else
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                      // -- STATS GRID --
+                      final statsGrid = LayoutBuilder(
+                        builder: (context, constraints) {
+                          return Wrap(
+                            spacing: 16,
+                            runSpacing: 16,
                             children: [
-                              const Expanded(child: StudentSnapshotPanel()),
-                              const SizedBox(width: 24),
-                              const Expanded(child: CompanyRequestsPanel()),
-                            ],
-                          ),
-                      ],
-                    );
-                  } else {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: Column(
-                            children: [
-                              FeedPreviewWidget(
-                                orgData: _orgData,
-                                onViewAll: () {
-                                  if (context.mounted) {
+                              _buildStatCardWrapper(
+                                context,
+                                DashboardStatsCard(
+                                  title: 'Total Students',
+                                  value: '$totalStudents',
+                                  subtitle: 'Enrolled',
+                                  icon: Icons.school_rounded,
+                                  color: const Color(0xFF6C63FF), // Purple
+                                  onTap: () {},
+                                ),
+                                constraints.maxWidth,
+                              ),
+                              _buildStatCardWrapper(
+                                context,
+                                DashboardStatsCard(
+                                  title: 'Active Events',
+                                  value: '$activeEvents',
+                                  subtitle: 'Ongoing',
+                                  icon: Icons.event_available_rounded,
+                                  color: const Color(0xFFFF6584), // Pink/Red
+                                  onTap: () {
                                     ref
                                         .read(
                                           collegeDashboardIndexProvider
                                               .notifier,
                                         )
-                                        .setIndex(18);
-                                  }
-                                },
+                                        .setIndex(10);
+                                  },
+                                ),
+                                constraints.maxWidth,
                               ),
-                              const SizedBox(height: 24),
-                              const ActiveDrivesPanel(),
+                              _buildStatCardWrapper(
+                                context,
+                                DashboardStatsCard(
+                                  title: 'Placement Rate',
+                                  value: '$placementRate%',
+                                  subtitle: 'Success',
+                                  icon: Icons.trending_up,
+                                  color: const Color(0xFF00B894), // Teal/Green
+                                  onTap: () {},
+                                ),
+                                constraints.maxWidth,
+                              ),
+                              _buildStatCardWrapper(
+                                context,
+                                DashboardStatsCard(
+                                  title: 'Active Seekers',
+                                  value: '$activeStudents',
+                                  subtitle: 'Job Hunting',
+                                  icon: Icons.person_search_rounded,
+                                  color: const Color(0xFF0984E3), // Blue
+                                  onTap: () {},
+                                ),
+                                constraints.maxWidth,
+                              ),
                             ],
+                          );
+                        },
+                      );
+
+                      // -- MAIN CONTENT --
+                      return Column(
+                        children: [
+                          statsGrid,
+                          const SizedBox(height: 24),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth < 1100) {
+                                // Mobile/Tablet Layout
+                                return Column(
+                                  children: [
+                                    // 1. Feed (Expanded to take more space)
+                                    FeedPreviewWidget(
+                                      orgData: _orgData,
+                                      onViewAll: () {
+                                        ref
+                                            .read(
+                                              collegeDashboardIndexProvider
+                                                  .notifier,
+                                            )
+                                            .setIndex(18);
+                                      },
+                                    ),
+                                    const SizedBox(height: 24),
+                                    // 2. Program Distribution Chart
+                                    ProgramDistributionChart(
+                                      programData: programData,
+                                    ),
+                                    const SizedBox(height: 24),
+                                    // 3. Running Courses (Replaces Snapshot)
+                                    const CollegeRunningCoursesPanel(),
+                                    const SizedBox(height: 24),
+                                    // 4. Drives
+                                    const ActiveDrivesPanel(),
+                                    const SizedBox(height: 24),
+                                    // 5. Requests
+                                    const CompanyRequestsPanel(),
+                                  ],
+                                );
+                              } else {
+                                // Desktop Layout
+                                // Left Column: Feed (Full Width), Drives
+                                // Right Column: Running Courses, Company Requests
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // LEFT COLUMN (Flex 3) - Campus Feed + Drives
+                                    Expanded(
+                                      flex: 3,
+                                      child: Column(
+                                        children: [
+                                          // Full-width Campus Feed
+                                          FeedPreviewWidget(
+                                            orgData: _orgData,
+                                            onViewAll: () {
+                                              ref
+                                                  .read(
+                                                    collegeDashboardIndexProvider
+                                                        .notifier,
+                                                  )
+                                                  .setIndex(18);
+                                            },
+                                          ),
+                                          const SizedBox(height: 24),
+                                          const ActiveDrivesPanel(),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 24),
+                                    // RIGHT COLUMN (Flex 2)
+                                    Expanded(
+                                      flex: 2, // Slightly narrower
+                                      child: Column(
+                                        children: [
+                                          // Program Distribution Chart
+                                          ProgramDistributionChart(
+                                            programData: programData,
+                                          ),
+                                          const SizedBox(height: 24),
+                                          const CollegeRunningCoursesPanel(),
+                                          const SizedBox(height: 24),
+                                          const CompanyRequestsPanel(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }
+                            },
                           ),
-                        ),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          flex: 3,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min, // shrink wrap
-                            children: [
-                              const StudentSnapshotPanel(),
-                              const SizedBox(height: 24),
-                              const CompanyRequestsPanel(),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  }
+                        ],
+                      );
+                    },
+                    loading: () => const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(50),
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+                    error: (err, stack) => Center(
+                      child: Text('Failed to load dashboard data: $err'),
+                    ),
+                  );
                 },
               ),
             ],

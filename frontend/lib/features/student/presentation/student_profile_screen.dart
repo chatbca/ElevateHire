@@ -3,13 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:image_picker/image_picker.dart'; // Added
 import '../../../core/theme/app_theme.dart';
+import '../../../core/services/image_service.dart'; // Added
 
 class StudentProfileScreen extends ConsumerStatefulWidget {
   const StudentProfileScreen({super.key});
 
   @override
-  ConsumerState<StudentProfileScreen> createState() => _StudentProfileScreenState();
+  ConsumerState<StudentProfileScreen> createState() =>
+      _StudentProfileScreenState();
 }
 
 class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
@@ -17,6 +20,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   Map<String, dynamic>? _collegeInfo;
   bool _isLoading = true;
   bool _isEditing = false;
+  bool _isUploadingPhoto = false; // Added state
 
   // Controllers for editable fields
   final _bioController = TextEditingController();
@@ -72,7 +76,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           .single();
 
       // Then get related data separately if IDs exist
-      Map<String, dynamic> enrichedProfile = Map<String, dynamic>.from(profileResponse);
+      Map<String, dynamic> enrichedProfile = Map<String, dynamic>.from(
+        profileResponse,
+      );
 
       // Get organization info if organization_id exists
       if (profileResponse['organization_id'] != null) {
@@ -143,7 +149,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           _studentProfile = enrichedProfile;
           _collegeInfo = enrichedProfile['organizations'];
           _isLoading = false;
-          
+
           // Populate controllers
           _bioController.text = enrichedProfile['bio'] ?? '';
           _phoneController.text = enrichedProfile['phone'] ?? '';
@@ -151,7 +157,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           _linkedinController.text = enrichedProfile['linkedin_url'] ?? '';
           _githubController.text = enrichedProfile['github_url'] ?? '';
           _portfolioController.text = enrichedProfile['portfolio_url'] ?? '';
-          
+
           // Populate skills and interests
           if (enrichedProfile['skills'] != null) {
             _skills.clear();
@@ -186,20 +192,23 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       final user = Supabase.instance.client.auth.currentUser;
       if (user == null) return;
 
-      await Supabase.instance.client.from('profiles').update({
-        'bio': _bioController.text.trim(),
-        'phone': _phoneController.text.trim(),
-        'address': _addressController.text.trim(),
-        'linkedin_url': _linkedinController.text.trim(),
-        'github_url': _githubController.text.trim(),
-        'portfolio_url': _portfolioController.text.trim(),
-        'skills': _skills,
-        'interests': _interests,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', user.id);
+      await Supabase.instance.client
+          .from('profiles')
+          .update({
+            'bio': _bioController.text.trim(),
+            'phone': _phoneController.text.trim(),
+            'address': _addressController.text.trim(),
+            'linkedin_url': _linkedinController.text.trim(),
+            'github_url': _githubController.text.trim(),
+            'portfolio_url': _portfolioController.text.trim(),
+            'skills': _skills,
+            'interests': _interests,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', user.id);
 
       setState(() => _isEditing = false);
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -208,7 +217,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           ),
         );
       }
-      
+
       await _loadStudentProfile(); // Refresh data
     } catch (e) {
       if (mounted) {
@@ -242,6 +251,106 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     }
   }
 
+  Future<void> _selectProfilePhoto() async {
+    // Show image source selection
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Select Profile Photo',
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 20),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded),
+              title: const Text('Camera'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
+    setState(() => _isUploadingPhoto = true);
+
+    try {
+      final user = Supabase.instance.client.auth.currentUser;
+      if (user == null) return;
+
+      final String? photoUrl = await ImageService().updateProfilePicture(
+        user.id,
+        source: source,
+      );
+
+      if (photoUrl != null) {
+        if (mounted) {
+          setState(() {
+            // Update local state with new URL
+            // HACK: Append timestamp to force refresh if URL is same (though ImageService uses unique, safety first)
+            final cleanUrl = photoUrl.split('?').first;
+            _studentProfile!['profile_photo_url'] =
+                '$cleanUrl?t=${DateTime.now().millisecondsSinceEpoch}';
+            _studentProfile!['profile_image_url'] =
+                '$cleanUrl?t=${DateTime.now().millisecondsSinceEpoch}'; // Handle both keys
+            _isLoading = false;
+          });
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Profile photo updated successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+
+          // No need to reload whole profile if we update state here,
+          // but reloading ensures consistency
+          // await _loadStudentProfile();
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to update profile photo'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error updating photo: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUploadingPhoto = false);
+      }
+    }
+  }
+
   Future<void> _launchUrl(String url) async {
     if (await canLaunchUrl(Uri.parse(url))) {
       await launchUrl(Uri.parse(url));
@@ -251,17 +360,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (_studentProfile == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Profile')),
-        body: const Center(
-          child: Text('Error loading profile'),
-        ),
+        body: const Center(child: Text('Error loading profile')),
       );
     }
 
@@ -303,23 +408,23 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             // Profile Header with College Verification
             _buildProfileHeader(),
             const SizedBox(height: 24),
-            
+
             // College Information Card
             _buildCollegeCard(),
             const SizedBox(height: 24),
-            
+
             // Personal Information
             _buildPersonalInfoCard(),
             const SizedBox(height: 24),
-            
+
             // Academic Information
             _buildAcademicInfoCard(),
             const SizedBox(height: 24),
-            
+
             // Skills & Interests
             _buildSkillsCard(),
             const SizedBox(height: 24),
-            
+
             // Social Links
             _buildSocialLinksCard(),
           ],
@@ -346,44 +451,79 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       child: Column(
         children: [
           // Profile Image
-          Stack(
-            children: [
-              CircleAvatar(
-                radius: 50,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                backgroundImage: _studentProfile!['profile_image_url'] != null
-                    ? NetworkImage(_studentProfile!['profile_image_url'])
-                    : null,
-                child: _studentProfile!['profile_image_url'] == null
-                    ? Icon(
-                        Icons.person_rounded,
-                        size: 50,
-                        color: Colors.white.withValues(alpha: 0.8),
-                      )
-                    : null,
-              ),
-              // College Verification Badge
-              if (_collegeInfo != null)
-                Positioned(
-                  bottom: 0,
-                  right: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(
-                      color: Colors.green,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.verified_rounded,
-                      color: Colors.white,
-                      size: 20,
+          GestureDetector(
+            onTap: _isEditing && !_isUploadingPhoto
+                ? _selectProfilePhoto
+                : null,
+            child: Stack(
+              children: [
+                CircleAvatar(
+                  radius: 50,
+                  backgroundColor: Colors.white.withValues(alpha: 0.2),
+                  backgroundImage: _studentProfile!['profile_photo_url'] != null
+                      ? NetworkImage(_studentProfile!['profile_photo_url'])
+                      : _studentProfile!['profile_image_url'] != null
+                      ? NetworkImage(_studentProfile!['profile_image_url'])
+                      : null,
+                  child: _isUploadingPhoto
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : (_studentProfile!['profile_photo_url'] == null &&
+                            _studentProfile!['profile_image_url'] == null)
+                      ? Icon(
+                          Icons.person_rounded,
+                          size: 50,
+                          color: Colors.white.withValues(alpha: 0.8),
+                        )
+                      : null,
+                ),
+                // College Verification Badge
+                if (_collegeInfo != null && !_isEditing)
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: Colors.green,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.verified_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                   ),
-                ),
-            ],
+
+                // Edit Icon Overlay
+                if (_isEditing && !_isUploadingPhoto)
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.camera_alt_rounded,
+                        color: AppTheme.primaryColor,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
-          
+
           // Name
           Text(
             _studentProfile!['full_name'] ?? 'Student',
@@ -393,7 +533,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               color: Colors.white,
             ),
           ),
-          
+
           // USN
           if (_studentProfile!['usn'] != null)
             Text(
@@ -403,7 +543,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 color: Colors.white.withValues(alpha: 0.9),
               ),
             ),
-          
+
           // Profile Completion
           const SizedBox(height: 16),
           Container(
@@ -428,7 +568,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
   Widget _buildCollegeCard() {
     if (_collegeInfo == null) return const SizedBox.shrink();
-    
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -479,7 +619,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       ),
               ),
               const SizedBox(width: 16),
-              
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -498,7 +638,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         ),
                         // Verified Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.green.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
@@ -546,13 +689,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               ),
             ],
           ),
-          
+
           if (_collegeInfo!['website'] != null) ...[
             const SizedBox(height: 16),
             InkWell(
               onTap: () => _launchUrl(_collegeInfo!['website']),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
@@ -611,7 +757,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          
+
           // Bio
           if (_isEditing)
             TextFormField(
@@ -623,11 +769,12 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 border: OutlineInputBorder(),
               ),
             )
-          else if (_studentProfile!['bio'] != null && _studentProfile!['bio'].isNotEmpty)
+          else if (_studentProfile!['bio'] != null &&
+              _studentProfile!['bio'].isNotEmpty)
             _buildInfoRow('Bio', _studentProfile!['bio']),
-          
+
           const SizedBox(height: 12),
-          
+
           // Phone
           if (_isEditing)
             TextFormField(
@@ -640,14 +787,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             )
           else
             _buildInfoRow('Phone', _studentProfile!['phone'] ?? 'Not provided'),
-          
+
           const SizedBox(height: 12),
-          
+
           // Email (read-only)
           _buildInfoRow('Email', _studentProfile!['email'] ?? 'Not available'),
-          
+
           const SizedBox(height: 12),
-          
+
           // Address
           if (_isEditing)
             TextFormField(
@@ -659,7 +806,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 prefixIcon: Icon(Icons.location_on_outlined),
               ),
             )
-          else if (_studentProfile!['address'] != null && _studentProfile!['address'].isNotEmpty)
+          else if (_studentProfile!['address'] != null &&
+              _studentProfile!['address'].isNotEmpty)
             _buildInfoRow('Address', _studentProfile!['address']),
         ],
       ),
@@ -670,7 +818,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     final department = _studentProfile!['college_departments'];
     final program = _studentProfile!['college_programs'];
     final batch = _studentProfile!['college_batches'];
-    
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -697,17 +845,30 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          
+
           _buildInfoRow('USN', _studentProfile!['usn'] ?? 'Not provided'),
           _buildInfoRow('Department', department?['name'] ?? 'Not specified'),
-          _buildInfoRow('Program', program != null 
-              ? '${program['name']} (${program['duration_years']} years)' 
-              : 'Not specified'),
-          _buildInfoRow('Batch', batch != null 
-              ? '${batch['name']} (${batch['start_year']}-${batch['end_year']})' 
-              : 'Not specified'),
-          _buildInfoRow('Current Semester', '${_studentProfile!['current_semester'] ?? 'N/A'}'),
-          _buildInfoRow('CGPA', '${_studentProfile!['cgpa'] ?? 'N/A'}', isLast: true),
+          _buildInfoRow(
+            'Program',
+            program != null
+                ? '${program['name']} (${program['duration_years']} years)'
+                : 'Not specified',
+          ),
+          _buildInfoRow(
+            'Batch',
+            batch != null
+                ? '${batch['name']} (${batch['start_year']}-${batch['end_year']})'
+                : 'Not specified',
+          ),
+          _buildInfoRow(
+            'Current Semester',
+            '${_studentProfile!['current_semester'] ?? 'N/A'}',
+          ),
+          _buildInfoRow(
+            'CGPA',
+            '${_studentProfile!['cgpa'] ?? 'N/A'}',
+            isLast: true,
+          ),
         ],
       ),
     );
@@ -740,7 +901,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          
+
           // Skills Section
           Text(
             'Technical Skills',
@@ -751,7 +912,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          
+
           if (_isEditing) ...[
             Row(
               children: [
@@ -778,7 +939,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
             const SizedBox(height: 8),
           ],
-          
+
           if (_skills.isNotEmpty)
             Wrap(
               spacing: 8,
@@ -786,10 +947,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               children: _skills.map((skill) {
                 return Chip(
                   label: Text(skill),
-                  deleteIcon: _isEditing ? const Icon(Icons.close, size: 18) : null,
-                  onDeleted: _isEditing ? () {
-                    setState(() => _skills.remove(skill));
-                  } : null,
+                  deleteIcon: _isEditing
+                      ? const Icon(Icons.close, size: 18)
+                      : null,
+                  onDeleted: _isEditing
+                      ? () {
+                          setState(() => _skills.remove(skill));
+                        }
+                      : null,
                   backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                 );
               }).toList(),
@@ -797,14 +962,11 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           else
             Text(
               'No skills added yet',
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                color: Colors.grey[600],
-              ),
+              style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[600]),
             ),
-          
+
           const SizedBox(height: 24),
-          
+
           // Interests Section
           Text(
             'Interests',
@@ -815,7 +977,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          
+
           if (_isEditing) ...[
             Row(
               children: [
@@ -842,7 +1004,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
             const SizedBox(height: 8),
           ],
-          
+
           if (_interests.isNotEmpty)
             Wrap(
               spacing: 8,
@@ -850,10 +1012,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               children: _interests.map((interest) {
                 return Chip(
                   label: Text(interest),
-                  deleteIcon: _isEditing ? const Icon(Icons.close, size: 18) : null,
-                  onDeleted: _isEditing ? () {
-                    setState(() => _interests.remove(interest));
-                  } : null,
+                  deleteIcon: _isEditing
+                      ? const Icon(Icons.close, size: 18)
+                      : null,
+                  onDeleted: _isEditing
+                      ? () {
+                          setState(() => _interests.remove(interest));
+                        }
+                      : null,
                   backgroundColor: Colors.green.withValues(alpha: 0.1),
                 );
               }).toList(),
@@ -861,10 +1027,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           else
             Text(
               'No interests added yet',
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                color: Colors.grey[600],
-              ),
+              style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[600]),
             ),
         ],
       ),
@@ -898,7 +1061,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          
+
           // LinkedIn
           if (_isEditing)
             TextFormField(
@@ -910,11 +1073,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 prefixIcon: Icon(Icons.work_outline_rounded),
               ),
             )
-          else if (_studentProfile!['linkedin_url'] != null && _studentProfile!['linkedin_url'].isNotEmpty)
-            _buildSocialLinkRow('LinkedIn', _studentProfile!['linkedin_url'], Icons.work_outline_rounded),
-          
+          else if (_studentProfile!['linkedin_url'] != null &&
+              _studentProfile!['linkedin_url'].isNotEmpty)
+            _buildSocialLinkRow(
+              'LinkedIn',
+              _studentProfile!['linkedin_url'],
+              Icons.work_outline_rounded,
+            ),
+
           const SizedBox(height: 12),
-          
+
           // GitHub
           if (_isEditing)
             TextFormField(
@@ -926,11 +1094,16 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 prefixIcon: Icon(Icons.code_rounded),
               ),
             )
-          else if (_studentProfile!['github_url'] != null && _studentProfile!['github_url'].isNotEmpty)
-            _buildSocialLinkRow('GitHub', _studentProfile!['github_url'], Icons.code_rounded),
-          
+          else if (_studentProfile!['github_url'] != null &&
+              _studentProfile!['github_url'].isNotEmpty)
+            _buildSocialLinkRow(
+              'GitHub',
+              _studentProfile!['github_url'],
+              Icons.code_rounded,
+            ),
+
           const SizedBox(height: 12),
-          
+
           // Portfolio
           if (_isEditing)
             TextFormField(
@@ -942,8 +1115,13 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 prefixIcon: Icon(Icons.web_rounded),
               ),
             )
-          else if (_studentProfile!['portfolio_url'] != null && _studentProfile!['portfolio_url'].isNotEmpty)
-            _buildSocialLinkRow('Portfolio', _studentProfile!['portfolio_url'], Icons.web_rounded),
+          else if (_studentProfile!['portfolio_url'] != null &&
+              _studentProfile!['portfolio_url'].isNotEmpty)
+            _buildSocialLinkRow(
+              'Portfolio',
+              _studentProfile!['portfolio_url'],
+              Icons.web_rounded,
+            ),
         ],
       ),
     );
@@ -1023,11 +1201,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 ],
               ),
             ),
-            Icon(
-              Icons.open_in_new_rounded,
-              size: 16,
-              color: Colors.grey[600],
-            ),
+            Icon(Icons.open_in_new_rounded, size: 16, color: Colors.grey[600]),
           ],
         ),
       ),

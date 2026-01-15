@@ -105,5 +105,17 @@ class NetworkRepository {
     }
   }
 
+  /// Clears chat history with a specific user.
+  Future<void> clearChatHistory(String targetUserId) async {
+    try {
+      await _client.rpc(
+        'clear_chat_history',
+        params: {'target_user_id': targetUserId},
+      );
+    } catch (e) {
+      throw Exception('Failed to clear chat: $e');
+    }
+  }
+
   // (Messaging methods will be added later)
 }

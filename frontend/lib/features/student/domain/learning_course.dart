@@ -93,7 +93,7 @@ class LearningCourse {
       domainType: json['domain_type'],
       durationHours: json['estimated_duration_weeks'] ?? 0,
       rating: 4.5,
-      studentsEnrolled: 0,
+      studentsEnrolled: json['enrollment_count'] ?? 0,
       hasCertificate: json['has_certificate'] ?? false,
       skillPoints: json['skill_points'] ?? 0,
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
