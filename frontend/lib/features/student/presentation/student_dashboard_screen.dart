@@ -7,6 +7,7 @@ import 'student_profile_screen_simple.dart';
 import 'resume_builder_launcher.dart';
 import 'certifications_screen.dart';
 import 'widgets/student_sidebar.dart';
+import 'projects/student_projects_screen.dart';
 
 import 'widgets/recent_activities_panel.dart';
 import 'widgets/upcoming_events_panel.dart';
@@ -49,27 +50,28 @@ class _StudentDashboardScreenState
         return const StudentProfileScreenSimple();
       },
     ),
-    // 2. Resume Builder
+    // 2. My Projects
+    const StudentProjectsScreen(),
+    // 3. Resume Builder
     const ResumeBuilderLauncher(),
-    // 3. Job Applications / Jobs
+    // 4. Job Applications / Jobs
     const JobListingScreen(),
-    // 4. Interview Prep
+    // 5. Interview Prep
     const InterviewLandingScreen(),
 
     // 6. Learning Paths
-    // 6. Learning Paths Hub
     const LearningCatalogScreen(),
     // 7. Certifications
     const CertificationsScreen(),
     // 8. Practice Arena Hub
     const PracticeArenaScreen(),
-    // 9. Mock Tests
+    // 9. Mock Tests / Aptitude
     const AptitudeHomeScreen(),
-    // 9. Events (Consolidated)
+    // 10. Events (Consolidated)
     const StudentEventsScreen(),
-    // 10. Messages (Was 13)
+    // 11. My Network
     const NetworkScreen(),
-    // 11. My Analytics
+    // 12. My Analytics
     const StudentAnalyticsScreen(),
   ];
 
@@ -91,7 +93,7 @@ class _StudentDashboardScreenState
                     isMobile: true, // New flag to hide collapse button
                     onToggleCollapse: () {}, // Noop in drawer
                     onItemSelected: (index) {
-                      if (index == 12) {
+                      if (index == 13) {
                         _handleLogout();
                       } else {
                         setState(() => _selectedIndex = index);
@@ -129,7 +131,7 @@ class _StudentDashboardScreenState
                     setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
                   },
                   onItemSelected: (index) {
-                    if (index == 12) {
+                    if (index == 13) {
                       _handleLogout();
                     } else {
                       setState(() => _selectedIndex = index);

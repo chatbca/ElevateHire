@@ -7,7 +7,7 @@ class StudentSidebar extends StatefulWidget {
   final Function(int) onItemSelected;
   final bool isCollapsed;
   final VoidCallback onToggleCollapse;
-  final bool isMobile; // New parameter
+  final bool isMobile;
 
   const StudentSidebar({
     super.key,
@@ -15,14 +15,40 @@ class StudentSidebar extends StatefulWidget {
     required this.onItemSelected,
     required this.isCollapsed,
     required this.onToggleCollapse,
-    this.isMobile = false, // Default to false
+    this.isMobile = false,
   });
 
   @override
   State<StudentSidebar> createState() => _StudentSidebarState();
 }
 
-class _StudentSidebarState extends State<StudentSidebar> {
+class _StudentSidebarState extends State<StudentSidebar>
+    with TickerProviderStateMixin {
+  int? _hoveredIndex;
+  late AnimationController _pulseController;
+  late AnimationController _shimmerController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    )..repeat(reverse: true);
+
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    _shimmerController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedContainer(
@@ -31,167 +57,85 @@ class _StudentSidebarState extends State<StudentSidebar> {
       height: double.infinity,
       curve: Curves.easeInOut,
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white, Colors.blue.shade50.withOpacity(0.3)],
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withValues(alpha: 0.1),
-            blurRadius: 20,
+            color: AppTheme.primaryColor.withOpacity(0.08),
+            blurRadius: 30,
             offset: const Offset(4, 0),
+            spreadRadius: 0,
+          ),
+          BoxShadow(
+            color: Colors.blue.shade100.withOpacity(0.05),
+            blurRadius: 60,
+            offset: const Offset(8, 0),
           ),
         ],
+        borderRadius: const BorderRadius.only(
+          topRight: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
       ),
       child: Column(
         children: [
-          // Logo Area
-          AnimatedCrossFade(
-            duration: const Duration(milliseconds: 300),
-            crossFadeState: widget.isCollapsed
-                ? CrossFadeState.showFirst
-                : CrossFadeState.showSecond,
-            firstChild: Column(
-              children: [
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: widget.onToggleCollapse,
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.keyboard_double_arrow_right_rounded,
-                      color: Colors.grey,
-                      size: 24,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: 100,
-                  height: 100,
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ],
-            ),
-            secondChild: Container(
-              padding: EdgeInsets.zero,
-              width: 400,
-              child: Column(
-                children: [
-                  const SizedBox(height: 8),
-                  // Toggle Button aligned to right
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
-                      child: IconButton(
-                        onPressed: widget.onToggleCollapse,
-                        visualDensity: VisualDensity.compact,
-                        icon: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.grey[50],
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(
-                            Icons.keyboard_double_arrow_left_rounded,
-                            color: Colors.grey,
-                            size: 20,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Logo
-                  SizedBox(
-                    width: 300,
-                    child: Image.asset(
-                      'assets/images/logo.png',
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  Text(
-                    'ElevateHire',
-                    style: GoogleFonts.outfit(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
-                      height: 0.9,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  Text(
-                    'Student Portal',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.grey[500],
-                      height: 1.0,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                ],
-              ),
-            ),
-          ),
+          // Logo Area with animations
+          _buildLogoArea(),
 
           // Navigation Items
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
-                _buildSectionHeader('Dashboard'),
+                _buildSectionHeader('Dashboard', 0),
                 _buildNavItem(0, 'Home', Icons.dashboard_rounded),
                 _buildNavItem(1, 'My Profile', Icons.person_rounded),
+                _buildNavItem(2, 'My Projects', Icons.work_outline_rounded),
 
                 const SizedBox(height: 24),
-                _buildSectionHeader('Career Tools'),
-                _buildNavItem(2, 'Resume Builder', Icons.description_rounded),
-                _buildNavItem(3, 'Job Applications', Icons.work_rounded),
-                _buildNavItem(4, 'Interview Prep', Icons.video_call_rounded),
+                _buildSectionHeader('Career Tools', 2),
+                _buildNavItem(3, 'Resume Builder', Icons.description_rounded),
+                _buildNavItem(4, 'Job Applications', Icons.work_rounded),
+                _buildNavItem(5, 'Interview Prep', Icons.video_call_rounded),
 
                 const SizedBox(height: 24),
-                _buildSectionHeader('Learning & Growth'),
-                _buildNavItem(5, 'Learning Paths', Icons.school_rounded),
+                _buildSectionHeader('Learning & Growth', 5),
+                _buildNavItem(6, 'Learning Paths', Icons.school_rounded),
                 _buildNavItem(
-                  6,
+                  7,
                   'Certifications',
                   Icons.workspace_premium_rounded,
                 ),
                 _buildNavItem(
-                  7,
+                  8,
                   'Practice Arena',
                   Icons.sports_esports_rounded,
                 ),
-                _buildNavItem(8, 'Aptitude Tests', Icons.quiz_rounded),
+                _buildNavItem(9, 'Aptitude Tests', Icons.quiz_rounded),
 
                 const SizedBox(height: 24),
-                _buildSectionHeader('Events & Opportunities'),
-                _buildNavItem(9, 'Events', Icons.event_rounded),
+                _buildSectionHeader('Events & Opportunities', 9),
+                _buildNavItem(10, 'Events', Icons.event_rounded),
 
                 const SizedBox(height: 24),
-                const SizedBox(height: 24),
-                _buildSectionHeader('Connect'),
-                _buildNavItem(10, 'My Network', Icons.network_locked_rounded),
+                _buildSectionHeader('Connect', 10),
+                _buildNavItem(11, 'My Network', Icons.network_locked_rounded),
 
                 const SizedBox(height: 24),
-                _buildSectionHeader('Progress & Analytics'),
-                _buildNavItem(11, 'My Analytics', Icons.bar_chart_rounded),
+                _buildSectionHeader('Progress & Analytics', 11),
+                _buildNavItem(12, 'My Analytics', Icons.bar_chart_rounded),
               ],
             ),
           ),
 
-          // Logout
+          // Logout with special styling
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: _buildNavItem(
-              12,
+              13,
               'Logout',
               Icons.logout_rounded,
               isDestructive: true,
@@ -202,19 +146,162 @@ class _StudentSidebarState extends State<StudentSidebar> {
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    if (widget.isCollapsed) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(left: 16, bottom: 8),
-      child: Text(
-        title.toUpperCase(),
-        style: GoogleFonts.outfit(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: Colors.grey[400],
-          letterSpacing: 1.2,
+  Widget _buildLogoArea() {
+    return AnimatedCrossFade(
+      duration: const Duration(milliseconds: 300),
+      crossFadeState: widget.isCollapsed
+          ? CrossFadeState.showFirst
+          : CrossFadeState.showSecond,
+      firstChild: Column(
+        children: [
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: widget.onToggleCollapse,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Colors.grey.shade100, Colors.grey.shade50],
+                ),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.keyboard_double_arrow_right_rounded,
+                color: Colors.grey.shade600,
+                size: 24,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          AnimatedBuilder(
+            animation: _pulseController,
+            builder: (context, child) {
+              return Transform.scale(
+                scale: 1.0 + (_pulseController.value * 0.05),
+                child: SizedBox(
+                  width: 100,
+                  height: 100,
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      secondChild: Container(
+        padding: EdgeInsets.zero,
+        width: 400,
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8.0),
+                child: IconButton(
+                  onPressed: widget.onToggleCollapse,
+                  visualDensity: VisualDensity.compact,
+                  icon: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Colors.grey.shade100, Colors.grey.shade50],
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.keyboard_double_arrow_left_rounded,
+                      color: Colors.grey.shade600,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _pulseController,
+              builder: (context, child) {
+                return Transform.scale(
+                  scale: 1.0 + (_pulseController.value * 0.03),
+                  child: SizedBox(
+                    width: 300,
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                );
+              },
+            ),
+            ShaderMask(
+              shaderCallback: (bounds) => LinearGradient(
+                colors: [AppTheme.primaryColor, AppTheme.primaryColor],
+              ).createShader(bounds),
+              child: Text(
+                'ElevateHire',
+                style: GoogleFonts.outfit(
+                  fontSize: 32,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  height: 0.9,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            Text(
+              'Student Portal',
+              style: GoogleFonts.outfit(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade500,
+                height: 1.0,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, int sectionIndex) {
+    if (widget.isCollapsed) return const SizedBox.shrink();
+
+    return TweenAnimationBuilder<double>(
+      duration: Duration(milliseconds: 300 + (sectionIndex * 50)),
+      tween: Tween(begin: 0.0, end: 1.0),
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(-20 * (1 - value), 0),
+            child: Padding(
+              padding: const EdgeInsets.only(left: 16, bottom: 8),
+              child: Text(
+                title.toUpperCase(),
+                style: GoogleFonts.outfit(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey.shade600,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -225,89 +312,191 @@ class _StudentSidebarState extends State<StudentSidebar> {
     bool isDestructive = false,
   }) {
     final isSelected = widget.selectedIndex == index;
+    final isHovered = _hoveredIndex == index;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => widget.onItemSelected(index),
-          borderRadius: BorderRadius.circular(50),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.isCollapsed ? 0 : 16,
-              vertical: 12,
-            ),
-            decoration: BoxDecoration(
-              gradient: isSelected
-                  ? LinearGradient(
-                      colors: [
-                        AppTheme.primaryColor.withValues(alpha: 0.15),
-                        AppTheme.primaryColor.withValues(alpha: 0.05),
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    )
-                  : null,
-              borderRadius: BorderRadius.circular(
-                50,
-              ), // Pill shape for purely rounded ends
-            ),
-            child: widget.isCollapsed
-                ? Center(
-                    child: Icon(
-                      icon,
-                      size: 24,
-                      color: isDestructive
-                          ? Colors.red[400]
-                          : isSelected
-                          ? AppTheme.primaryColor
-                          : Colors.grey[500],
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hoveredIndex = index),
+        onExit: (_) => setState(() => _hoveredIndex = null),
+        child: TweenAnimationBuilder<double>(
+          duration: const Duration(milliseconds: 200),
+          tween: Tween(begin: 1.0, end: isHovered ? 1.02 : 1.0),
+          curve: Curves.easeOut,
+          builder: (context, scale, child) {
+            return Transform.scale(
+              scale: scale,
+              child: Material(
+                color: Colors.transparent,
+                elevation: isHovered ? 4 : 0,
+                borderRadius: BorderRadius.circular(16),
+                shadowColor: isDestructive
+                    ? Colors.red.withOpacity(0.2)
+                    : AppTheme.primaryColor.withOpacity(0.2),
+                child: InkWell(
+                  onTap: () => widget.onItemSelected(index),
+                  borderRadius: BorderRadius.circular(24),
+                  splashColor: isDestructive
+                      ? Colors.red.withOpacity(0.1)
+                      : AppTheme.primaryColor.withOpacity(0.1),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.isCollapsed ? 0 : 16,
+                      vertical: 14,
                     ),
-                  )
-                : Row(
-                    children: [
-                      Icon(
-                        icon,
-                        size: 22,
-                        color: isDestructive
-                            ? Colors.red[400]
-                            : isSelected
-                            ? AppTheme.primaryColor
-                            : Colors.grey[500],
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: GoogleFonts.outfit(
-                            fontSize: 14,
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: isDestructive
-                                ? Colors.red[400]
-                                : isSelected
-                                ? AppTheme.primaryColor
-                                : Colors.grey[600],
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? (isDestructive
+                                ? Colors.red.shade400
+                                : AppTheme.primaryColor)
+                          : null,
+                      gradient: !isSelected && isHovered
+                          ? LinearGradient(
+                              colors: [
+                                Colors.grey.shade100,
+                                Colors.grey.shade50,
+                              ],
+                            )
+                          : null,
+                      borderRadius: BorderRadius.circular(24),
+                      border: isSelected
+                          ? null
+                          : Border.all(
+                              color: isHovered
+                                  ? AppTheme.primaryColor.withOpacity(0.2)
+                                  : Colors.transparent,
+                              width: 1,
+                            ),
+                    ),
+                    child: Stack(
+                      children: [
+                        if (isSelected)
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            child: AnimatedBuilder(
+                              animation: _pulseController,
+                              builder: (context, child) {
+                                return Container(
+                                  width: 4,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryColor.withOpacity(
+                                      0.8 + (_pulseController.value * 0.2),
+                                    ),
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (isSelected) ...[
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: AppTheme.primaryColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
+                        widget.isCollapsed
+                            ? Center(
+                                child: TweenAnimationBuilder<double>(
+                                  duration: const Duration(milliseconds: 200),
+                                  tween: Tween(
+                                    begin: 0.0,
+                                    end: isHovered ? -5.0 : 0.0,
+                                  ),
+                                  builder: (context, rotation, child) {
+                                    return Transform.rotate(
+                                      angle: rotation * (3.14159 / 180),
+                                      child: Icon(
+                                        icon,
+                                        size: 24,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : isDestructive
+                                            ? Colors.red.shade400
+                                            : Colors.grey.shade600,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              )
+                            : Row(
+                                children: [
+                                  TweenAnimationBuilder<double>(
+                                    duration: const Duration(milliseconds: 200),
+                                    tween: Tween(
+                                      begin: 0.0,
+                                      end: isHovered ? -5.0 : 0.0,
+                                    ),
+                                    builder: (context, rotation, child) {
+                                      return Transform.rotate(
+                                        angle: rotation * (3.14159 / 180),
+                                        child: Icon(
+                                          icon,
+                                          size: 22,
+                                          color: isSelected
+                                              ? Colors.white
+                                              : isDestructive
+                                              ? Colors.red.shade400
+                                              : Colors.grey.shade600,
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      title,
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 14,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : isDestructive
+                                            ? Colors.red.shade400
+                                            : Colors.grey.shade700,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (isSelected)
+                                    AnimatedBuilder(
+                                      animation: _pulseController,
+                                      builder: (context, child) {
+                                        return Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withOpacity(
+                                              0.7 +
+                                                  (_pulseController.value *
+                                                      0.3),
+                                            ),
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.white.withOpacity(
+                                                  0.5,
+                                                ),
+                                                blurRadius:
+                                                    4 +
+                                                    (_pulseController.value *
+                                                        4),
+                                                spreadRadius:
+                                                    _pulseController.value * 2,
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                ],
+                              ),
                       ],
-                    ],
+                    ),
                   ),
-          ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

@@ -59,7 +59,7 @@ class _DashboardStatsPanelState extends ConsumerState<DashboardStatsPanel> {
     final applicationsCount = data['applications_sent'] ?? 0;
     final skillScore = data['skill_score'] ?? 0;
     final assessmentsCount = data['assessments_completed'] ?? 0;
-    final eventsCount = data['events_attended'] ?? 0;
+    final coursesCount = data['courses_enrolled'] ?? 0;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -128,12 +128,12 @@ class _DashboardStatsPanelState extends ConsumerState<DashboardStatsPanel> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: _StatCard(
-                      label: 'Events',
-                      subLabel: 'Attended',
-                      value: '$eventsCount',
-                      icon: Icons.calendar_today,
-                      color: Colors.purple,
-                      footer: 'This semester',
+                      label: 'Courses',
+                      subLabel: 'Enrolled',
+                      value: '$coursesCount',
+                      icon: Icons.school_rounded,
+                      color: AppTheme.primaryColor,
+                      footer: 'Active',
                     ),
                   ),
                 ],
@@ -188,12 +188,12 @@ class _DashboardStatsPanelState extends ConsumerState<DashboardStatsPanel> {
             const SizedBox(width: 16),
             Expanded(
               child: _StatCard(
-                label: 'Events',
-                subLabel: 'Attended',
-                value: '$eventsCount',
-                icon: Icons.calendar_today,
-                color: Colors.purple,
-                footer: 'This semester',
+                label: 'Courses',
+                subLabel: 'Enrolled',
+                value: '$coursesCount',
+                icon: Icons.school_rounded,
+                color: AppTheme.primaryColor,
+                footer: 'Active',
               ),
             ),
           ],

@@ -805,4 +805,85 @@ class CollegeRepository {
         .eq('program_id', programId)
         .order('start_year', ascending: false);
   }
+  // =====================================================
+  // CERTIFICATION MANAGEMENT
+  // =====================================================
+
+  /// Fetch pending certifications for the college
+  Future<List<Map<String, dynamic>>> getPendingCertifications({
+    required String collegeId,
+  }) async {
+    try {
+      final response = await _supabase
+          .from('view_college_verification_queue')
+          .select()
+          .eq('college_id', collegeId)
+          .order('created_at', ascending: false);
+
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      // If view doesn't exist, fallback to direct query (for safety)
+      final response = await _supabase
+          .from('student_certifications')
+          .select(
+            '*, profiles:student_id(full_name, email, enroll_no), certification_providers(name)',
+          )
+          .eq('validation_status', 'pending')
+          .order('created_at', ascending: false);
+
+      return List<Map<String, dynamic>>.from(response);
+    }
+  }
+
+  /// Fetch ALL certifications for the college (all statuses)
+  Future<List<Map<String, dynamic>>> getAllCertifications({
+    required String collegeId,
+    String? status, // optional filter by status
+  }) async {
+    try {
+      var query = _supabase
+          .from('view_college_all_certifications')
+          .select()
+          .eq('college_id', collegeId);
+
+      if (status != null) {
+        query = query.eq('validation_status', status);
+      }
+
+      final response = await query;
+      return List<Map<String, dynamic>>.from(response);
+    } catch (e) {
+      print('Error fetching all certifications: $e');
+      return [];
+    }
+  }
+
+  /// Update certification status (Approve/Reject)
+  Future<void> updateCertificationStatus({
+    required String certificationId,
+    required String status, // 'college_verified' or 'rejected'
+    String? rejectionReason,
+  }) async {
+    final Map<String, dynamic> updates = {
+      'validation_status': status,
+      'verified_at': DateTime.now().toIso8601String(),
+    };
+
+    if (status == 'college_verified') {
+      updates['trust_level'] = 100;
+      // Award skill points for approval (base 50 points for college verification)
+      updates['skill_points_awarded'] = 50;
+    } else if (status == 'rejected') {
+      if (rejectionReason != null) {
+        updates['rejection_reason'] = rejectionReason;
+      }
+      updates['trust_level'] = 0;
+      updates['skill_points_awarded'] = 0;
+    }
+
+    await _supabase
+        .from('student_certifications')
+        .update(updates)
+        .eq('id', certificationId);
+  }
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/certification_providers.dart';
 
@@ -9,19 +9,24 @@ class AddCertificationDialog extends ConsumerStatefulWidget {
   const AddCertificationDialog({super.key});
 
   @override
-  ConsumerState<AddCertificationDialog> createState() => _AddCertificationDialogState();
+  ConsumerState<AddCertificationDialog> createState() =>
+      _AddCertificationDialogState();
 }
 
-class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog> {
+class _AddCertificationDialogState
+    extends ConsumerState<AddCertificationDialog> {
   final _formKey = GlobalKey<FormState>();
   final _certificateNameController = TextEditingController();
   final _certificateIdController = TextEditingController();
   final _certificateUrlController = TextEditingController();
-  
+  final _customProviderController = TextEditingController(); // NEW
+
   String? _selectedProviderId;
+  bool _isCustomProvider = false; // NEW
   DateTime? _issueDate;
   DateTime? _expiryDate;
-  String? _selectedFilePath;
+
+  PlatformFile? _selectedFile; // Changed from String? _selectedFilePath
   bool _isLoading = false;
 
   @override
@@ -29,6 +34,7 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
     _certificateNameController.dispose();
     _certificateIdController.dispose();
     _certificateUrlController.dispose();
+    _customProviderController.dispose(); // NEW
     super.dispose();
   }
 
@@ -38,10 +44,7 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
 
     return Dialog(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: 600,
-          maxHeight: 700,
-        ),
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
         child: Container(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -66,9 +69,9 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                   ),
                 ],
               ),
-              
+
               const SizedBox(height: 24),
-              
+
               // Form
               Flexible(
                 child: Form(
@@ -79,34 +82,40 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                       children: [
                         // Certificate Provider
                         _buildProviderDropdown(providersAsync),
-                        
+
+                        // Custom Provider Name (Conditional)
+                        if (_isCustomProvider) ...[
+                          const SizedBox(height: 20),
+                          _buildCustomProviderField(),
+                        ],
+
                         const SizedBox(height: 20),
-                        
+
                         // Certificate Name
                         _buildCertificateNameField(),
-                        
+
                         const SizedBox(height: 20),
-                        
+
                         // Certificate ID
                         _buildCertificateIdField(),
-                        
+
                         const SizedBox(height: 20),
-                        
+
                         // Certificate URL
                         _buildCertificateUrlField(),
-                        
+
                         const SizedBox(height: 20),
-                        
+
                         // Dates Row
                         _buildDatesRow(),
-                        
+
                         const SizedBox(height: 20),
-                        
+
                         // File Upload
                         _buildFileUpload(),
-                        
+
                         const SizedBox(height: 24),
-                        
+
                         // Info Box
                         _buildInfoBox(),
                       ],
@@ -114,15 +123,17 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                   ),
                 ),
               ),
-              
+
               const SizedBox(height: 24),
-              
+
               // Action Buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   OutlinedButton(
-                    onPressed: _isLoading ? null : () => Navigator.of(context).pop(),
+                    onPressed: _isLoading
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     child: const Text('Cancel'),
                   ),
                   const SizedBox(width: 16),
@@ -145,7 +156,9 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
     );
   }
 
-  Widget _buildProviderDropdown(AsyncValue<List<Map<String, dynamic>>> providersAsync) {
+  Widget _buildProviderDropdown(
+    AsyncValue<List<Map<String, dynamic>>> providersAsync,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -182,7 +195,7 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                 ),
               );
             }
-            
+
             // Use simple text-only dropdown to avoid layout issues
             return DropdownButtonFormField<String>(
               initialValue: _selectedProviderId,
@@ -191,7 +204,10 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
@@ -199,24 +215,40 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                 }
                 return null;
               },
-              items: providers.map((provider) {
-                final displayText = '${provider['name']} (${provider['trust_score']}%)';
-                return DropdownMenuItem<String>(
-                  value: provider['id'],
+              items: [
+                ...providers.map((provider) {
+                  final displayText =
+                      '${provider['name']} (${provider['trust_score']}%)';
+                  return DropdownMenuItem<String>(
+                    value: provider['id'],
+                    child: Text(
+                      displayText,
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  );
+                }),
+                // Add "Other" option
+                DropdownMenuItem<String>(
+                  value: 'OTHER',
                   child: Text(
-                    displayText,
+                    'Other / Not Listed',
                     style: GoogleFonts.outfit(
                       fontWeight: FontWeight.w500,
                       fontSize: 14,
+                      color: AppTheme.primaryColor,
                     ),
-                    overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
                   ),
-                );
-              }).toList(),
+                ),
+              ],
               onChanged: (value) {
                 setState(() {
                   _selectedProviderId = value;
+                  _isCustomProvider = value == 'OTHER';
                 });
               },
               isExpanded: true,
@@ -282,6 +314,36 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
     );
   }
 
+  Widget _buildCustomProviderField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Provider Name *',
+          style: GoogleFonts.outfit(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.textColor,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: _customProviderController,
+          decoration: InputDecoration(
+            hintText: 'Enter the name of the issuing organization',
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          validator: (value) {
+            if (_isCustomProvider && (value == null || value.trim().isEmpty)) {
+              return 'Please enter provider name';
+            }
+            return null;
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildCertificateNameField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,9 +361,7 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
           controller: _certificateNameController,
           decoration: InputDecoration(
             hintText: 'e.g., Machine Learning Specialization',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
@@ -331,9 +391,7 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
           controller: _certificateIdController,
           decoration: InputDecoration(
             hintText: 'Certificate ID or number (if available)',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
       ],
@@ -357,9 +415,7 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
           controller: _certificateUrlController,
           decoration: InputDecoration(
             hintText: 'Public verification URL (if available)',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           validator: (value) {
             if (value != null && value.isNotEmpty) {
@@ -407,7 +463,9 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                             ? '${_issueDate!.day}/${_issueDate!.month}/${_issueDate!.year}'
                             : 'Select date',
                         style: GoogleFonts.outfit(
-                          color: _issueDate != null ? AppTheme.textColor : Colors.grey[600],
+                          color: _issueDate != null
+                              ? AppTheme.textColor
+                              : Colors.grey[600],
                         ),
                       ),
                       const Icon(Icons.calendar_today, size: 20),
@@ -448,7 +506,9 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
                             ? '${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}'
                             : 'No expiry',
                         style: GoogleFonts.outfit(
-                          color: _expiryDate != null ? AppTheme.textColor : Colors.grey[600],
+                          color: _expiryDate != null
+                              ? AppTheme.textColor
+                              : Colors.grey[600],
                         ),
                       ),
                       const Icon(Icons.calendar_today, size: 20),
@@ -490,22 +550,30 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
             child: Column(
               children: [
                 Icon(
-                  _selectedFilePath != null ? Icons.check_circle : Icons.cloud_upload,
+                  _selectedFile != null
+                      ? Icons.check_circle
+                      : Icons.cloud_upload,
                   size: 48,
-                  color: _selectedFilePath != null ? Colors.green : Colors.grey[400],
+                  color: _selectedFile != null
+                      ? Colors.green
+                      : Colors.grey[400],
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  _selectedFilePath != null
-                      ? 'File selected: ${_selectedFilePath!.split('/').last}'
+                  _selectedFile != null
+                      ? 'File selected: ${_selectedFile!.name}'
                       : 'Click to upload certificate image/PDF',
                   style: GoogleFonts.outfit(
-                    color: _selectedFilePath != null ? Colors.green[700] : Colors.grey[600],
-                    fontWeight: _selectedFilePath != null ? FontWeight.w600 : FontWeight.normal,
+                    color: _selectedFile != null
+                        ? Colors.green[700]
+                        : Colors.grey[600],
+                    fontWeight: _selectedFile != null
+                        ? FontWeight.w600
+                        : FontWeight.normal,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                if (_selectedFilePath == null) ...[
+                if (_selectedFile == null) ...[
                   const SizedBox(height: 8),
                   Text(
                     'Supported formats: JPG, PNG, PDF (Max 10MB)',
@@ -538,10 +606,7 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
           Expanded(
             child: Text(
               'Your certificate will be automatically validated using our smart validation engine. This may take a few minutes.',
-              style: GoogleFonts.outfit(
-                fontSize: 12,
-                color: Colors.blue[700],
-              ),
+              style: GoogleFonts.outfit(fontSize: 12, color: Colors.blue[700]),
             ),
           ),
         ],
@@ -570,24 +635,22 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
 
   Future<void> _pickFile() async {
     try {
-      final ImagePicker picker = ImagePicker();
-      final XFile? file = await picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 2048,
-        maxHeight: 2048,
-        imageQuality: 85,
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'png', 'jpeg', 'pdf'],
+        withData: true, // Needed for Web to get bytes
       );
 
-      if (file != null) {
+      if (result != null && result.files.isNotEmpty) {
         setState(() {
-          _selectedFilePath = file.path;
+          _selectedFile = result.files.first;
         });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error picking file: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error picking file: $e')));
       }
     }
   }
@@ -600,25 +663,34 @@ class _AddCertificationDialogState extends ConsumerState<AddCertificationDialog>
     });
 
     try {
-      await ref.read(certificationNotifierProvider.notifier).addCertification(
-        certificateName: _certificateNameController.text.trim(),
-        providerId: _selectedProviderId!,
-        certificateId: _certificateIdController.text.trim().isNotEmpty 
-            ? _certificateIdController.text.trim() 
-            : null,
-        certificateUrl: _certificateUrlController.text.trim().isNotEmpty 
-            ? _certificateUrlController.text.trim() 
-            : null,
-        issueDate: _issueDate,
-        expiryDate: _expiryDate,
-        filePath: _selectedFilePath,
-      );
+      await ref
+          .read(certificationNotifierProvider.notifier)
+          .addCertification(
+            certificateName: _certificateNameController.text.trim(),
+            providerId: _isCustomProvider
+                ? null
+                : _selectedProviderId, // Pass null if custom
+            issuerName: _isCustomProvider
+                ? _customProviderController.text.trim()
+                : null, // Pass custom name
+            certificateId: _certificateIdController.text.trim().isNotEmpty
+                ? _certificateIdController.text.trim()
+                : null,
+            certificateUrl: _certificateUrlController.text.trim().isNotEmpty
+                ? _certificateUrlController.text.trim()
+                : null,
+            issueDate: _issueDate,
+            expiryDate: _expiryDate,
+            file: _selectedFile,
+          );
 
       if (mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Certificate added successfully! Validation in progress...'),
+            content: Text(
+              'Certificate added successfully! Validation in progress...',
+            ),
             backgroundColor: Colors.green,
           ),
         );

@@ -9,6 +9,7 @@ import 'widgets/invite_students_dialog.dart';
 import 'widgets/student_filters_panel.dart';
 import 'widgets/bulk_message_dialog.dart';
 import '../../data/college_providers.dart';
+import '../verification/certificate_verification_screen.dart';
 
 class StudentManagementScreen extends ConsumerStatefulWidget {
   const StudentManagementScreen({super.key});
@@ -23,7 +24,7 @@ class _StudentManagementScreenState
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
-  
+
   // Enhanced state management
   String _searchQuery = '';
   String _selectedDepartment = 'All';
@@ -101,6 +102,19 @@ class _StudentManagementScreenState
                     Row(
                       children: [
                         OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const CertificateVerificationScreen(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.verified_user_outlined),
+                          label: const Text('Verify Certificates'),
+                        ),
+                        const SizedBox(width: 16),
+                        OutlinedButton.icon(
                           onPressed: () => _exportStudentData(),
                           icon: const Icon(Icons.download_rounded),
                           label: const Text('Export Data'),
@@ -132,14 +146,14 @@ class _StudentManagementScreenState
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Stats Panel
                 const StudentStatsPanel(),
-                
+
                 const SizedBox(height: 24),
-                
+
                 // Search and Filter Bar
                 Row(
                   children: [
@@ -162,10 +176,16 @@ class _StudentManagementScreenState
                                   icon: const Icon(Icons.clear_rounded),
                                 ),
                               IconButton(
-                                onPressed: () => setState(() => _showFilters = !_showFilters),
+                                onPressed: () => setState(
+                                  () => _showFilters = !_showFilters,
+                                ),
                                 icon: Icon(
-                                  _showFilters ? Icons.filter_list_off : Icons.filter_list,
-                                  color: _showFilters ? AppTheme.primaryColor : null,
+                                  _showFilters
+                                      ? Icons.filter_list_off
+                                      : Icons.filter_list,
+                                  color: _showFilters
+                                      ? AppTheme.primaryColor
+                                      : null,
                                 ),
                               ),
                             ],
@@ -184,17 +204,24 @@ class _StudentManagementScreenState
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _sortBy,
-                          items: [
-                            {'value': 'name', 'label': 'Sort by Name'},
-                            {'value': 'cgpa', 'label': 'Sort by CGPA'},
-                            {'value': 'completion', 'label': 'Sort by Profile Completion'},
-                            {'value': 'last_active', 'label': 'Sort by Last Active'},
-                          ].map((item) {
-                            return DropdownMenuItem(
-                              value: item['value'],
-                              child: Text(item['label']!),
-                            );
-                          }).toList(),
+                          items:
+                              [
+                                {'value': 'name', 'label': 'Sort by Name'},
+                                {'value': 'cgpa', 'label': 'Sort by CGPA'},
+                                {
+                                  'value': 'completion',
+                                  'label': 'Sort by Profile Completion',
+                                },
+                                {
+                                  'value': 'last_active',
+                                  'label': 'Sort by Last Active',
+                                },
+                              ].map((item) {
+                                return DropdownMenuItem(
+                                  value: item['value'],
+                                  child: Text(item['label']!),
+                                );
+                              }).toList(),
                           onChanged: (value) {
                             setState(() => _sortBy = value!);
                           },
@@ -203,7 +230,7 @@ class _StudentManagementScreenState
                     ),
                   ],
                 ),
-                
+
                 // Filters Panel (Collapsible)
                 if (_showFilters) ...[
                   const SizedBox(height: 16),
@@ -211,9 +238,12 @@ class _StudentManagementScreenState
                     selectedDepartment: _selectedDepartment,
                     selectedBatch: _selectedBatch,
                     selectedPlacementStatus: _selectedPlacementStatus,
-                    onDepartmentChanged: (value) => setState(() => _selectedDepartment = value),
-                    onBatchChanged: (value) => setState(() => _selectedBatch = value),
-                    onPlacementStatusChanged: (value) => setState(() => _selectedPlacementStatus = value),
+                    onDepartmentChanged: (value) =>
+                        setState(() => _selectedDepartment = value),
+                    onBatchChanged: (value) =>
+                        setState(() => _selectedBatch = value),
+                    onPlacementStatusChanged: (value) =>
+                        setState(() => _selectedPlacementStatus = value),
                     onClearFilters: () => setState(() {
                       _selectedDepartment = 'All';
                       _selectedBatch = 'All';
@@ -224,7 +254,7 @@ class _StudentManagementScreenState
               ],
             ),
           ),
-          
+
           // Bulk Actions Panel (when students are selected)
           if (_selectedStudents.isNotEmpty)
             BulkActionsPanel(
@@ -234,7 +264,7 @@ class _StudentManagementScreenState
               onAssignTest: () => _assignBulkTest(),
               onClearSelection: () => setState(() => _selectedStudents.clear()),
             ),
-          
+
           // Tab Bar
           Container(
             color: Colors.white,
@@ -254,16 +284,16 @@ class _StudentManagementScreenState
               ],
             ),
           ),
-          
+
           // Content Area
           Expanded(
             child: Consumer(
               builder: (context, ref, child) {
                 print('UI: Building student management screen');
-                
+
                 // Get college first
                 final collegeAsync = ref.watch(currentCollegeProvider);
-                
+
                 return collegeAsync.when(
                   data: (college) {
                     if (college == null) {
@@ -271,10 +301,12 @@ class _StudentManagementScreenState
                         child: Text('No college found for current user'),
                       );
                     }
-                    
+
                     print('UI: College found: ${college['id']}');
-                    final studentsAsync = ref.watch(studentsProvider(college['id']));
-                    
+                    final studentsAsync = ref.watch(
+                      studentsProvider(college['id']),
+                    );
+
                     return studentsAsync.when(
                       data: (students) {
                         print('UI: Received ${students.length} students in UI');
@@ -316,10 +348,14 @@ class _StudentManagementScreenState
                             ),
                           );
                         }
-                        
-                        final filteredStudents = _filterAndSortStudents(students);
-                        print('UI: After filtering: ${filteredStudents.length} students');
-                        
+
+                        final filteredStudents = _filterAndSortStudents(
+                          students,
+                        );
+                        print(
+                          'UI: After filtering: ${filteredStudents.length} students',
+                        );
+
                         return TabBarView(
                           controller: _tabController,
                           children: [
@@ -350,7 +386,11 @@ class _StudentManagementScreenState
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+                              Icon(
+                                Icons.error_outline,
+                                size: 64,
+                                color: Colors.red[300],
+                              ),
                               const SizedBox(height: 16),
                               Text(
                                 'Error loading students',
@@ -398,9 +438,7 @@ class _StudentManagementScreenState
                   },
                   error: (err, stack) {
                     print('UI: Error in college: $err');
-                    return Center(
-                      child: Text('Error loading college: $err'),
-                    );
+                    return Center(child: Text('Error loading college: $err'));
                   },
                 );
               },
@@ -411,29 +449,31 @@ class _StudentManagementScreenState
     );
   }
 
-  List<Map<String, dynamic>> _filterAndSortStudents(List<Map<String, dynamic>> students) {
+  List<Map<String, dynamic>> _filterAndSortStudents(
+    List<Map<String, dynamic>> students,
+  ) {
     var filtered = students.where((student) {
       // Extract nested data safely
-      final studentProfile = student['student_profiles'] is List 
-          ? (student['student_profiles'] as List).isNotEmpty 
-              ? (student['student_profiles'] as List)[0] 
-              : {}
+      final studentProfile = student['student_profiles'] is List
+          ? (student['student_profiles'] as List).isNotEmpty
+                ? (student['student_profiles'] as List)[0]
+                : {}
           : student['student_profiles'] ?? {};
-      
+
       // Search filter
       if (_searchQuery.isNotEmpty) {
         final query = _searchQuery.toLowerCase();
         final name = (student['full_name'] ?? '').toString().toLowerCase();
         final email = (student['email'] ?? '').toString().toLowerCase();
         final usn = (studentProfile['usn'] ?? '').toString().toLowerCase();
-        
-        if (!name.contains(query) && 
-            !email.contains(query) && 
+
+        if (!name.contains(query) &&
+            !email.contains(query) &&
             !usn.contains(query)) {
           return false;
         }
       }
-      
+
       // Placement status filter
       if (_selectedPlacementStatus != 'All') {
         final status = studentProfile['placement_status'] ?? 'seeking';
@@ -441,25 +481,25 @@ class _StudentManagementScreenState
           return false;
         }
       }
-      
+
       return true;
     }).toList();
-    
+
     // Sort students
     filtered.sort((a, b) {
       int comparison = 0;
-      
-      final aProfile = a['student_profiles'] is List 
-          ? (a['student_profiles'] as List).isNotEmpty 
-              ? (a['student_profiles'] as List)[0] 
-              : {}
+
+      final aProfile = a['student_profiles'] is List
+          ? (a['student_profiles'] as List).isNotEmpty
+                ? (a['student_profiles'] as List)[0]
+                : {}
           : a['student_profiles'] ?? {};
-      final bProfile = b['student_profiles'] is List 
-          ? (b['student_profiles'] as List).isNotEmpty 
-              ? (b['student_profiles'] as List)[0] 
-              : {}
+      final bProfile = b['student_profiles'] is List
+          ? (b['student_profiles'] as List).isNotEmpty
+                ? (b['student_profiles'] as List)[0]
+                : {}
           : b['student_profiles'] ?? {};
-      
+
       switch (_sortBy) {
         case 'name':
           comparison = (a['full_name'] ?? '').compareTo(b['full_name'] ?? '');
@@ -475,35 +515,40 @@ class _StudentManagementScreenState
           comparison = aCompletion.compareTo(bCompletion);
           break;
         case 'last_active':
-          final aActive = DateTime.tryParse(a['updated_at'] ?? '') ?? DateTime.now();
-          final bActive = DateTime.tryParse(b['updated_at'] ?? '') ?? DateTime.now();
+          final aActive =
+              DateTime.tryParse(a['updated_at'] ?? '') ?? DateTime.now();
+          final bActive =
+              DateTime.tryParse(b['updated_at'] ?? '') ?? DateTime.now();
           comparison = aActive.compareTo(bActive);
           break;
       }
-      
+
       return _sortAscending ? comparison : -comparison;
     });
-    
+
     return filtered;
   }
 
-  Widget _buildStudentGrid(List<Map<String, dynamic>> allStudents, String filterStatus) {
+  Widget _buildStudentGrid(
+    List<Map<String, dynamic>> allStudents,
+    String filterStatus,
+  ) {
     // Filter by tab status
     final filtered = allStudents.where((student) {
-      final studentProfile = student['student_profiles'] is List 
-          ? (student['student_profiles'] as List).isNotEmpty 
-              ? (student['student_profiles'] as List)[0] 
-              : {}
+      final studentProfile = student['student_profiles'] is List
+          ? (student['student_profiles'] as List).isNotEmpty
+                ? (student['student_profiles'] as List)[0]
+                : {}
           : student['student_profiles'] ?? {};
-      
+
       switch (filterStatus) {
         case 'all':
           return true;
         case 'pending':
           return (student['is_verified'] ?? false) == false;
         case 'verified':
-          return (student['is_verified'] ?? false) == true && 
-                 (studentProfile['placement_status'] ?? 'seeking') != 'placed';
+          return (student['is_verified'] ?? false) == true &&
+              (studentProfile['placement_status'] ?? 'seeking') != 'placed';
         case 'placed':
           return (studentProfile['placement_status'] ?? 'seeking') == 'placed';
         case 'attention':
@@ -535,10 +580,7 @@ class _StudentManagementScreenState
             const SizedBox(height: 8),
             Text(
               _getEmptyStateMessage(filterStatus),
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                color: Colors.grey[500],
-              ),
+              style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[500]),
               textAlign: TextAlign.center,
             ),
           ],
@@ -559,7 +601,7 @@ class _StudentManagementScreenState
         itemBuilder: (context, index) {
           final student = filtered[index];
           final isSelected = _selectedStudents.contains(student['id']);
-          
+
           return StudentCard(
             student: student,
             isSelected: isSelected,
@@ -604,9 +646,9 @@ class _StudentManagementScreenState
   }
 
   void _exportStudentData() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Exporting student data...')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Exporting student data...')));
   }
 
   void _sendBulkMessage() {
@@ -621,13 +663,19 @@ class _StudentManagementScreenState
 
   void _exportSelectedStudents() {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Exporting ${_selectedStudents.length} selected students')),
+      SnackBar(
+        content: Text(
+          'Exporting ${_selectedStudents.length} selected students',
+        ),
+      ),
     );
   }
 
   void _assignBulkTest() {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Assigning test to ${_selectedStudents.length} students')),
+      SnackBar(
+        content: Text('Assigning test to ${_selectedStudents.length} students'),
+      ),
     );
   }
 

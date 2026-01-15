@@ -25,6 +25,7 @@ import '../../../interview/presentation/college/college_interview_dashboard.dart
 import 'manage_learning_courses_screen.dart';
 import '../analytics/college_analytics_screen.dart';
 import '../jobs/college_job_applications_screen.dart';
+import '../verification/certificate_verification_screen.dart';
 
 class CollegeDashboardScreen extends ConsumerStatefulWidget {
   const CollegeDashboardScreen({super.key});
@@ -75,7 +76,7 @@ class _CollegeDashboardScreenState
     // 8. Skill Validation
     const Center(child: Text("Skill Validation Module")),
     // 9. Certifications
-    const Center(child: Text("Certifications Module")),
+    const CertificateVerificationScreen(),
     // 10. Events Manager
     // 10. Events Manager
     const EventsManagerScreen(),

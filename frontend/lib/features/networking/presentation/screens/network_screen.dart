@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:timeago/timeago.dart' as timeago;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/network_repository.dart';
 import 'chat_screen.dart';
-import 'user_profile_preview_screen.dart';
+import 'network_profile_view.dart';
 
 class NetworkScreen extends StatefulWidget {
   const NetworkScreen({super.key});
@@ -18,17 +17,22 @@ class _NetworkScreenState extends State<NetworkScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _repository = NetworkRepository();
+  final _searchController = TextEditingController();
 
+  // State
   bool _isLoading = true;
   List<Map<String, dynamic>> _myConversations = [];
   List<Map<String, dynamic>> _myConnections = [];
   List<Map<String, dynamic>> _pendingRequests = [];
 
   // Search State
-  final _searchController = TextEditingController();
   List<Map<String, dynamic>> _searchResults = [];
   bool _isSearching = false;
   String _searchError = '';
+
+  // Desktop Split View State
+  String? _activeChatUserId;
+  Map<String, dynamic>? _activeChatUser;
 
   @override
   void initState() {
@@ -44,113 +48,73 @@ class _NetworkScreenState extends State<NetworkScreen>
     super.dispose();
   }
 
-  /// Batch fetches organization details (Name, Logo) for College Admins
-  /// and updates the local list items with 'display_name' and 'avatar_url'.
-  Future<List<Map<String, dynamic>>> _enhanceUsersWithCollegeIdentity(
-    List<Map<String, dynamic>> items,
-    String idKey,
-  ) async {
-    if (items.isEmpty) return items;
-
-    // 1. Collect User IDs
-    final userIds = items
-        .map((item) => item[idKey] as String?)
-        .where((id) => id != null)
-        .toList();
-
-    if (userIds.isEmpty) return items;
-
-    try {
-      // 2. Batch Fetch Profiles with Organization
-      final response = await Supabase.instance.client
-          .from('profiles')
-          .select('id, role, organization:organizations(name, logo_url)')
-          .filter('id', 'in', userIds);
-
-      final List<dynamic> data = response as List<dynamic>;
-      final profileMap = {for (var p in data) p['id'] as String: p};
-
-      // 3. Enhance Items
-      final enhancedItems = <Map<String, dynamic>>[];
-      for (var item in items) {
-        final userId = item[idKey] as String?;
-        if (userId != null && profileMap.containsKey(userId)) {
-          final profile = profileMap[userId];
-          final role = profile['role'];
-          final org = profile['organization'];
-
-          if ((role == 'college_admin' || role == 'college') && org != null) {
-            final newItem = Map<String, dynamic>.from(item);
-
-            // Override Name with College Name
-            if (org['name'] != null) {
-              newItem['full_name'] = org['name'];
-              newItem['college_name'] = org['name']; // Ensure consistency
-            }
-
-            // Override Avatar with College Logo
-            if (org['logo_url'] != null) {
-              newItem['avatar_url'] = org['logo_url'];
-            }
-
-            enhancedItems.add(newItem);
-            continue;
-          }
-        }
-        enhancedItems.add(item);
-      }
-      return enhancedItems;
-    } catch (e) {
-      debugPrint('Error enhancing network data: $e');
-      return items; // Fallback to original
-    }
-  }
-
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      final conversations = await _repository.getMyConversations();
-      final connections = await _repository.getMyConnections();
-      final requests = await _repository.getPendingRequests();
+      var conversations = await _repository.getMyConversations();
+      var connections = await _repository.getMyConnections();
+      var requests = await _repository.getPendingRequests();
 
-      // Enhance with College Identity (Name & Logo)
-      final enhancedConversations = await _enhanceUsersWithCollegeIdentity(
-        conversations,
-        'user_id',
-      );
-      final enhancedConnections = await _enhanceUsersWithCollegeIdentity(
-        connections,
-        'user_id',
-      );
-      // Assuming requests have 'sender_id' or 'user_id'.
-      // Based on typical RPCs, pending requests usually join profile and return 'id' as 'user_id' or similar.
-      // If 'user_id' is missing, we might need to check the data structure.
-      // Safe bet: try 'user_id', if requests come from 'get_pending_requests' RPC.
-      // Let's assume 'user_id' for now, or 'sender_id'. If null, it just skips.
-      // Investigating previously: _buildRequestCard didn't show ID usage.
-      // But typically it's 'recruiter_id' or 'student_id' or just 'id' from profile join.
-      // Let's try 'user_id' first.
-      final enhancedRequests = await _enhanceUsersWithCollegeIdentity(
-        requests,
-        'user_id',
-      );
+      // Enhance with college identity logic
+      conversations = await _enhanceUsersWithCollegeIdentity(conversations);
+      connections = await _enhanceUsersWithCollegeIdentity(connections);
+      // Requests usually need this too if they are from colleges
+      requests = await _enhanceUsersWithCollegeIdentity(requests);
 
       if (mounted) {
         setState(() {
-          _myConversations = enhancedConversations;
-          _myConnections = enhancedConnections;
-          _pendingRequests = enhancedRequests;
+          _myConversations = conversations;
+          _myConnections = connections;
+          _pendingRequests = requests;
           _isLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error loading network: $e')));
+        // ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
+  }
+
+  Future<List<Map<String, dynamic>>> _enhanceUsersWithCollegeIdentity(
+    List<Map<String, dynamic>> users,
+  ) async {
+    if (users.isEmpty) return users;
+
+    final enhancedUsers = await Future.wait(
+      users.map((user) async {
+        final role = user['role'];
+        if (role == 'college' || role == 'college_admin') {
+          try {
+            final userId =
+                user['user_id'] ??
+                user['requester_id'] ??
+                user['id']; // Handle varied ID keys
+            final response = await Supabase.instance.client
+                .from('profiles')
+                .select('organization:organizations(name, logo_url)')
+                .eq('id', userId)
+                .maybeSingle();
+
+            if (response != null && response['organization'] != null) {
+              final org = response['organization'];
+              return {
+                ...user,
+                'full_name': org['name'] ?? user['full_name'],
+                'avatar_url': org['logo_url'] ?? user['avatar_url'],
+                'is_college_verified': true, // Optional marker
+              };
+            }
+          } catch (e) {
+            debugPrint('Error enhancing user $role: $e');
+          }
+        }
+        return user;
+      }),
+    );
+
+    return enhancedUsers;
   }
 
   Future<void> _handleSearch() async {
@@ -164,17 +128,12 @@ class _NetworkScreenState extends State<NetworkScreen>
     });
 
     try {
-      final results = await _repository.searchUsers(query);
-
-      // Enhance Search Results too
-      final enhancedResults = await _enhanceUsersWithCollegeIdentity(
-        results,
-        'user_id',
-      );
+      var results = await _repository.searchUsers(query);
+      results = await _enhanceUsersWithCollegeIdentity(results);
 
       if (mounted) {
         setState(() {
-          _searchResults = enhancedResults;
+          _searchResults = results;
           _isSearching = false;
         });
       }
@@ -195,37 +154,8 @@ class _NetworkScreenState extends State<NetworkScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Connection request sent!')),
         );
-        // Refresh search just to update status if needed,
-        // essentially connection_status changes to 'pending'
-        _handleSearch();
+        _handleSearch(); // Refresh search status
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error sending request: $e')));
-      }
-    }
-  }
-
-  Future<void> _handleRequest(String connectionId, bool accept) async {
-    try {
-      if (accept) {
-        await _repository.acceptConnectionRequest(connectionId);
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Connection accepted!')));
-        }
-      } else {
-        await _repository.ignoreConnectionRequest(connectionId);
-        if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Request ignored.')));
-        }
-      }
-      _loadData(); // Reload to refresh lists
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -235,10 +165,50 @@ class _NetworkScreenState extends State<NetworkScreen>
     }
   }
 
+  Future<void> _handleRequest(String connectionId, bool accept) async {
+    try {
+      if (accept) {
+        await _repository.acceptConnectionRequest(connectionId);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Connection accepted!')));
+      } else {
+        await _repository.ignoreConnectionRequest(connectionId);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Request ignored.')));
+      }
+      _loadData();
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+    }
+  }
+
+  // --- UI Building ---
+
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     return Scaffold(
-      backgroundColor: Colors.grey[50], // Light background
+      backgroundColor: Colors.grey[50],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth > 900) {
+            return _buildSplitLayout();
+          } else {
+            return _buildMobileLayout();
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildMobileLayout() {
+    return Scaffold(
       appBar: AppBar(
         title: Text(
           'My Network',
@@ -249,59 +219,181 @@ class _NetworkScreenState extends State<NetworkScreen>
         ),
         backgroundColor: Colors.white,
         elevation: 0,
-        centerTitle: false,
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppTheme.primaryColor,
           unselectedLabelColor: Colors.grey,
-          labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.bold),
           indicatorColor: AppTheme.primaryColor,
           tabs: const [
-            Tab(text: 'Messages'),
             Tab(text: 'Connections'),
+            Tab(text: 'Messages'),
             Tab(text: 'Requests'),
             Tab(text: 'Search'),
           ],
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                _buildConversationsList(),
-                _buildConnectionsList(),
-                _buildRequestsList(),
-                _buildSearchTab(),
-              ],
-            ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildConnectionsList(isMobile: true),
+          _buildConversationsList(isMobile: true),
+          _buildRequestsList(),
+          _buildSearchTab(),
+        ],
+      ),
     );
   }
 
-  Widget _buildConversationsList() {
-    if (_myConversations.isEmpty) {
-      return _buildEmptyState(
-        'No messages yet',
-        'Start a conversation with your connections!',
-        Icons.chat_bubble_outline,
-      );
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: _myConversations.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final conversation = _myConversations[index];
-        return _buildConversationCard(conversation);
-      },
+  Widget _buildSplitLayout() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // LEFT PANEL: Connections & Search (Flex 2)
+        Expanded(
+          flex: 2,
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(24),
+                color: Colors.white,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'My Network',
+                      style: GoogleFonts.outfit(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        hintText: 'Search people...',
+                        prefixIcon: const Icon(Icons.search),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        filled: true,
+                        fillColor: Colors.grey[100],
+                      ),
+                      onSubmitted: (_) => _handleSearch(),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: _isSearching
+                    ? _buildSearchTab()
+                    : _buildConnectionsGrid(),
+              ),
+            ],
+          ),
+        ),
+
+        // RIGHT PANEL: Messages & Requests (Flex 1)
+        Container(
+          width: 400,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border(left: BorderSide(color: Colors.grey.shade200)),
+          ),
+          child: Column(
+            children: [
+              // Connection Requests Section (Always Visible)
+              Container(
+                height: _pendingRequests.isEmpty ? 60 : 250, // Compact if empty
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: Colors.grey.shade100),
+                  ),
+                ),
+                child: _pendingRequests.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No New Connection Requests',
+                          style: GoogleFonts.outfit(
+                            color: Colors.grey,
+                            fontSize: 14,
+                          ),
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Connection Requests',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                CircleAvatar(
+                                  radius: 12,
+                                  backgroundColor: Colors.red,
+                                  child: Text(
+                                    _pendingRequests.length.toString(),
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(child: _buildRequestsList()),
+                        ],
+                      ),
+              ),
+              Expanded(
+                child: _activeChatUserId != null
+                    ? _buildInlineChatWindow()
+                    : _buildConversationsList(isMobile: false),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildConnectionsList() {
+  // --- Sub-Widgets ---
+
+  Widget _buildConnectionsGrid() {
     if (_myConnections.isEmpty) {
       return _buildEmptyState(
         'No connections yet',
-        'Your network is empty. Connect with others to grow!',
+        'Connect with others!',
+        Icons.people_outline,
+      );
+    }
+    return GridView.builder(
+      padding: const EdgeInsets.all(24),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 220,
+        childAspectRatio: 0.8,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+      ),
+      itemCount: _myConnections.length,
+      itemBuilder: (context, index) =>
+          _buildConnectionCard(_myConnections[index]),
+    );
+  }
+
+  Widget _buildConnectionsList({required bool isMobile}) {
+    if (_myConnections.isEmpty) {
+      return _buildEmptyState(
+        'No connections yet',
+        'Connect with others!',
         Icons.people_outline,
       );
     }
@@ -309,533 +401,196 @@ class _NetworkScreenState extends State<NetworkScreen>
       padding: const EdgeInsets.all(16),
       itemCount: _myConnections.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final connection = _myConnections[index];
-        return _buildConnectionCard(connection);
-      },
+      itemBuilder: (context, index) =>
+          _buildConnectionCard(_myConnections[index], isList: true),
+    );
+  }
+
+  Widget _buildConnectionCard(
+    Map<String, dynamic> user, {
+    bool isList = false,
+  }) {
+    final name = user['full_name'] ?? 'Unknown Member';
+    final avatar = user['avatar_url'];
+    final role = user['role'] ?? 'Member';
+
+    if (isList) {
+      return ListTile(
+        leading: CircleAvatar(
+          backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+          child: avatar == null ? Text(name[0]) : null,
+        ),
+        title: Text(
+          name,
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(role),
+        trailing: IconButton(
+          icon: const Icon(Icons.message_outlined),
+          onPressed: () => _openChat(user),
+        ),
+        onTap: () => _openProfile(user),
+      );
+    }
+
+    return InkWell(
+      onTap: () => _openProfile(user),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8),
+          ],
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 40,
+              backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+              child: avatar == null
+                  ? Text(name[0], style: const TextStyle(fontSize: 24))
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              name,
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+            Text(
+              role,
+              style: GoogleFonts.outfit(color: Colors.grey, fontSize: 12),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: () => _openChat(user),
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+              ),
+              child: const Text('Message'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConversationsList({required bool isMobile}) {
+    if (_myConversations.isEmpty)
+      return _buildEmptyState(
+        'No messages',
+        'Start a chat!',
+        Icons.chat_bubble_outline,
+      );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!isMobile)
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Text(
+              'Messages',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+          ),
+        Expanded(
+          child: ListView.separated(
+            padding: isMobile ? const EdgeInsets.all(16) : EdgeInsets.zero,
+            itemCount: _myConversations.length,
+            separatorBuilder: (_, __) =>
+                Divider(height: 1, color: Colors.grey.shade100),
+            itemBuilder: (context, index) {
+              final conversation = _myConversations[index];
+              final name = conversation['full_name'] ?? 'Unknown';
+              return ListTile(
+                leading: CircleAvatar(
+                  backgroundImage: conversation['avatar_url'] != null
+                      ? NetworkImage(conversation['avatar_url'])
+                      : null,
+                  child: conversation['avatar_url'] == null
+                      ? Text(name[0])
+                      : null,
+                ),
+                title: Text(
+                  name,
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  'Click to chat...',
+                  style: GoogleFonts.outfit(fontSize: 12),
+                ),
+                onTap: () {
+                  if (isMobile) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChatScreen(
+                          targetUserId:
+                              conversation['user_id'] ?? conversation['id'],
+                          targetUserName: name,
+                          targetUserAvatar: conversation['avatar_url'],
+                        ),
+                      ),
+                    );
+                  } else {
+                    _openChat(conversation);
+                  }
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildRequestsList() {
-    if (_pendingRequests.isEmpty) {
+    if (_pendingRequests.isEmpty)
       return _buildEmptyState(
-        'No pending requests',
-        'You have no new connection requests.',
-        Icons.mark_email_read_outlined,
+        'No requests',
+        'No new connection requests.',
+        Icons.mail_outline,
       );
-    }
+
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: _pendingRequests.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final request = _pendingRequests[index];
-        return _buildRequestCard(request);
-      },
-    );
-  }
-
-  Widget _buildSearchTab() {
-    return Column(
-      children: [
-        // Search Bar
-        Container(
-          padding: const EdgeInsets.all(16),
-          color: Colors.white,
+        final name = request['full_name'] ?? 'Unknown User';
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 4)],
+          ),
           child: Row(
             children: [
-              Expanded(
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search people by name...',
-                    prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: Colors.grey[100],
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(30),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                  ),
-                  onSubmitted: (_) => _handleSearch(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton(
-                onPressed: _handleSearch,
-                style: IconButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                ),
-                icon: const Icon(Icons.arrow_forward),
-              ),
-            ],
-          ),
-        ),
-
-        // Search Results
-        Expanded(
-          child: _isSearching
-              ? const Center(child: CircularProgressIndicator())
-              : _searchError.isNotEmpty
-              ? Center(child: Text('Error: $_searchError'))
-              : _searchResults.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.person_search_outlined,
-                        size: 64,
-                        color: Colors.grey[300],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Search for students, recruiters, or faculty.',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.outfit(
-                          color: Colors.grey[500],
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _searchResults.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final user = _searchResults[index];
-                    return _buildSearchResultCard(user);
-                  },
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSearchResultCard(Map<String, dynamic> user) {
-    final String name = user['full_name'] ?? 'Unknown';
-    final String? avatarUrl = user['avatar_url'];
-    final String role = user['role'] ?? 'User';
-    final String college = user['college_name'] ?? '';
-    final String status = user['connection_status'] ?? 'none';
-    final String userId = user['user_id'];
-
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => UserProfilePreviewScreen(
-              userId: userId,
-              userName: name,
-              userAvatar: avatarUrl,
-            ),
-          ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundImage: avatarUrl != null
-                  ? NetworkImage(avatarUrl)
-                  : null,
-              child: avatarUrl == null
-                  ? Text(
-                      name.isNotEmpty ? name[0] : '?',
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-                    )
-                  : null,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  Text(
-                    '$role${college.isNotEmpty ? ' at $college' : ''}',
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      color: Colors.grey[600],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-
-            // Action Button based on status
-            if (status == 'connected')
-              const Icon(Icons.check_circle, color: Colors.green)
-            else if (status == 'pending')
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'Pending',
-                  style: GoogleFonts.outfit(
-                    color: Colors.grey[600],
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              )
-            else if (status == 'request_received')
-              Text(
-                'Sent you a request',
-                style: GoogleFonts.outfit(
-                  color: AppTheme.primaryColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              )
-            else
-              ElevatedButton(
-                onPressed: () => _handleConnectFromSearch(userId),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  'Connect',
-                  style: GoogleFonts.outfit(color: Colors.white, fontSize: 12),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(String title, String subtitle, IconData icon) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 64, color: Colors.grey[300]),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            style: GoogleFonts.outfit(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.grey[600],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(color: Colors.grey[500]),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildConversationCard(Map<String, dynamic> conversation) {
-    final String name = conversation['full_name'] ?? 'Unknown User';
-    final String? avatarUrl = conversation['avatar_url'];
-    final String lastMessage = conversation['last_message'] ?? '';
-    final bool isMyMessage = conversation['is_last_message_mine'] ?? false;
-    final int unreadCount = conversation['unread_count'] ?? 0;
-    final DateTime lastMessageTime = DateTime.parse(
-      conversation['last_message_time'],
-    );
-    final String timeAgo = timeago.format(lastMessageTime);
-
-    return InkWell(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => ChatScreen(
-              targetUserId: conversation['user_id'],
-              targetUserName: name,
-              targetUserAvatar: avatarUrl,
-            ),
-          ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Stack(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundImage: avatarUrl != null
-                      ? NetworkImage(avatarUrl)
-                      : null,
-                  child: avatarUrl == null
-                      ? Text(
-                          name.isNotEmpty ? name[0] : '?',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 20,
-                          ),
-                        )
-                      : null,
-                ),
-                if (unreadCount > 0)
-                  Positioned(
-                    right: 0,
-                    top: 0,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        unreadCount > 9 ? '9+' : '$unreadCount',
-                        style: GoogleFonts.outfit(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text(
-                        timeAgo,
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          color: Colors.grey[500],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${isMyMessage ? 'You: ' : ''}$lastMessage',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      color: unreadCount > 0
-                          ? Colors.black87
-                          : Colors.grey[600],
-                      fontWeight: unreadCount > 0
-                          ? FontWeight.w600
-                          : FontWeight.normal,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildConnectionCard(Map<String, dynamic> connection) {
-    final String name = connection['full_name'] ?? 'Unknown User';
-    final String? avatarUrl = connection['avatar_url'];
-    final String role = connection['role'] ?? 'Student';
-    final String college = connection['college_name'] ?? '';
-    final String userId = connection['user_id'];
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
-            child: avatarUrl == null
-                ? Text(
-                    name.isNotEmpty ? name[0] : '?',
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                    ),
-                  )
-                : null,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: GoogleFonts.outfit(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                Text(
-                  '$role${college.isNotEmpty ? ' at $college' : ''}',
-                  style: GoogleFonts.outfit(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => UserProfilePreviewScreen(
-                        userId: userId,
-                        userName: name,
-                        userAvatar: avatarUrl,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.person_outline, color: Colors.blue),
-                tooltip: 'View Profile',
-              ),
-              IconButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ChatScreen(
-                        targetUserId: userId,
-                        targetUserName: name,
-                        targetUserAvatar: avatarUrl,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.message_outlined, color: Colors.green),
-                tooltip: 'Message',
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRequestCard(Map<String, dynamic> request) {
-    final String name = request['full_name'] ?? 'Unknown User';
-    final String? avatarUrl = request['avatar_url'];
-    final String connectionId = request['connection_id'];
-    final String time = timeago.format(DateTime.parse(request['created_at']));
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
               CircleAvatar(
-                radius: 24,
-                backgroundImage: avatarUrl != null
-                    ? NetworkImage(avatarUrl)
+                backgroundImage: request['avatar_url'] != null
+                    ? NetworkImage(request['avatar_url'])
                     : null,
-                child: avatarUrl == null
-                    ? Text(
-                        name.isNotEmpty ? name[0] : '?',
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-                      )
-                    : null,
+                child: request['avatar_url'] == null ? Text(name[0]) : null,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -844,59 +599,185 @@ class _NetworkScreenState extends State<NetworkScreen>
                   children: [
                     Text(
                       name,
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
                     ),
                     Text(
-                      'Sent a request $time',
+                      request['role'] ?? 'Student',
                       style: GoogleFonts.outfit(
                         fontSize: 12,
-                        color: Colors.grey[500],
+                        color: Colors.grey,
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _handleRequest(connectionId, false),
-                  style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: Text(
-                    'Ignore',
-                    style: GoogleFonts.outfit(color: Colors.grey[600]),
-                  ),
-                ),
+              IconButton(
+                icon: const Icon(Icons.check, color: Colors.green),
+                onPressed: () => _handleRequest(request['id'], true),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _handleRequest(connectionId, true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: Text(
-                    'Accept',
-                    style: GoogleFonts.outfit(color: Colors.white),
-                  ),
-                ),
+              IconButton(
+                icon: const Icon(Icons.close, color: Colors.red),
+                onPressed: () => _handleRequest(request['id'], false),
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSearchTab() {
+    if (_isSearching) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_searchError.isNotEmpty) {
+      return Center(
+        child: Text(_searchError, style: const TextStyle(color: Colors.red)),
+      );
+    }
+    return _searchResults.isEmpty
+        ? _buildEmptyState(
+            'No results',
+            'Try searching for someone else.',
+            Icons.search_off,
+          )
+        : ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: _searchResults.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final user = _searchResults[index];
+              return _buildSearchResultCard(user);
+            },
+          );
+  }
+
+  Widget _buildSearchResultCard(Map<String, dynamic> user) {
+    final name = user['full_name'] ?? 'Unknown';
+    final status = user['connection_status'] ?? 'none';
+
+    return ListTile(
+      tileColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      leading: CircleAvatar(
+        backgroundImage: user['avatar_url'] != null
+            ? NetworkImage(user['avatar_url'])
+            : null,
+        child: user['avatar_url'] == null ? Text(name[0]) : null,
+      ),
+      title: Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
+      subtitle: Text(user['role'] ?? 'User'),
+      trailing: status == 'connected'
+          ? const Icon(Icons.check_circle, color: Colors.green)
+          : status == 'pending'
+          ? const Text('Pending', style: TextStyle(color: Colors.grey))
+          : ElevatedButton(
+              onPressed: () =>
+                  _handleConnectFromSearch(user['user_id'] ?? user['id']),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryColor,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Connect'),
+            ),
+      onTap: () => _openProfile(user),
+    );
+  }
+
+  Widget _buildEmptyState(String title, String subtitle, IconData icon) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 48, color: Colors.grey[300]),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey[600],
+            ),
+          ),
+          Text(subtitle, style: GoogleFonts.outfit(color: Colors.grey[400])),
         ],
+      ),
+    );
+  }
+
+  Widget _buildInlineChatWindow() {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          color: Colors.white,
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => setState(() => _activeChatUserId = null),
+                icon: const Icon(Icons.arrow_back),
+              ),
+              const SizedBox(width: 8),
+              CircleAvatar(
+                radius: 16,
+                backgroundImage: _activeChatUser?['avatar_url'] != null
+                    ? NetworkImage(_activeChatUser!['avatar_url'])
+                    : null,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _activeChatUser?['full_name'] ?? 'Chat',
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: ChatScreen(
+            targetUserId: _activeChatUserId!,
+            targetUserName: _activeChatUser?['full_name'] ?? 'User',
+            targetUserAvatar: _activeChatUser?['avatar_url'],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openChat(Map<String, dynamic> user) {
+    if (MediaQuery.of(context).size.width > 900) {
+      if (mounted) {
+        setState(() {
+          _activeChatUserId = user['user_id'] ?? user['id'];
+          _activeChatUser = user;
+        });
+      }
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            targetUserId: user['user_id'] ?? user['id'],
+            targetUserName: user['full_name'] ?? 'User',
+            targetUserAvatar: user['avatar_url'],
+          ),
+        ),
+      );
+    }
+  }
+
+  void _openProfile(Map<String, dynamic> user) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NetworkProfileView(
+          userId: user['user_id'] ?? user['id'],
+          userName: user['full_name'] ?? 'User',
+          userAvatar: user['avatar_url'],
+          userRole: user['role'] ?? 'student',
+        ),
       ),
     );
   }

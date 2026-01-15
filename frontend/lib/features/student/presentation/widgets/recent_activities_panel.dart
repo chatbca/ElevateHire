@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import '../../../../core/theme/app_theme.dart';
 import '../screens/activity_history_screen.dart';
+import '../../../../features/interview/presentation/interview_landing_screen.dart'; // Corrected Import
 
 class RecentActivitiesPanel extends ConsumerStatefulWidget {
   const RecentActivitiesPanel({super.key});
@@ -30,26 +31,52 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
       final user = _supabase.auth.currentUser;
       if (user == null) return;
 
-      // Fetch Job Applications
-      final applicationsResponse = await _supabase
-          .from('job_applications')
-          .select('*, job:jobs(title, organization:organizations(name))')
-          .eq('student_id', user.id)
-          .order('applied_at', ascending: false)
-          .limit(5);
-
       final List<Map<String, dynamic>> activities = [];
 
-      for (var app in applicationsResponse) {
-        activities.add({
-          'activity_type': 'job_application',
-          'created_at': app['applied_at'],
-          'activity_data': {
-            'job_title': app['job']['title'],
-            'company': app['job']['organization']['name'],
-            'status': app['status'],
-          },
-        });
+      // SIMULATED UPDATES (Requested by User)
+      activities.add({
+        'activity_type': 'interview_available',
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+        'activity_data': {
+          'title': 'Interview Available',
+          'subtitle': 'New interview slots open',
+        },
+      });
+
+      activities.add({
+        'activity_type': 'learning_content',
+        'created_at': DateTime.now()
+            .toUtc()
+            .subtract(const Duration(hours: 2))
+            .toIso8601String(),
+        'activity_data': {
+          'title': 'New Learning Content',
+          'subtitle': 'Practice material added',
+        },
+      });
+
+      // Fetch Job Applications
+      try {
+        final applicationsResponse = await _supabase
+            .from('job_applications')
+            .select('*, job:jobs(title, organization:organizations(name))')
+            .eq('student_id', user.id)
+            .order('applied_at', ascending: false)
+            .limit(3);
+
+        for (var app in applicationsResponse) {
+          activities.add({
+            'activity_type': 'job_application',
+            'created_at': app['applied_at'],
+            'activity_data': {
+              'job_title': app['job']['title'],
+              'company': app['job']['organization']['name'],
+              'status': app['status'],
+            },
+          });
+        }
+      } catch (e) {
+        debugPrint('Error fetching jobs: $e');
       }
 
       // Fetch Course Enrollments
@@ -61,7 +88,7 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
             )
             .eq('student_id', user.id)
             .order('created_at', ascending: false)
-            .limit(5);
+            .limit(3);
 
         for (var enroll in enrollmentsResponse) {
           final course = enroll['course'];
@@ -90,7 +117,7 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
             .select('created_at, events(title, id)')
             .eq('student_id', user.id)
             .order('created_at', ascending: false)
-            .limit(5);
+            .limit(3);
 
         for (var reg in eventsResponse) {
           final event = reg['events'];
@@ -114,12 +141,12 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
       activities.sort((a, b) {
         final dateA = DateTime.parse(a['created_at']);
         final dateB = DateTime.parse(b['created_at']);
-        return dateB.compareTo(dateA);
+        return dateB.compareTo(dateA); // Descending
       });
 
       if (mounted) {
         setState(() {
-          _activities = activities.take(5).toList();
+          _activities = activities.take(6).toList();
           _isLoading = false;
         });
       }
@@ -147,7 +174,7 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -160,7 +187,7 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Recent Activities',
+                'Recent Updates',
                 style: GoogleFonts.outfit(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -169,6 +196,7 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
               ),
               TextButton(
                 onPressed: () {
+                  // Navigate to Activity History (Reverted as requested)
                   Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -224,7 +252,6 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
   }
 
   Widget _buildEmptyState() {
-    // ...
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
@@ -255,8 +282,38 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
     String description = 'Updated account';
     IconData icon = Icons.info_outline;
     Color color = Colors.grey;
+    VoidCallback? onTap;
 
     switch (type) {
+      case 'interview_available':
+        title = data['title'];
+        description = data['subtitle'];
+        icon = Icons.video_call_rounded;
+        color = Colors.purple;
+        onTap = () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const InterviewLandingScreen(),
+            ),
+          );
+        };
+        break;
+      case 'learning_content':
+        title = data['title'];
+        description = data['subtitle'];
+        icon = Icons.play_lesson_rounded;
+        color = Colors.indigo;
+        onTap = () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  const InterviewLandingScreen(), // Or LearningHubScreen if preferred, but keeping InterviewLanding for consistency
+            ),
+          );
+        };
+        break;
       case 'profile_update':
         title = 'Profile Updated';
         description = 'You updated your ${data['field'] ?? 'profile'}';
@@ -295,7 +352,10 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
         color = Colors.teal;
         break;
       default:
-        title = type.replaceAll('_', ' ').capitalize();
+        title = type.replaceAll('_', ' ');
+        if (title.isNotEmpty) {
+          title = '${title[0].toUpperCase()}${title.substring(1)}';
+        }
         description = data.toString();
     }
 
@@ -305,6 +365,7 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
       icon,
       color,
       timeago.format(createdAt),
+      onTap: onTap,
     );
   }
 
@@ -313,52 +374,57 @@ class _RecentActivitiesPanelState extends ConsumerState<RecentActivitiesPanel> {
     String description,
     IconData icon,
     Color color,
-    String time,
-  ) {
+    String time, {
+    VoidCallback? onTap,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, color: color, size: 20),
             ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  description,
-                  style: GoogleFonts.outfit(
-                    fontSize: 12,
-                    color: Colors.grey[600],
+                  Text(
+                    description,
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      color: Colors.grey[600],
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Text(
-            time,
-            style: GoogleFonts.outfit(fontSize: 11, color: Colors.grey[500]),
-          ),
-        ],
+            Text(
+              time,
+              style: GoogleFonts.outfit(fontSize: 11, color: Colors.grey[500]),
+            ),
+          ],
+        ),
       ),
     );
   }

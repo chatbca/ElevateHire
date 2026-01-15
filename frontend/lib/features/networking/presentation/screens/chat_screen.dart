@@ -8,12 +8,14 @@ class ChatScreen extends StatefulWidget {
   final String targetUserId;
   final String targetUserName;
   final String? targetUserAvatar;
+  final bool isEmbedded;
 
   const ChatScreen({
     super.key,
     required this.targetUserId,
     required this.targetUserName,
     this.targetUserAvatar,
+    this.isEmbedded = false,
   });
 
   @override
@@ -36,26 +38,28 @@ class _ChatScreenState extends State<ChatScreen> {
   void _setupStream() {
     final myId = _supabase.auth.currentUser!.id;
 
-    // Subscribe to messages where (sender=me AND receiver=them) OR (sender=them AND receiver=me)
-    // Note: Supabase realtime filters can be tricky for OR conditions.
-    // Standard practice: Listen to all 'messages' and filter client side OR use separate channels.
-    // Better: Query `from('messages').stream()` with a filter if possible, but OR isn't directly supported in stream filter easily.
-    // Workaround: We will stream *all* messages involving me, and filter in the builder.
-    // Ideally, we would have a 'conversations' table or 'room_id', but for direct messages:
-
+    // Stream all messages ordered by creation time
     _messagesStream = _supabase
         .from('messages')
         .stream(primaryKey: ['id'])
-        .order('created_at', ascending: true) // Get oldest first for chat log
+        .order('created_at', ascending: true)
         .map((messages) {
-          // Filter strictly for this conversation
+          // Client-side filtering for this specific conversation
           return messages.where((m) {
             final sender = m['sender_id'];
             final receiver = m['receiver_id'];
+            // Check if message is between me and target user
             return (sender == myId && receiver == widget.targetUserId) ||
                 (sender == widget.targetUserId && receiver == myId);
           }).toList();
         });
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _sendMessage() async {
@@ -70,16 +74,7 @@ class _ChatScreenState extends State<ChatScreen> {
         'receiver_id': widget.targetUserId,
         'content': content,
       });
-      // Scroll to bottom
-      // Future.delayed(const Duration(milliseconds: 100), () {
-      //   if (_scrollController.hasClients) {
-      //     _scrollController.animateTo(
-      //       _scrollController.position.maxScrollExtent,
-      //       duration: const Duration(milliseconds: 300),
-      //       curve: Curves.easeOut,
-      //     );
-      //   }
-      // });
+      // Auto-scroll handled by StreamBuilder listener
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -91,38 +86,46 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // If embedded, we might want a transparent background or white, depending on the container.
+    // The previous implementation used Grey[50].
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Row(
-          children: [
-            CircleAvatar(
-              radius: 16,
-              backgroundImage: widget.targetUserAvatar != null
-                  ? NetworkImage(widget.targetUserAvatar!)
-                  : null,
-              child: widget.targetUserAvatar == null
-                  ? Text(widget.targetUserName[0])
-                  : null,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              widget.targetUserName,
-              style: GoogleFonts.outfit(
-                color: Colors.black87,
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
+      backgroundColor: widget.isEmbedded ? Colors.transparent : Colors.grey[50],
+      appBar: widget.isEmbedded
+          ? null
+          : AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0,
+              titleSpacing: 0,
+              leading: IconButton(
+                icon: const Icon(
+                  Icons.arrow_back_ios_new,
+                  color: Colors.black87,
+                ),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundImage: widget.targetUserAvatar != null
+                        ? NetworkImage(widget.targetUserAvatar!)
+                        : null,
+                    child: widget.targetUserAvatar == null
+                        ? Text(widget.targetUserName[0])
+                        : null,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    widget.targetUserName,
+                    style: GoogleFonts.outfit(
+                      color: Colors.black87,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
       body: Column(
         children: [
           Expanded(
@@ -139,18 +142,31 @@ class _ChatScreenState extends State<ChatScreen> {
                 final messages = snapshot.data!;
                 if (messages.isEmpty) {
                   return Center(
-                    child: Text(
-                      'Say hello to ${widget.targetUserName}!',
-                      style: GoogleFonts.outfit(color: Colors.grey[400]),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.chat_bubble_outline,
+                          size: 48,
+                          color: Colors.grey[300],
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Say hello to ${widget.targetUserName}!',
+                          style: GoogleFonts.outfit(color: Colors.grey[400]),
+                        ),
+                      ],
                     ),
                   );
                 }
 
-                // Auto-scroll to bottom on new data
+                // Scroll to bottom when new messages arrive
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (_scrollController.hasClients) {
-                    _scrollController.jumpTo(
+                    _scrollController.animateTo(
                       _scrollController.position.maxScrollExtent,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
                     );
                   }
                 });
@@ -185,13 +201,20 @@ class _ChatScreenState extends State<ChatScreen> {
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
         decoration: BoxDecoration(
-          color: isMe ? AppTheme.primaryColor : Colors.grey[200],
+          color: isMe ? AppTheme.primaryColor : Colors.white,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
             bottomLeft: isMe ? const Radius.circular(16) : Radius.zero,
             bottomRight: isMe ? Radius.zero : const Radius.circular(16),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -210,7 +233,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 locale: 'en_short',
               ),
               style: GoogleFonts.outfit(
-                color: isMe ? Colors.white70 : Colors.black38,
+                color: isMe ? Colors.white70 : Colors.grey[400],
                 fontSize: 10,
               ),
             ),
@@ -225,13 +248,7 @@ class _ChatScreenState extends State<ChatScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
+        border: Border(top: BorderSide(color: Colors.grey.shade100)),
       ),
       child: Row(
         children: [
@@ -251,6 +268,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 minLines: 1,
                 maxLines: 4,
+                onSubmitted: (_) => _sendMessage(),
               ),
             ),
           ),

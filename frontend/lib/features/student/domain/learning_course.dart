@@ -61,7 +61,7 @@ class LearningCourse {
     this.price = 0.0,
     this.currency = 'INR',
     this.tags = const [],
-    this.thumbnailAsset = 'assets/images/course_placeholder.png',
+    this.thumbnailAsset = '',
     this.sections = const [],
     this.isEnrolled = false,
     this.progress = 0.0,

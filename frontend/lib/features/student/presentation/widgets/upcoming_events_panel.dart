@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../screens/events_list_screen.dart';
+import '../events/student_events_screen.dart'; // Added Import
 
 import '../../../shared/data/shared_events_repository.dart';
 
@@ -126,7 +127,14 @@ class _UpcomingEventsPanelState extends ConsumerState<UpcomingEventsPanel> {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const StudentEventsScreen(),
+                  ),
+                );
+              },
               icon: const Icon(Icons.calendar_today_rounded),
               label: const Text('View Calendar'),
               style: OutlinedButton.styleFrom(

@@ -416,11 +416,14 @@ class CertificationCard extends StatelessWidget {
   Color _getStatusColor(String status) {
     switch (status) {
       case 'validated':
+      case 'college_verified':
         return Colors.green;
       case 'pending':
         return Colors.orange;
       case 'rejected':
         return Colors.red;
+      case 'unverified':
+        return Colors.grey;
       default:
         return Colors.grey;
     }
@@ -429,11 +432,14 @@ class CertificationCard extends StatelessWidget {
   IconData _getStatusIcon(String status) {
     switch (status) {
       case 'validated':
+      case 'college_verified':
         return Icons.check_circle_rounded;
       case 'pending':
         return Icons.pending_rounded;
       case 'rejected':
         return Icons.cancel_rounded;
+      case 'unverified':
+        return Icons.help_rounded;
       default:
         return Icons.help_rounded;
     }
@@ -443,12 +449,16 @@ class CertificationCard extends StatelessWidget {
     switch (status) {
       case 'validated':
         return 'VERIFIED';
+      case 'college_verified':
+        return 'COLLEGE VERIFIED';
       case 'pending':
         return 'PENDING';
       case 'rejected':
         return 'REJECTED';
+      case 'unverified':
+        return 'UNVERIFIED';
       default:
-        return 'UNKNOWN';
+        return status.toUpperCase();
     }
   }
 

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart'; // Added for TapGestureRecognizer
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart'; // Added for url launching
 import '../../../../features/networking/data/network_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/full_screen_image_viewer.dart';
@@ -721,31 +723,67 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
   }
 
   Widget _buildRichText(String text) {
-    // Basic parser for highlighting hashtags and mentions
-    // This splits by space and checks if word starts with # or @
-    final words = text.split(' ');
+    if (text.isEmpty) return const SizedBox.shrink();
 
-    return RichText(
-      text: TextSpan(
-        style: GoogleFonts.outfit(
-          fontSize: 14,
-          color: Colors.black87,
-          height: 1.5,
-        ),
-        children: words.map((word) {
-          final isTag = word.startsWith('#') || word.startsWith('@');
-          return TextSpan(
-            text: '$word ',
-            style: isTag
-                ? const TextStyle(
-                    color: Colors.blue,
-                    fontWeight: FontWeight.w600,
-                  )
-                : null,
-          );
-        }).toList(),
-      ),
+    final List<TextSpan> spans = [];
+    final RegExp exp = RegExp(
+      r"((https?:www\.)|(https?:\/\/)|(www\.))[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9]{1,6}(\/[-a-zA-Z0-9()@:%_\+.~#?&\/\/=]*)?",
     );
+
+    text.splitMapJoin(
+      exp,
+      onMatch: (Match match) {
+        final String url = match.group(0)!;
+        spans.add(
+          TextSpan(
+            text: url,
+            style: GoogleFonts.outfit(
+              color: Colors.blue,
+              decoration: TextDecoration.underline,
+              fontWeight: FontWeight.w500,
+            ),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () async {
+                final Uri uri = Uri.parse(
+                  !url.startsWith('http') ? 'https://$url' : url,
+                );
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+          ),
+        );
+        return '';
+      },
+      onNonMatch: (String nonMatch) {
+        // Process hashtags/mentions in non-url text
+        final words = nonMatch.split(' ');
+        for (int i = 0; i < words.length; i++) {
+          final word = words[i];
+          final isLast = i == words.length - 1;
+          final isTag = word.startsWith('#') || word.startsWith('@');
+
+          spans.add(
+            TextSpan(
+              text: '$word${isLast ? '' : ' '}',
+              style: isTag
+                  ? const TextStyle(
+                      color: Colors.blue,
+                      fontWeight: FontWeight.w600,
+                    )
+                  : GoogleFonts.outfit(
+                      color: Colors.black87,
+                      height: 1.5,
+                      fontSize: 14,
+                    ),
+            ),
+          );
+        }
+        return '';
+      },
+    );
+
+    return RichText(text: TextSpan(children: spans));
   }
 
   Widget _buildPostImages(List images) {

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -31,8 +32,10 @@ class ImageService {
   Future<String?> uploadProfilePhoto(XFile imageFile, String userId) async {
     try {
       // Generate unique filename
-      final String fileName = 'profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      final String filePath = '$userId/$fileName'; // Use userId as folder name for RLS
+      final String fileName =
+          'profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final String filePath =
+          '$userId/$fileName'; // Use userId as folder name for RLS
 
       Uint8List imageBytes;
       if (kIsWeb) {
@@ -58,11 +61,62 @@ class ImageService {
     }
   }
 
+  /// Upload certificate file (PDF/Image) to Supabase Storage
+  Future<String?> uploadFile(PlatformFile file, String folderPath) async {
+    try {
+      // Generate unique filename with original extension
+      final ext = file.extension ?? 'jpg';
+      final String fileName =
+          'cert_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final String storagePath = '$folderPath/$fileName';
+
+      Uint8List fileBytes;
+      if (kIsWeb) {
+        if (file.bytes != null) {
+          fileBytes = file.bytes!;
+        } else {
+          // Fallback if bytes missing on web (unexpected for FilePicker)
+          return null;
+        }
+      } else {
+        if (file.path != null) {
+          fileBytes = await File(file.path!).readAsBytes();
+        } else {
+          return null;
+        }
+      }
+
+      // Upload to Supabase Storage
+      await _supabase.storage
+          .from('certificates')
+          .uploadBinary(
+            storagePath,
+            fileBytes,
+            fileOptions: FileOptions(
+              contentType: ext == 'pdf' ? 'application/pdf' : 'image/$ext',
+              upsert: false,
+            ),
+          );
+
+      // Get public URL
+      final String publicUrl = _supabase.storage
+          .from('certificates')
+          .getPublicUrl(storagePath);
+
+      return publicUrl;
+    } catch (e) {
+      debugPrint('Error uploading file: $e');
+      return null;
+    }
+  }
+
+  /// RESTORED: Old method for backward compatibility if needed, though we should migrate users.
   /// Upload certificate file to Supabase Storage and return the public URL
   Future<String?> uploadCertificate(String filePath, String folderPath) async {
     try {
       // Generate unique filename
-      final String fileName = 'cert_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final String fileName =
+          'cert_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final String storagePath = '$folderPath/$fileName';
 
       Uint8List fileBytes;
@@ -98,7 +152,7 @@ class ImageService {
           .from('profiles')
           .update({'profile_photo_url': photoUrl})
           .eq('id', userId);
-      
+
       return true;
     } catch (e) {
       debugPrint('Error updating profile photo: $e');
@@ -109,18 +163,16 @@ class ImageService {
   /// Delete old profile photo from storage
   Future<void> deleteOldPhoto(String? oldPhotoUrl) async {
     if (oldPhotoUrl == null || oldPhotoUrl.isEmpty) return;
-    
+
     try {
       // Extract file path from URL
       final uri = Uri.parse(oldPhotoUrl);
       final pathSegments = uri.pathSegments;
-      
+
       // For profile_photos bucket, path should be: /storage/v1/object/public/profile_photos/userId/filename
       if (pathSegments.length >= 4 && pathSegments[3] == 'profile_photos') {
         final filePath = pathSegments.sublist(4).join('/'); // userId/filename
-        await _supabase.storage
-            .from('profile_photos')
-            .remove([filePath]);
+        await _supabase.storage.from('profile_photos').remove([filePath]);
       }
     } catch (e) {
       debugPrint('Error deleting old profile photo: $e');
@@ -128,7 +180,10 @@ class ImageService {
   }
 
   /// Complete profile picture update process
-  Future<String?> updateProfilePicture(String userId, {ImageSource source = ImageSource.gallery}) async {
+  Future<String?> updateProfilePicture(
+    String userId, {
+    ImageSource source = ImageSource.gallery,
+  }) async {
     try {
       // Pick image
       final XFile? imageFile = await pickImage(source: source);
@@ -140,7 +195,7 @@ class ImageService {
           .select('profile_photo_url')
           .eq('id', userId)
           .single();
-      
+
       final String? oldPhotoUrl = currentProfile['profile_photo_url'];
 
       // Upload new image

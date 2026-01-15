@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/certification_providers.dart';
 import 'widgets/add_certification_dialog.dart';
@@ -310,7 +311,11 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
   Widget _buildStatsCards(List<Map<String, dynamic>> certifications) {
     final totalCerts = certifications.length;
     final validatedCerts = certifications
-        .where((c) => c['validation_status'] == 'validated')
+        .where(
+          (c) =>
+              c['validation_status'] == 'validated' ||
+              c['validation_status'] == 'college_verified',
+        )
         .length;
     final pendingCerts = certifications
         .where((c) => c['validation_status'] == 'pending')
@@ -537,7 +542,11 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
     switch (filter) {
       case 'validated':
         filteredCertifications = allCertifications
-            .where((c) => c['validation_status'] == 'validated')
+            .where(
+              (c) =>
+                  c['validation_status'] == 'validated' ||
+                  c['validation_status'] == 'college_verified',
+            )
             .toList();
         break;
       case 'pending':
@@ -824,11 +833,37 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
     );
   }
 
-  void _viewCertificationDetails(Map<String, dynamic> certification) {
-    // Navigate to detailed view
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Viewing ${certification['certificate_name']}')),
-    );
+  void _viewCertificationDetails(Map<String, dynamic> certification) async {
+    final certUrl =
+        certification['certificate_file_url'] ??
+        certification['certificate_url'];
+
+    if (certUrl != null && certUrl.isNotEmpty) {
+      try {
+        final url = Uri.parse(certUrl);
+        if (await canLaunchUrl(url)) {
+          await launchUrl(url, mode: LaunchMode.externalApplication);
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Unable to open certificate')),
+            );
+          }
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error opening certificate: $e')),
+          );
+        }
+      }
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No certificate file attached')),
+        );
+      }
+    }
   }
 
   void _validateCertification(Map<String, dynamic> certification) async {
