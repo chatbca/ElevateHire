@@ -595,12 +595,88 @@ class CollegeRepository {
   Future<Map<String, dynamic>> createLearningPath(
     Map<String, dynamic> pathData,
   ) async {
-    final response = await _supabase
-        .from('learning_courses')
-        .insert(pathData)
-        .select()
-        .single();
-    return response;
+    // 1. Separate nested data
+    final sections = (pathData['sections'] as List?) ?? [];
+
+    // Create a copy of pathData without sections to insert into learning_courses
+    final courseData = Map<String, dynamic>.from(pathData);
+    courseData.remove('sections');
+
+    // Ensure provider_id is set
+    if (courseData['provider_id'] == null) {
+      courseData['provider_id'] = _supabase.auth.currentUser?.id;
+    }
+
+    try {
+      // 2. Insert Course
+      final courseResponse = await _supabase
+          .from('learning_courses')
+          .insert(courseData)
+          .select()
+          .single();
+
+      final courseId = courseResponse['id'];
+
+      // 3. Insert Sections & Lectures
+      if (sections.isNotEmpty) {
+        for (int i = 0; i < sections.length; i++) {
+          final sectionData = sections[i] as Map<String, dynamic>;
+          final lectures = (sectionData['lectures'] as List?) ?? [];
+
+          // Prepare section payload
+          final sectionInsert = {
+            'course_id': courseId,
+            'title': sectionData['title'],
+            'description': sectionData['description'],
+            'module_type': sectionData['module_type'], // Theory, Practice, etc.
+            'estimated_hours': sectionData['estimated_hours'],
+            'is_mandatory': sectionData['is_mandatory'] ?? true,
+            'unlock_rule': sectionData['unlock_rule'] ?? 'Sequential',
+            'skills_covered': sectionData['skills_covered'], // Array
+            'assessment_required': sectionData['assessment_required'] ?? false,
+            'completion_criteria': sectionData['completion_criteria'],
+            'sequence_order': i, // Maintain order
+          };
+
+          // Insert Section
+          final sectionResponse = await _supabase
+              .from('learning_course_sections')
+              .insert(sectionInsert)
+              .select()
+              .single();
+
+          final sectionId = sectionResponse['id'];
+
+          // 4. Insert Lectures for this Section
+          if (lectures.isNotEmpty) {
+            final lecturesInsert = lectures.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final lecture = entry.value as Map<String, dynamic>;
+              return {
+                'section_id': sectionId,
+                'title': lecture['title'],
+                'description': lecture['description'],
+                'content_type': lecture['content_type'] ?? 'video',
+                'source_type': lecture['source_type'],
+                'content_url': lecture['content_url'],
+                'duration_minutes': lecture['duration_minutes'],
+                'is_mandatory': lecture['is_mandatory'] ?? true,
+                'order_index': idx, // Maintain order
+              };
+            }).toList();
+
+            await _supabase
+                .from('learning_course_lectures')
+                .insert(lecturesInsert);
+          }
+        }
+      }
+
+      return courseResponse;
+    } catch (e) {
+      print('Error creating learning path: $e');
+      rethrow;
+    }
   }
 
   // =====================================================

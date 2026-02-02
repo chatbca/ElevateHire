@@ -1,156 +1,179 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../assessments/recruiter_assessments_screen.dart';
+import '../widgets/recruiter_sidebar.dart';
+import 'recruiter_home_screen.dart';
+import '../profile/recruiter_profile_screen.dart';
 import '../../../networking/presentation/screens/network_screen.dart';
+import '../jobs/job_management_screen.dart';
+import '../applications/applications_screen.dart';
+import '../applications/resume_screening_screen.dart';
+import '../students/student_search_screen.dart';
 import '../../../college/presentation/dashboard/manage_learning_courses_screen.dart';
-import '../../../jobs/presentation/job_posting_screen.dart';
-import '../events/recruiter_events_screen.dart';
 
-class RecruiterDashboardScreen extends StatefulWidget {
+// Placeholder screens for features not yet fully implemented
+
+class RecruiterCoursesScreen extends StatelessWidget {
+  const RecruiterCoursesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.grey[50],
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.school, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              'Course Management',
+              style: GoogleFonts.outfit(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              'Create and manage training courses',
+              style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RecruiterDashboardScreen extends ConsumerStatefulWidget {
   const RecruiterDashboardScreen({super.key});
 
   @override
-  State<RecruiterDashboardScreen> createState() =>
+  ConsumerState<RecruiterDashboardScreen> createState() =>
       _RecruiterDashboardScreenState();
 }
 
-class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
+class _RecruiterDashboardScreenState
+    extends ConsumerState<RecruiterDashboardScreen> {
   int _selectedIndex = 0;
-  bool _isLoading = true;
+  bool _isSidebarCollapsed = true;
 
-  @override
-  void initState() {
-    super.initState();
-    _checkCompanySetup();
-  }
-
-  Future<void> _checkCompanySetup() async {
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) return;
-
-    try {
-      final recruiterData = await Supabase.instance.client
-          .from('recruiters')
-          .select('company_id')
-          .eq('id', userId)
-          .maybeSingle();
-
-      if (recruiterData == null || recruiterData['company_id'] == null) {
-        // No company linked? Redirect to setup
-        if (mounted) {
-          context.go('/recruiter-setup');
-        }
-      } else {
-        setState(() => _isLoading = false);
-      }
-    } catch (e) {
-      // Handle error or just let them see empty dashboard?
-      // For now, let's just stop loading so they aren't stuck on white screen
-      setState(() => _isLoading = false);
-    }
-  }
-
-  final List<Widget> _screens = [
-    const Center(child: Text('Recruiter Home - Coming Soon')),
-    const Center(child: Text('Job Postings - Coming Soon')),
-    const Center(child: Text('Candidates - Coming Soon')),
-    const ManageLearningCoursesScreen(), // Learning Management
-    const RecruiterAssessmentsScreen(), // Assessments Tab
-    const RecruiterEventsScreen(), // Events Tab (New)
-    const NetworkScreen(), // Network/Messages Tab
-    const Center(child: Text('Profile - Coming Soon')),
+  List<Widget> get _screens => [
+    const RecruiterHomeScreen(), // 0. Home
+    const JobManagementScreen(), // 1. Jobs
+    const ApplicationsScreen(), // 2. Applications
+    const StudentSearchScreen(), // 3. Students
+    const ResumeScreeningScreen(), // 4. Resume Screening
+    const ManageLearningCoursesScreen(), // 5. Courses
+    const NetworkScreen(), // 6. Network
+    const RecruiterProfileScreen(), // 7. Profile
   ];
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 900;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'ElevateHire Recruiter',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            onPressed: () async {
-              await Supabase.instance.client.auth.signOut();
-            },
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      floatingActionButton: _selectedIndex == 1
-          ? FloatingActionButton.extended(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const JobPostingScreen(),
+        return Scaffold(
+          backgroundColor: Colors.grey[50],
+          drawer: isMobile
+              ? Drawer(
+                  width: 300,
+                  child: RecruiterSidebar(
+                    selectedIndex: _selectedIndex,
+                    isCollapsed: false,
+                    isMobile: true,
+                    onToggleCollapse: () {},
+                    onItemSelected: (index) {
+                      if (index == 8) {
+                        _handleLogout();
+                      } else {
+                        setState(() => _selectedIndex = index);
+                        Navigator.pop(context);
+                      }
+                    },
                   ),
-                );
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Post Job'),
-              backgroundColor: Colors.black87,
-              foregroundColor: Colors.white,
-            )
-          : null,
-      body: _screens[_selectedIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded),
-            label: 'Home',
+                )
+              : null,
+          body: Row(
+            children: [
+              // Sidebar only on Desktop
+              if (!isMobile)
+                RecruiterSidebar(
+                  selectedIndex: _selectedIndex,
+                  isCollapsed: _isSidebarCollapsed,
+                  onToggleCollapse: () {
+                    setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
+                  },
+                  onItemSelected: (index) {
+                    if (index == 8) {
+                      _handleLogout();
+                    } else {
+                      setState(() => _selectedIndex = index);
+                    }
+                  },
+                ),
+
+              // Main Content
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: KeyedSubtree(
+                    key: ValueKey(_selectedIndex),
+                    child: _selectedIndex < _screens.length
+                        ? _screens[_selectedIndex]
+                        : _screens[0],
+                  ),
+                ),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.work_outline_rounded),
-            selectedIcon: Icon(Icons.work_rounded),
-            label: 'Jobs',
+        );
+      },
+    );
+  }
+
+  Future<void> _handleLogout() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to sign out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.people_outline_rounded),
-            selectedIcon: Icon(Icons.people_rounded),
-            label: 'Candidates',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.school_outlined),
-            selectedIcon: Icon(Icons.school_rounded),
-            label: 'Learning',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.quiz_outlined),
-            selectedIcon: Icon(Icons.quiz_rounded),
-            label: 'Assessments', // New Tab
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.event_outlined),
-            selectedIcon: Icon(Icons.event_rounded),
-            label: 'Events',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline_rounded),
-            selectedIcon: Icon(Icons.chat_bubble_rounded),
-            label: 'Network',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'Profile',
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Sign Out'),
           ),
         ],
       ),
     );
+
+    if (shouldLogout == true) {
+      try {
+        await Supabase.instance.client.auth.signOut();
+        if (mounted) {
+          Navigator.pushNamedAndRemoveUntil(
+            context,
+            '/login',
+            (route) => false,
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error signing out: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
   }
 }

@@ -4,14 +4,68 @@ returns trigger
 language plpgsql
 security definer set search_path = public
 as $$
+declare
+  v_org_id uuid;
+  v_role text;
 begin
-  insert into public.profiles (id, email, role, full_name)
-  values (
-    new.id,
-    new.email,
-    new.raw_user_meta_data ->> 'role',
-    new.raw_user_meta_data ->> 'full_name'
-  );
+  v_role := new.raw_user_meta_data ->> 'role';
+  
+  -- For recruiters, create an organization first
+  if v_role = 'recruiter' then
+    insert into public.organizations (
+      name,
+      short_code,
+      type,
+      industry,
+      company_size,
+      headquarters,
+      website,
+      description,
+      created_by
+    )
+    values (
+      new.raw_user_meta_data ->> 'company_name',
+      UPPER(SUBSTRING(REPLACE(new.raw_user_meta_data ->> 'company_name', ' ', ''), 1, 6)),
+      'company',
+      new.raw_user_meta_data ->> 'industry',
+      new.raw_user_meta_data ->> 'company_size',
+      new.raw_user_meta_data ->> 'company_location',
+      new.raw_user_meta_data ->> 'company_website',
+      'Company profile for ' || (new.raw_user_meta_data ->> 'company_name'),
+      new.id
+    )
+    returning id into v_org_id;
+    
+    -- Create profile with organization link
+    insert into public.profiles (
+      id, 
+      email, 
+      role, 
+      full_name, 
+      phone, 
+      organization_id,
+      job_title
+    )
+    values (
+      new.id,
+      new.email,
+      v_role,
+      new.raw_user_meta_data ->> 'full_name',
+      new.raw_user_meta_data ->> 'phone',
+      v_org_id,
+      new.raw_user_meta_data ->> 'designation'
+    );
+  else
+    -- For non-recruiters, create profile normally
+    insert into public.profiles (id, email, role, full_name)
+    values (
+      new.id,
+      new.email,
+      v_role,
+      new.raw_user_meta_data ->> 'full_name'
+    );
+  end if;
+  
   return new;
 end;
 $$;

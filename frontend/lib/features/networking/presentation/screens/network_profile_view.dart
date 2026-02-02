@@ -851,6 +851,58 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
   Widget _buildStudentsTab() {
     return Column(
       children: [
+        // College Statistics Section
+        if (_students.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.primaryColor.withOpacity(0.1),
+                  AppTheme.primaryColor.withOpacity(0.05),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'College Overview',
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildStatCard(
+                        'Total Students',
+                        '${_students.length}',
+                        Icons.people_rounded,
+                        Colors.blue,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildStatCard(
+                        'Connections',
+                        '$_connectionCount',
+                        Icons.link_rounded,
+                        Colors.green,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
         // Search Bar
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -893,7 +945,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                     maxCrossAxisExtent: 250,
                     mainAxisSpacing: 16,
                     crossAxisSpacing: 16,
-                    childAspectRatio: 0.70, // Adjusted for buttons
+                    childAspectRatio: 0.65, // Adjusted for analytics badges
                   ),
                   itemCount: _filteredStudents.length,
                   itemBuilder: (context, index) {
@@ -958,6 +1010,46 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                                 color: Colors.grey[600],
                               ),
                             ),
+                            const SizedBox(height: 8),
+
+                            // Analytics Badges
+                            FutureBuilder<Map<String, dynamic>>(
+                              future: _fetchStudentQuickStats(studentId),
+                              builder: (context, snapshot) {
+                                if (snapshot.hasData) {
+                                  final stats = snapshot.data!;
+                                  return Wrap(
+                                    alignment: WrapAlignment.center,
+                                    spacing: 4,
+                                    runSpacing: 4,
+                                    children: [
+                                      if (stats['skill_score'] != null)
+                                        _buildAnalyticsBadge(
+                                          Icons.star_rounded,
+                                          '${stats['skill_score']}',
+                                          Colors.amber,
+                                        ),
+                                      if (stats['certificates'] != null &&
+                                          stats['certificates'] > 0)
+                                        _buildAnalyticsBadge(
+                                          Icons.workspace_premium_rounded,
+                                          '${stats['certificates']}',
+                                          Colors.purple,
+                                        ),
+                                      if (stats['projects'] != null &&
+                                          stats['projects'] > 0)
+                                        _buildAnalyticsBadge(
+                                          Icons.folder_rounded,
+                                          '${stats['projects']}',
+                                          Colors.blue,
+                                        ),
+                                    ],
+                                  );
+                                }
+                                return const SizedBox(height: 20);
+                              },
+                            ),
+
                             const Spacer(),
                             // Action Buttons
                             Row(
@@ -1081,6 +1173,123 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         ),
       ],
     );
+  }
+
+  // Helper method to build stat cards for college overview
+  Widget _buildStatCard(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: GoogleFonts.outfit(
+                    fontSize: 11,
+                    color: Colors.grey[600],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Helper method to build analytics badges
+  Widget _buildAnalyticsBadge(IconData icon, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            value,
+            style: GoogleFonts.outfit(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Fetch quick stats for a student
+  Future<Map<String, dynamic>> _fetchStudentQuickStats(
+    String? studentId,
+  ) async {
+    if (studentId == null) return {};
+
+    try {
+      // Fetch skill score
+      final statsResponse = await _supabase
+          .from('student_stats')
+          .select('skill_score')
+          .eq('student_id', studentId)
+          .maybeSingle();
+
+      // Fetch certificate count
+      final certResponse = await _supabase
+          .from('certificates')
+          .select('id')
+          .eq('student_id', studentId)
+          .eq('status', 'college_verified');
+
+      // Fetch project count
+      final projectResponse = await _supabase
+          .from('student_projects')
+          .select('id')
+          .eq('student_id', studentId);
+
+      return {
+        'skill_score': statsResponse?['skill_score'],
+        'certificates': (certResponse as List).length,
+        'projects': (projectResponse as List).length,
+      };
+    } catch (e) {
+      debugPrint('Error fetching student stats: $e');
+      return {};
+    }
   }
 
   String _getMonthStr(int month) {

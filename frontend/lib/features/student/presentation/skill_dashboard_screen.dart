@@ -2,9 +2,42 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart';
-import '../../../../core/theme/app_theme.dart';
-import '../../domain/certificate.dart';
-import '../../data/learning_repository.dart';
+import '../../../core/theme/app_theme.dart';
+
+/// Student Skill Score model for tracking skill proficiency
+class StudentSkillScore {
+  final String id;
+  final String studentId;
+  final String skillName;
+  final String skillCategory;
+  final double currentScore;
+  final int assessmentCount;
+  final DateTime lastUpdated;
+
+  StudentSkillScore({
+    required this.id,
+    required this.studentId,
+    required this.skillName,
+    required this.skillCategory,
+    required this.currentScore,
+    required this.assessmentCount,
+    required this.lastUpdated,
+  });
+
+  String get proficiencyLevel {
+    if (currentScore >= 90) return 'Expert';
+    if (currentScore >= 75) return 'Advanced';
+    if (currentScore >= 50) return 'Intermediate';
+    return 'Beginner';
+  }
+
+  int get skillColor {
+    if (currentScore >= 90) return 0xFF4CAF50; // Green
+    if (currentScore >= 75) return 0xFF2196F3; // Blue
+    if (currentScore >= 50) return 0xFFFF9800; // Orange
+    return 0xFFF44336; // Red
+  }
+}
 
 class SkillDashboardScreen extends ConsumerWidget {
   const SkillDashboardScreen({super.key});

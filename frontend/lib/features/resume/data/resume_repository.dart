@@ -1010,7 +1010,7 @@ class ResumeRepository {
 
       // Update User Profile
       await _supabase
-          .from('student_profiles')
+          .from('profiles')
           .update({'resume_url': url})
           .eq('id', userId);
 
@@ -1029,7 +1029,7 @@ class ResumeRepository {
       await _supabase.storage.from('resumes').remove([fileName]);
 
       await _supabase
-          .from('student_profiles')
+          .from('profiles')
           .update({'resume_url': null})
           .eq('id', userId);
     } catch (e) {
@@ -1042,7 +1042,7 @@ class ResumeRepository {
     try {
       final userId = _supabase.auth.currentUser!.id;
       final response = await _supabase
-          .from('student_profiles')
+          .from('profiles')
           .select('resume_url')
           .eq('id', userId)
           .maybeSingle();

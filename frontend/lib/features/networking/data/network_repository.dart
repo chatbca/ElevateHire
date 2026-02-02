@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class NetworkRepository {
@@ -83,12 +84,18 @@ class NetworkRepository {
   /// Searches for profiles by name or email (excluding current user).
   Future<List<Map<String, dynamic>>> searchUsers(String query) async {
     try {
+      debugPrint('🔍 Searching for: $query');
       final response = await _client.rpc(
         'search_profiles',
         params: {'search_query': query},
       );
-      return List<Map<String, dynamic>>.from(response as List);
+      debugPrint('🔍 Search response type: ${response.runtimeType}');
+      debugPrint('🔍 Search response: $response');
+      final results = List<Map<String, dynamic>>.from(response as List);
+      debugPrint('🔍 Found ${results.length} results');
+      return results;
     } catch (e) {
+      debugPrint('❌ Search error: $e');
       throw Exception('Failed to search users: $e');
     }
   }

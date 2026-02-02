@@ -18,6 +18,7 @@ class Job with _$Job {
     @JsonKey(name: 'is_featured') @Default(false) bool isFeatured,
     @Default('open') String status,
     @JsonKey(name: 'created_at') required DateTime createdAt,
+    @JsonKey(name: 'screening_questions') List<String>? screeningQuestions,
     Map<String, dynamic>? organization, // For joined data
   }) = _Job;
 

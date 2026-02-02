@@ -16,8 +16,58 @@ final myLearningProvider = FutureProvider<List<LearningCourse>>((ref) async {
   return ref.read(learningRepositoryProvider).getMyCourses();
 });
 
+final managedCoursesProvider = FutureProvider<List<LearningCourse>>((
+  ref,
+) async {
+  return ref.read(learningRepositoryProvider).getManagedCourses();
+});
+
 class SupabaseLearningRepository {
   final _client = Supabase.instance.client;
+
+  Future<List<LearningCourse>> getManagedCourses() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    try {
+      final response = await _client
+          .from('learning_courses')
+          .select(
+            '*, sections:learning_course_sections(*, lectures:learning_course_lectures(*))',
+          )
+          .eq('provider_id', userId)
+          .order('created_at', ascending: false);
+
+      final List<dynamic> data = response as List<dynamic>;
+      if (data.isEmpty) return [];
+
+      // Fetch enrollment counts for these courses
+      final courseIds = data.map((c) => c['id']).toList();
+      final enrollmentResponse = await _client
+          .from('student_course_enrollments')
+          .select('course_id')
+          .filter('course_id', 'in', courseIds);
+
+      // Count enrollments
+      final enrollmentCounts = <String, int>{};
+      for (final enrollment in enrollmentResponse as List) {
+        final courseId = enrollment['course_id'] as String;
+        enrollmentCounts[courseId] = (enrollmentCounts[courseId] ?? 0) + 1;
+      }
+
+      return data
+          .map((json) {
+            final courseId = json['id'] as String;
+            json['enrollment_count'] = enrollmentCounts[courseId] ?? 0;
+            return LearningCourse.fromJson(json);
+          })
+          .toList()
+          .cast<LearningCourse>();
+    } catch (e) {
+      print('Error fetching managed courses: $e');
+      return [];
+    }
+  }
 
   Future<List<LearningCourse>> getAllCourses() async {
     try {
@@ -202,9 +252,12 @@ class SupabaseLearningRepository {
         await _client.from('learning_course_lectures').insert({
           'section_id': sectionId,
           'title': lecture.title,
+          'description': lecture.description,
           'content_type': lecture.type,
+          'source_type': lecture.sourceType,
           'duration_minutes': lecture.durationMinutes,
           'content_url': lecture.contentUrl,
+          'is_mandatory': lecture.isMandatory,
           'order_index': j,
         });
       }
@@ -265,9 +318,12 @@ class SupabaseLearningRepository {
           await _client.from('learning_course_lectures').insert({
             'section_id': sectionId,
             'title': lecture.title,
+            'description': lecture.description,
             'content_type': lecture.type,
+            'source_type': lecture.sourceType,
             'duration_minutes': lecture.durationMinutes,
             'content_url': lecture.contentUrl,
+            'is_mandatory': lecture.isMandatory,
             'order_index': j,
           });
         }
@@ -287,9 +343,12 @@ class SupabaseLearningRepository {
             await _client.from('learning_course_lectures').insert({
               'section_id': sectionId,
               'title': lecture.title,
+              'description': lecture.description,
               'content_type': lecture.type,
+              'source_type': lecture.sourceType,
               'duration_minutes': lecture.durationMinutes,
               'content_url': lecture.contentUrl,
+              'is_mandatory': lecture.isMandatory,
               'order_index': j,
             });
           } else {
@@ -298,8 +357,11 @@ class SupabaseLearningRepository {
                 .from('learning_course_lectures')
                 .update({
                   'title': lecture.title,
+                  'description': lecture.description,
                   'duration_minutes': lecture.durationMinutes,
                   'content_url': lecture.contentUrl,
+                  'source_type': lecture.sourceType,
+                  'is_mandatory': lecture.isMandatory,
                   'order_index': j,
                 })
                 .eq('id', lecture.id);

@@ -121,23 +121,32 @@ class _NetworkScreenState extends State<NetworkScreen>
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
 
+    debugPrint('🔍 _handleSearch called with query: $query');
     setState(() {
       _isSearching = true;
       _searchError = '';
       _searchResults = [];
     });
+    debugPrint('🔍 State set: isSearching=true, searchResults cleared');
 
     try {
       var results = await _repository.searchUsers(query);
+      debugPrint('🔍 Got ${results.length} results from repository');
       results = await _enhanceUsersWithCollegeIdentity(results);
+      debugPrint('🔍 Enhanced results: ${results.length} items');
 
       if (mounted) {
+        debugPrint('🔍 Setting state with ${results.length} search results');
         setState(() {
           _searchResults = results;
           _isSearching = false;
         });
+        debugPrint(
+          '🔍 State updated: searchResults=${_searchResults.length}, isSearching=false',
+        );
       }
     } catch (e) {
+      debugPrint('🔍 Error in _handleSearch: $e');
       if (mounted) {
         setState(() {
           _searchError = e.toString();
@@ -285,7 +294,7 @@ class _NetworkScreenState extends State<NetworkScreen>
                 ),
               ),
               Expanded(
-                child: _isSearching
+                child: _isSearching || _searchResults.isNotEmpty
                     ? _buildSearchTab()
                     : _buildConnectionsGrid(),
               ),

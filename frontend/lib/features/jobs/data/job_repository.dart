@@ -49,13 +49,35 @@ class JobRepository {
     }
   }
 
-  Future<void> applyForJob(String jobId, String studentId) async {
+  Future<void> applyForJob(
+    String jobId,
+    String studentId, {
+    List<Map<String, dynamic>>? videoResponses,
+  }) async {
     try {
-      await _supabase.from('job_applications').insert({
+      final data = {
         'job_id': jobId,
         'student_id': studentId,
-        'status': 'applied',
-      });
+        'status': 'applied', // Initial status
+        if (videoResponses != null) 'video_responses': videoResponses,
+      };
+
+      // Try to fetch current resume URL from profile to snapshot it
+      try {
+        final profile = await _supabase
+            .from('profiles')
+            .select('resume_url')
+            .eq('id', studentId)
+            .maybeSingle();
+        if (profile != null && profile['resume_url'] != null) {
+          data['resume_url'] = profile['resume_url'];
+        }
+      } catch (e) {
+        // Ignore error fetching resume, proceed with application
+        print('Error fetching resume for snapshot: $e');
+      }
+
+      await _supabase.from('job_applications').insert(data);
     } catch (e) {
       if (e.toString().contains('duplicate key')) {
         throw Exception('You have already applied for this job.');

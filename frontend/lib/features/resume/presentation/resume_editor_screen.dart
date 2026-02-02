@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 import '../data/resume_repository.dart';
@@ -52,12 +53,41 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
           ),
           IconButton(icon: const Icon(Icons.redo), onPressed: () {}),
           IconButton(
-            icon: const Icon(Icons.save),
-            tooltip: 'Save Draft',
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Draft saved successfully!')),
-              );
+            icon: const Icon(Icons.upload_file),
+            tooltip: 'Save to Profile',
+            onPressed: () async {
+              try {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Generating and uploading resume...'),
+                  ),
+                );
+
+                final template = ResumeRepository().getTemplateById(
+                  project.design.templateId,
+                );
+                final bytes = await template.generatePdf(project);
+
+                await ResumeRepository().uploadResume(bytes: bytes);
+
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Resume uploaded to profile successfully!'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Error uploading resume: $e'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              }
             },
           ),
           PopupMenuButton<String>(

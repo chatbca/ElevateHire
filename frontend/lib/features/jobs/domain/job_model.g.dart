@@ -19,6 +19,9 @@ _$JobImpl _$$JobImplFromJson(Map<String, dynamic> json) => _$JobImpl(
   isFeatured: json['is_featured'] as bool? ?? false,
   status: json['status'] as String? ?? 'open',
   createdAt: DateTime.parse(json['created_at'] as String),
+  screeningQuestions: (json['screening_questions'] as List<dynamic>?)
+      ?.map((e) => e as String)
+      .toList(),
   organization: json['organization'] as Map<String, dynamic>?,
 );
 
@@ -35,5 +38,6 @@ Map<String, dynamic> _$$JobImplToJson(_$JobImpl instance) => <String, dynamic>{
   'is_featured': instance.isFeatured,
   'status': instance.status,
   'created_at': instance.createdAt.toIso8601String(),
+  'screening_questions': instance.screeningQuestions,
   'organization': instance.organization,
 };

@@ -16,6 +16,7 @@ import 'features/interview/presentation/learning_hub_screen.dart';
 import 'features/interview/presentation/question_bank_screen.dart';
 import 'features/interview/presentation/interview_result_screen.dart';
 import 'features/interview/domain/interview_models.dart';
+import 'features/recruiter/presentation/dashboard/recruiter_dashboard_screen.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -204,33 +205,7 @@ class AppWrapper extends StatelessWidget {
                 return const CollegeDashboardScreen();
               case 'recruiter':
               case 'HR':
-                // For now, redirect recruiters to a placeholder or college dashboard
-                // You can create a RecruiterDashboardScreen later
-                return const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.business_center_rounded,
-                        size: 64,
-                        color: Colors.orange,
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        'Recruiter Dashboard',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Coming Soon!',
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                );
+                return const RecruiterDashboardScreen();
               default:
                 return Center(
                   child: Column(

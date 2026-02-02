@@ -25,7 +25,7 @@ class _ManageLearningCoursesScreenState
 
   @override
   Widget build(BuildContext context) {
-    final coursesAsync = ref.watch(allCoursesProvider);
+    final coursesAsync = ref.watch(managedCoursesProvider);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FE),
@@ -34,7 +34,7 @@ class _ManageLearningCoursesScreenState
           Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const PathCreationWizard()),
-          ).then((_) => ref.refresh(allCoursesProvider));
+          ).then((_) => ref.refresh(managedCoursesProvider));
         },
         backgroundColor: AppTheme.primaryColor,
         icon: const Icon(Icons.add_rounded),
@@ -152,7 +152,9 @@ class _ManageLearningCoursesScreenState
                                 MaterialPageRoute(
                                   builder: (_) => const PathCreationWizard(),
                                 ),
-                              ).then((_) => ref.refresh(allCoursesProvider));
+                              ).then(
+                                (_) => ref.refresh(managedCoursesProvider),
+                              );
                             },
                             icon: const Icon(Icons.add),
                             label: const Text('Create First Course'),
@@ -564,7 +566,7 @@ class _ManageLearningCoursesScreenState
           MaterialPageRoute(
             builder: (_) => PathCreationWizard(courseToEdit: course),
           ),
-        ).then((_) => ref.refresh(allCoursesProvider));
+        ).then((_) => ref.refresh(managedCoursesProvider));
         break;
 
       case 'modules':
@@ -596,7 +598,7 @@ class _ManageLearningCoursesScreenState
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => ModuleManagementScreen(course: course)),
-    ).then((_) => ref.refresh(allCoursesProvider));
+    ).then((_) => ref.refresh(managedCoursesProvider));
   }
 
   void _showCourseStats(LearningCourse course) {

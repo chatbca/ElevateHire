@@ -8,11 +8,14 @@ class RecruiterRegistrationScreen extends ConsumerStatefulWidget {
   const RecruiterRegistrationScreen({super.key});
 
   @override
-  ConsumerState<RecruiterRegistrationScreen> createState() => _RecruiterRegistrationScreenState();
+  ConsumerState<RecruiterRegistrationScreen> createState() =>
+      _RecruiterRegistrationScreenState();
 }
 
-class _RecruiterRegistrationScreenState extends ConsumerState<RecruiterRegistrationScreen> {
+class _RecruiterRegistrationScreenState
+    extends ConsumerState<RecruiterRegistrationScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _companyFormKey = GlobalKey<FormState>();
   final _pageController = PageController();
   int _currentStep = 0;
 
@@ -99,31 +102,35 @@ class _RecruiterRegistrationScreenState extends ConsumerState<RecruiterRegistrat
   }
 
   Future<void> _register() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_companyFormKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(authControllerProvider.notifier).signUp(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
-        role: 'recruiter',
-        additionalData: {
-          'full_name': _fullNameController.text.trim(),
-          'phone': _phoneController.text.trim(),
-          'company_name': _companyNameController.text.trim(),
-          'designation': _designationController.text.trim(),
-          'company_website': _companyWebsiteController.text.trim(),
-          'company_location': _companyLocationController.text.trim(),
-          'company_size': _companySize,
-          'industry': _industry,
-        },
-      );
+      await ref
+          .read(authControllerProvider.notifier)
+          .signUp(
+            email: _emailController.text.trim(),
+            password: _passwordController.text.trim(),
+            role: 'recruiter',
+            additionalData: {
+              'full_name': _fullNameController.text.trim(),
+              'phone': _phoneController.text.trim(),
+              'company_name': _companyNameController.text.trim(),
+              'designation': _designationController.text.trim(),
+              'company_website': _companyWebsiteController.text.trim(),
+              'company_location': _companyLocationController.text.trim(),
+              'company_size': _companySize,
+              'industry': _industry,
+            },
+          );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Registration successful! Please check your email to verify your account.'),
+            content: Text(
+              'Registration successful! Please check your email to verify your account.',
+            ),
             backgroundColor: Colors.green,
           ),
         );
@@ -226,7 +233,9 @@ class _RecruiterRegistrationScreenState extends ConsumerState<RecruiterRegistrat
                 child: LinearProgressIndicator(
                   value: (_currentStep + 1) / 2,
                   backgroundColor: Colors.grey[300],
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.orange),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    Colors.orange,
+                  ),
                 ),
               ),
 
@@ -235,10 +244,7 @@ class _RecruiterRegistrationScreenState extends ConsumerState<RecruiterRegistrat
                 child: PageView(
                   controller: _pageController,
                   physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    _buildPersonalInfoStep(),
-                    _buildCompanyInfoStep(),
-                  ],
+                  children: [_buildPersonalInfoStep(), _buildCompanyInfoStep()],
                 ),
               ),
 
@@ -343,7 +349,9 @@ class _RecruiterRegistrationScreenState extends ConsumerState<RecruiterRegistrat
                 if (value == null || value.isEmpty) {
                   return 'Please enter your email';
                 }
-                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                if (!RegExp(
+                  r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                ).hasMatch(value)) {
                   return 'Please enter a valid email';
                 }
                 return null;
@@ -375,7 +383,9 @@ class _RecruiterRegistrationScreenState extends ConsumerState<RecruiterRegistrat
                 prefixIcon: const Icon(Icons.lock_outline),
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _isPasswordVisible ? Icons.visibility : Icons.visibility_off,
+                    _isPasswordVisible
+                        ? Icons.visibility
+                        : Icons.visibility_off,
                   ),
                   onPressed: () {
                     setState(() {
@@ -404,7 +414,9 @@ class _RecruiterRegistrationScreenState extends ConsumerState<RecruiterRegistrat
                 prefixIcon: const Icon(Icons.lock_outline),
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _isConfirmPasswordVisible ? Icons.visibility : Icons.visibility_off,
+                    _isConfirmPasswordVisible
+                        ? Icons.visibility
+                        : Icons.visibility_off,
                   ),
                   onPressed: () {
                     setState(() {
@@ -432,116 +444,116 @@ class _RecruiterRegistrationScreenState extends ConsumerState<RecruiterRegistrat
   Widget _buildCompanyInfoStep() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Company Information',
-            style: GoogleFonts.outfit(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
+      child: Form(
+        key: _companyFormKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Company Information',
+              style: GoogleFonts.outfit(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
             ),
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-          TextFormField(
-            controller: _companyNameController,
-            decoration: const InputDecoration(
-              labelText: 'Company Name',
-              prefixIcon: Icon(Icons.business_outlined),
+            TextFormField(
+              controller: _companyNameController,
+              decoration: const InputDecoration(
+                labelText: 'Company Name',
+                prefixIcon: Icon(Icons.business_outlined),
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please enter company name';
+                }
+                return null;
+              },
             ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter company name';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          TextFormField(
-            controller: _designationController,
-            decoration: const InputDecoration(
-              labelText: 'Your Designation',
-              prefixIcon: Icon(Icons.work_outline),
+            TextFormField(
+              controller: _designationController,
+              decoration: const InputDecoration(
+                labelText: 'Your Designation',
+                prefixIcon: Icon(Icons.work_outline),
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please enter your designation';
+                }
+                return null;
+              },
             ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter your designation';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          TextFormField(
-            controller: _companyWebsiteController,
-            decoration: const InputDecoration(
-              labelText: 'Company Website (Optional)',
-              prefixIcon: Icon(Icons.language_outlined),
+            TextFormField(
+              controller: _companyWebsiteController,
+              decoration: const InputDecoration(
+                labelText: 'Company Website (Optional)',
+                prefixIcon: Icon(Icons.language_outlined),
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          TextFormField(
-            controller: _companyLocationController,
-            decoration: const InputDecoration(
-              labelText: 'Company Location',
-              prefixIcon: Icon(Icons.location_on_outlined),
+            TextFormField(
+              controller: _companyLocationController,
+              decoration: const InputDecoration(
+                labelText: 'Company Location',
+                prefixIcon: Icon(Icons.location_on_outlined),
+              ),
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return 'Please enter company location';
+                }
+                return null;
+              },
             ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter company location';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          DropdownButtonFormField<String>(
-            value: _companySize,
-            decoration: const InputDecoration(
-              labelText: 'Company Size',
-              prefixIcon: Icon(Icons.groups_outlined),
+            DropdownButtonFormField<String>(
+              value: _companySize,
+              decoration: const InputDecoration(
+                labelText: 'Company Size',
+                prefixIcon: Icon(Icons.groups_outlined),
+              ),
+              items: _companySizes.map((size) {
+                return DropdownMenuItem(
+                  value: size,
+                  child: Text('$size employees'),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    _companySize = value;
+                  });
+                }
+              },
             ),
-            items: _companySizes.map((size) {
-              return DropdownMenuItem(
-                value: size,
-                child: Text('$size employees'),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() {
-                  _companySize = value;
-                });
-              }
-            },
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          DropdownButtonFormField<String>(
-            value: _industry,
-            decoration: const InputDecoration(
-              labelText: 'Industry',
-              prefixIcon: Icon(Icons.category_outlined),
+            DropdownButtonFormField<String>(
+              value: _industry,
+              decoration: const InputDecoration(
+                labelText: 'Industry',
+                prefixIcon: Icon(Icons.category_outlined),
+              ),
+              items: _industries.map((industry) {
+                return DropdownMenuItem(value: industry, child: Text(industry));
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    _industry = value;
+                  });
+                }
+              },
             ),
-            items: _industries.map((industry) {
-              return DropdownMenuItem(
-                value: industry,
-                child: Text(industry),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value != null) {
-                setState(() {
-                  _industry = value;
-                });
-              }
-            },
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
