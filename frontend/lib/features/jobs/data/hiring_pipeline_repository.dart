@@ -311,6 +311,63 @@ class HiringPipelineRepository {
         .from('application_round_submissions')
         .update({'status': newStatus})
         .eq('id', submissionId);
+
+    // AUTO-PROGRESSION LOGIC
+    if (decision == 'pass') {
+      // Get submission details (application_id and round_id)
+      final submission = await _supabase
+          .from('application_round_submissions')
+          .select('application_id, round_id')
+          .eq('id', submissionId)
+          .single();
+
+      final applicationId = submission['application_id'] as String;
+      final currentRoundId = submission['round_id'] as String;
+
+      // Get current round details (round_number and job_id)
+      final currentRound = await _supabase
+          .from('job_rounds')
+          .select('round_number, job_id')
+          .eq('id', currentRoundId)
+          .single();
+
+      final roundNumber = currentRound['round_number'] as int;
+      final jobId = currentRound['job_id'] as String;
+
+      // Check if next round exists
+      final nextRound = await _supabase
+          .from('job_rounds')
+          .select()
+          .eq('job_id', jobId)
+          .eq('round_number', roundNumber + 1)
+          .maybeSingle();
+
+      if (nextRound != null) {
+        // Progress to next round
+        await _supabase
+            .from('job_applications')
+            .update({'current_round': roundNumber + 1, 'status': 'in_progress'})
+            .eq('id', applicationId);
+      } else {
+        // Last round passed - mark as selected
+        await _supabase
+            .from('job_applications')
+            .update({'status': 'selected'})
+            .eq('id', applicationId);
+      }
+    } else if (decision == 'fail') {
+      // Failed evaluation - reject application
+      final submission = await _supabase
+          .from('application_round_submissions')
+          .select('application_id')
+          .eq('id', submissionId)
+          .single();
+
+      await _supabase
+          .from('job_applications')
+          .update({'status': 'rejected'})
+          .eq('id', submission['application_id']);
+    }
   }
 
   // ============================================
