@@ -1,3 +1,5 @@
+﻿import 'package:fl_chart/fl_chart.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +42,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(landingStatsProvider);
+    final growthAsync = ref.watch(growthStatsProvider);
     final feedAsync = ref.watch(landingFeedProvider);
     final coursesAsync = ref.watch(allCoursesProvider);
 
@@ -49,7 +52,6 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, boxConstraints) {
-        // Enforce scrolling behavior regardless of parent constraints
         return SingleChildScrollView(
           padding: EdgeInsets.all(isMobile ? 16 : (isTablet ? 32 : 48)),
           child: Column(
@@ -57,145 +59,165 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // Header
-              Text(
-                'ElevateHire - Platform Insights',
-                style: GoogleFonts.outfit(
-                  fontSize: isMobile ? 24 : 32,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryColor,
-                ),
-              ).animate().fadeIn(duration: 600.ms).slideX(begin: -0.2, end: 0),
+              _buildModernHeader(context, isMobile),
 
-              Text(
-                'Real-time growth & engagement metrics',
-                style: GoogleFonts.outfit(
-                  fontSize: isMobile ? 14 : 16,
-                  color: Colors.black54,
-                ),
-              ).animate().fadeIn(delay: 200.ms).slideX(begin: -0.2, end: 0),
+              SizedBox(height: isMobile ? 32 : 64),
 
-              SizedBox(height: isMobile ? 24 : 48),
-
-              // Stats Grid
-              statsAsync.when(
-                data: (stats) => isMobile
-                    ? Column(
-                        children: [
-                          _buildStatCard(
-                            context,
-                            'Active Students',
-                            '${stats['total_students']}+',
-                            Icons.people_alt_rounded,
-                            Colors.blueAccent,
-                            0,
-                          ),
-                          const SizedBox(height: 16),
-                          _buildStatCard(
-                            context,
-                            'Partner Colleges',
-                            '${stats['total_colleges']}+',
-                            Icons.school_rounded,
-                            Colors.orangeAccent,
-                            100,
-                          ),
-                          const SizedBox(height: 16),
-                          _buildStatCard(
-                            context,
-                            'Recruiters',
-                            '${stats['total_recruiters']}+',
-                            Icons.business_center_rounded,
-                            Colors.greenAccent,
-                            200,
-                          ),
-                          const SizedBox(height: 16),
-                          _buildStatCard(
-                            context,
-                            'Placements',
-                            '${stats['total_placements']}+',
-                            Icons.verified_rounded,
-                            Colors.purpleAccent,
-                            300,
-                          ),
-                        ],
-                      )
-                    : Wrap(
-                        spacing: 24,
-                        runSpacing: 24,
-                        children: [
-                          _buildStatCard(
-                            context,
-                            'Active Students',
-                            '${stats['total_students']}+',
-                            Icons.people_alt_rounded,
-                            Colors.blueAccent,
-                            0,
-                          ),
-                          _buildStatCard(
-                            context,
-                            'Partner Colleges',
-                            '${stats['total_colleges']}+',
-                            Icons.school_rounded,
-                            Colors.orangeAccent,
-                            100,
-                          ),
-                          _buildStatCard(
-                            context,
-                            'Recruiters',
-                            '${stats['total_recruiters']}+',
-                            Icons.business_center_rounded,
-                            Colors.greenAccent,
-                            200,
-                          ),
-                          _buildStatCard(
-                            context,
-                            'Placements',
-                            '${stats['total_placements']}+',
-                            Icons.verified_rounded,
-                            Colors.purpleAccent,
-                            300,
-                          ),
-                        ],
-                      ),
-                loading: () => const SizedBox(
-                  height: 100,
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (_, __) => const SizedBox.shrink(),
+              // Analytics Section with Graph
+              _buildAnalyticsSection(
+                context,
+                statsAsync,
+                growthAsync,
+                isMobile,
               ),
 
-              SizedBox(height: isMobile ? 32 : 48),
+              SizedBox(height: isMobile ? 48 : 80),
 
               // Available Courses Section
               Text(
-                'Available Courses',
+                'Top Learning Paths',
                 style: GoogleFonts.outfit(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
                   color: Colors.black87,
                 ),
               ).animate().fadeIn(delay: 400.ms),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               _buildCoursesSection(context, coursesAsync),
 
-              SizedBox(height: isMobile ? 32 : 48),
+              SizedBox(height: isMobile ? 48 : 80),
 
               // Campus Updates Feed
               Text(
-                'Campus Updates',
+                'Community Buzz',
                 style: GoogleFonts.outfit(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
                   color: Colors.black87,
                 ),
               ).animate().fadeIn(delay: 500.ms),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
 
-              _buildFeedContent(feedAsync, constraints: boxConstraints),
+              _buildFeedContent(
+                context,
+                feedAsync,
+                constraints: boxConstraints,
+              ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildModernHeader(BuildContext context, bool isMobile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(
+                  color: AppTheme.primaryColor.withOpacity(0.2),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: Colors.green,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                      .animate(onPlay: (controller) => controller.repeat())
+                      .scale(
+                        duration: 1000.ms,
+                        begin: const Offset(1, 1),
+                        end: const Offset(1.5, 1.5),
+                      )
+                      .fadeOut(duration: 1000.ms),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Live Analytics',
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'ElevateHire Insights',
+          style: GoogleFonts.outfit(
+            fontSize: isMobile ? 32 : 48,
+            fontWeight: FontWeight.w900,
+            color: Colors.black87,
+            letterSpacing: -1,
+            height: 1,
+          ),
+        ).animate().fadeIn(duration: 600.ms).slideY(begin: 0.2, end: 0),
+        const SizedBox(height: 12),
+        Text(
+          'Visualizing the bridge between education and industry.',
+          style: GoogleFonts.outfit(
+            fontSize: isMobile ? 16 : 20,
+            color: Colors.black54,
+            fontWeight: FontWeight.w400,
+          ),
+        ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
+      ],
+    );
+  }
+
+  Widget _buildAnalyticsSection(
+    BuildContext context,
+    AsyncValue<Map<String, int>> statsAsync,
+    AsyncValue<List<Map<String, dynamic>>> growthAsync,
+    bool isMobile,
+  ) {
+    return Column(
+      children: [
+        growthAsync.when(
+          data: (growthData) => statsAsync.when(
+            data: (stats) =>
+                _buildFunAnalyticsBoard(context, stats, growthData, isMobile),
+            loading: () => const _LoadingPlaceholder(height: 400),
+            error: (_, __) => const SizedBox.shrink(),
+          ),
+          loading: () => const _LoadingPlaceholder(height: 400),
+          error: (_, __) => const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFunAnalyticsBoard(
+    BuildContext context,
+    Map<String, int> stats,
+    List<Map<String, dynamic>> growthData,
+    bool isMobile,
+  ) {
+    return Column(
+      children: [
+        _buildAnalyticsGraph(context, stats, growthData),
+        const SizedBox(height: 40),
+        _buildStatsRow(context, stats),
+      ],
     );
   }
 
@@ -454,6 +476,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
   }
 
   Widget _buildFeedContent(
+    BuildContext context,
     AsyncValue<List<Map<String, dynamic>>> feedAsync, {
     required BoxConstraints constraints,
   }) {
@@ -474,19 +497,49 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
         }
 
         if (useGrid) {
-          return GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 24),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 0.85,
-              crossAxisSpacing: 24,
-              mainAxisSpacing: 24,
-            ),
-            itemCount: displayPosts.length,
-            itemBuilder: (context, index) =>
-                _buildPostItem(context, displayPosts[index], index),
+          // Manual Masonry Layout: Split into two columns
+          final leftParams = <Map<String, dynamic>>[];
+          final rightParams = <Map<String, dynamic>>[];
+
+          for (var i = 0; i < displayPosts.length; i++) {
+            if (i % 2 == 0) {
+              leftParams.add(displayPosts[i]);
+            } else {
+              rightParams.add(displayPosts[i]);
+            }
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  children: leftParams
+                      .map(
+                        (post) => _buildPostItem(
+                          context,
+                          post,
+                          displayPosts.indexOf(post),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Column(
+                  children: rightParams
+                      .map(
+                        (post) => _buildPostItem(
+                          context,
+                          post,
+                          displayPosts.indexOf(post),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+            ],
           );
         }
 
@@ -507,6 +560,72 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
     );
 
     return content;
+  }
+
+  // Helper for Clickable Links
+  Widget _buildTextWithLinks(String text) {
+    final urlRegExp = RegExp(
+      r'((https?:www\.)|(https?:\/\/)|(www\.))[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9]{1,6}(\/[-a-zA-Z0-9()@:%_\+.~#?&\/=]*)?',
+    );
+    final spans = <InlineSpan>[];
+    int start = 0;
+
+    // Split text by URL matches
+    for (final match in urlRegExp.allMatches(text)) {
+      if (match.start > start) {
+        spans.add(
+          TextSpan(
+            text: text.substring(start, match.start),
+            style: GoogleFonts.outfit(
+              fontSize: 14,
+              color: Colors.black87,
+              height: 1.5,
+            ),
+          ),
+        );
+      }
+
+      final url = match.group(0)!;
+      spans.add(
+        WidgetSpan(
+          child: InkWell(
+            onTap: () async {
+              final uri = Uri.parse(
+                url.startsWith('http') ? url : 'https://$url',
+              );
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri);
+              }
+            },
+            child: Text(
+              url,
+              style: GoogleFonts.outfit(
+                fontSize: 14,
+                color: Colors.blue,
+                height: 1.5,
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ),
+      );
+      start = match.end;
+    }
+
+    if (start < text.length) {
+      spans.add(
+        TextSpan(
+          text: text.substring(start),
+          style: GoogleFonts.outfit(
+            fontSize: 14,
+            color: Colors.black87,
+            height: 1.5,
+          ),
+        ),
+      );
+    }
+
+    return RichText(text: TextSpan(children: spans));
   }
 
   Widget _buildPostItem(
@@ -535,80 +654,397 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatCard(
+  Widget _buildAnalyticsGraph(
     BuildContext context,
-    String label,
-    String value,
-    IconData icon,
-    Color color,
-    int delayMs,
+    Map<String, int> stats,
+    List<Map<String, dynamic>> growthData,
   ) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isMobile = screenWidth < 600;
+    // Map real data to Spots
+    final List<FlSpot> spots = [];
+    double maxValue = 10; // Default min max for empty state
+
+    for (int i = 0; i < growthData.length; i++) {
+      final val = (growthData[i]['total_count'] as num).toDouble();
+      spots.add(FlSpot(i.toDouble(), val));
+      if (val > maxValue) maxValue = val;
+    }
+
+    if (spots.isEmpty) {
+      return const SizedBox(
+        height: 320,
+        child: Center(child: Text('Connecting to platform pulse...')),
+      );
+    }
 
     return Container(
-      width: isMobile ? double.infinity : 180,
-      padding: EdgeInsets.all(isMobile ? 24 : 20),
+      height: 400,
+      width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, color.withOpacity(0.05)],
+          colors: [Colors.white, AppTheme.primaryColor.withOpacity(0.05)],
         ),
-        borderRadius: BorderRadius.circular(isMobile ? 20 : 16),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
+        borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: AppTheme.primaryColor.withOpacity(0.08),
+            blurRadius: 40,
+            offset: const Offset(0, 20),
           ),
         ],
       ),
-      child: Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: Stack(
+          children: [
+            // Background patterns or subtle circles
+            Positioned(
+              right: -50,
+              top: -50,
+              child: Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withOpacity(0.03),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+
+            Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Platform Adoption',
+                            style: GoogleFonts.outfit(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.black87,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Live student onboarding trajectory',
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: _buildChartLegend(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 48),
+                  Expanded(
+                    child:
+                        LineChart(
+                          LineChartData(
+                            gridData: FlGridData(
+                              show: true,
+                              drawVerticalLine: false,
+                              horizontalInterval: maxValue / 4 > 0
+                                  ? maxValue / 4
+                                  : 1,
+                              getDrawingHorizontalLine: (value) {
+                                return FlLine(
+                                  color: Colors.black.withOpacity(0.03),
+                                  strokeWidth: 1,
+                                );
+                              },
+                            ),
+                            titlesData: FlTitlesData(
+                              show: true,
+                              rightTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false),
+                              ),
+                              topTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false),
+                              ),
+                              bottomTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  reservedSize: 32,
+                                  interval: 1,
+                                  getTitlesWidget: (value, meta) {
+                                    final index = value.toInt();
+                                    if (index >= 0 &&
+                                        index < growthData.length) {
+                                      return SideTitleWidget(
+                                        meta: meta,
+                                        child: Text(
+                                          growthData[index]['month'] ?? '',
+                                          style: GoogleFonts.outfit(
+                                            color: Colors.black45,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                    return const SizedBox.shrink();
+                                  },
+                                ),
+                              ),
+                              leftTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  interval: maxValue / 4 > 0 ? maxValue / 4 : 1,
+                                  getTitlesWidget: (value, meta) {
+                                    return Text(
+                                      value.toInt().toString(),
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.black38,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    );
+                                  },
+                                  reservedSize: 32,
+                                ),
+                              ),
+                            ),
+                            borderData: FlBorderData(show: false),
+                            minX: 0,
+                            maxX: (growthData.length - 1).toDouble(),
+                            minY: 0,
+                            maxY: maxValue * 1.3,
+                            lineBarsData: [
+                              LineChartBarData(
+                                spots: spots,
+                                isCurved: true,
+                                curveSmoothness: 0.35,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    AppTheme.primaryColor,
+                                    const Color(0xFF6366F1), // Indigo
+                                  ],
+                                ),
+                                barWidth: 6,
+                                isStrokeCapRound: true,
+                                dotData: FlDotData(
+                                  show: true,
+                                  getDotPainter:
+                                      (spot, percent, barData, index) {
+                                        return FlDotCirclePainter(
+                                          radius: 6,
+                                          color: Colors.white,
+                                          strokeWidth: 3,
+                                          strokeColor: AppTheme.primaryColor,
+                                        );
+                                      },
+                                ),
+                                belowBarData: BarAreaData(
+                                  show: true,
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      AppTheme.primaryColor.withOpacity(0.2),
+                                      AppTheme.primaryColor.withOpacity(0),
+                                    ],
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            lineTouchData: LineTouchData(
+                              touchTooltipData: LineTouchTooltipData(
+                                getTooltipColor: (touchedSpot) =>
+                                    Colors.black.withOpacity(0.8),
+                                getTooltipItems:
+                                    (List<LineBarSpot> touchedBarSpots) {
+                                      return touchedBarSpots.map((barSpot) {
+                                        return LineTooltipItem(
+                                          '${barSpot.y.toInt()} Learners',
+                                          GoogleFonts.outfit(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        );
+                                      }).toList();
+                                    },
+                              ),
+                            ),
+                          ),
+                          duration: const Duration(milliseconds: 1500),
+                          curve: Curves.elasticOut,
+                        ).animate().scale(
+                          duration: 800.ms,
+                          curve: Curves.easeOutBack,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().fadeIn(duration: 800.ms).slideY(begin: 0.05, end: 0);
+  }
+
+  Widget _buildChartLegend() {
+    return Row(
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: AppTheme.primaryColor,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          'Total Signups',
+          style: GoogleFonts.outfit(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Colors.black54,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatsRow(BuildContext context, Map<String, dynamic> stats) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
+
+        final children = [
+          _buildMinimalStatItem(
+            'Active Users',
+            '${stats['total_students']}',
+            Icons.people_outline_rounded,
+            Colors.blue,
+            isMobile,
+          ),
+          _buildMinimalStatItem(
+            'Colleges',
+            '${stats['total_colleges']}',
+            Icons.school_outlined,
+            Colors.orange,
+            isMobile,
+          ),
+          _buildMinimalStatItem(
+            'Recruiters',
+            '${stats['total_recruiters']}',
+            Icons.business_center_outlined,
+            Colors.green,
+            isMobile,
+          ),
+          _buildMinimalStatItem(
+            'Hired',
+            '${stats['total_placements']}',
+            Icons.verified_outlined,
+            Colors.purple,
+            isMobile,
+          ),
+        ];
+
+        if (isMobile) {
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: children[0]),
+                  const SizedBox(width: 16),
+                  Expanded(child: children[1]),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: children[2]),
+                  const SizedBox(width: 16),
+                  Expanded(child: children[3]),
+                ],
+              ),
+            ],
+          );
+        } else {
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: children.map((e) => Expanded(child: e)).toList(),
+          );
+        }
+      },
+    );
+  }
+
+  Widget _buildMinimalStatItem(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+    bool isMobile,
+  ) {
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 8),
+      padding: EdgeInsets.symmetric(
+        vertical: isMobile ? 12 : 20,
+        horizontal: isMobile ? 12 : 16,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
         children: [
           Container(
-            padding: EdgeInsets.all(isMobile ? 16 : 12),
+            padding: EdgeInsets.all(isMobile ? 8 : 10),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [color.withOpacity(0.2), color.withOpacity(0.1)],
-              ),
-              borderRadius: BorderRadius.circular(12),
+              color: color.withOpacity(0.1),
+              shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: color, size: isMobile ? 32 : 28),
+            child: Icon(icon, color: color, size: isMobile ? 20 : 24),
           ),
-          SizedBox(width: isMobile ? 16 : 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: GoogleFonts.outfit(
-                    fontSize: isMobile ? 32 : 24,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
-                    fontSize: isMobile ? 14 : 12,
-                    color: Colors.black54,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
+          SizedBox(height: isMobile ? 8 : 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: GoogleFonts.outfit(
+                fontSize: isMobile ? 20 : 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: GoogleFonts.outfit(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey,
             ),
           ),
         ],
       ),
-    ).animate().fadeIn(delay: Duration(milliseconds: delayMs)).scale();
+    ).animate().scale(delay: 200.ms);
   }
 
   Widget _buildActivityItem(
@@ -662,8 +1098,12 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
       isVerified = true;
     } else if (r == 'recruiter') {
       // Recruiter Post
+      // Force Org Name and Logo
+      if (orgName.isNotEmpty) displayName = orgName;
+      if (orgLogo != null) displayAvatarUrl = orgLogo;
+
       subtitleWidget = Text(
-        orgName.isNotEmpty ? 'Recruiter at $orgName' : 'Recruiter',
+        'Recruiter', // Simplified since Title is Company Name
         overflow: TextOverflow.ellipsis,
         style: GoogleFonts.outfit(fontSize: 11, color: Colors.black54),
       );
@@ -797,16 +1237,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                 const SizedBox(height: 12),
 
                 // BODY TEXT
-                Text(
-                  title,
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    color: Colors.black87,
-                    height: 1.5,
-                  ),
-                ),
+                _buildTextWithLinks(title),
 
                 // LARGE IMAGE (If present)
                 if (imageUrl != null)
@@ -864,5 +1295,23 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
         .animate()
         .fadeIn(delay: Duration(milliseconds: delayMs))
         .slideY(begin: 0.2, end: 0);
+  }
+}
+
+class _LoadingPlaceholder extends StatelessWidget {
+  final double height;
+  const _LoadingPlaceholder({this.height = 200});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.grey.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(32),
+      ),
+      child: const Center(child: CircularProgressIndicator()),
+    );
   }
 }

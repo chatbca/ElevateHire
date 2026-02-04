@@ -52,3 +52,20 @@ final landingFeedProvider =
 
       return [];
     });
+
+final growthStatsProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+      final supabase = Supabase.instance.client;
+
+      try {
+        final response = await supabase.rpc('get_platform_growth_stats');
+        if (response is List) {
+          return List<Map<String, dynamic>>.from(response);
+        }
+      } catch (e) {
+        print('Error fetching growth stats: $e');
+        return [];
+      }
+
+      return [];
+    });
