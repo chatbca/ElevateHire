@@ -432,13 +432,15 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                       radius: 20,
                       backgroundColor:
                           (author['role'] == 'admin' ||
-                                      author['role'] == 'college_admin'
+                                      author['role'] == 'college_admin' ||
+                                      author['role'] == 'recruiter'
                                   ? Colors.orange
                                   : AppTheme.primaryColor)
                               .withOpacity(0.1),
                       backgroundImage:
                           (author['role'] == 'admin' ||
-                                  author['role'] == 'college_admin') &&
+                                  author['role'] == 'college_admin' ||
+                                  author['role'] == 'recruiter') &&
                               orgLogoUrl != null
                           ? NetworkImage(orgLogoUrl)
                           : (authorImageUrl != null && authorImageUrl.isNotEmpty
@@ -446,20 +448,24 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                                 : null),
                       child:
                           ((author['role'] == 'admin' ||
-                                      author['role'] == 'college_admin') &&
+                                      author['role'] == 'college_admin' ||
+                                      author['role'] == 'recruiter') &&
                                   orgLogoUrl == null) ||
                               ((author['role'] != 'admin' &&
-                                      author['role'] != 'college_admin') &&
+                                      author['role'] != 'college_admin' &&
+                                      author['role'] != 'recruiter') &&
                                   (authorImageUrl == null ||
                                       authorImageUrl.isEmpty))
                           ? Icon(
                               (author['role'] == 'admin' ||
-                                      author['role'] == 'college_admin')
-                                  ? Icons.school_rounded
+                                      author['role'] == 'college_admin' ||
+                                      author['role'] == 'recruiter')
+                                  ? Icons.business_rounded
                                   : Icons.person_rounded,
                               color:
                                   (author['role'] == 'admin' ||
-                                      author['role'] == 'college_admin')
+                                      author['role'] == 'college_admin' ||
+                                      author['role'] == 'recruiter')
                                   ? Colors.orange
                                   : AppTheme.primaryColor,
                             )
@@ -496,9 +502,10 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                         children: [
                           Flexible(
                             child: Text(
-                              (author['role'] == 'admin' ||
-                                          author['role'] == 'college_admin') &&
-                                      orgName.isNotEmpty
+                              ((author['role'] == 'admin' ||
+                                          author['role'] == 'college_admin' ||
+                                          author['role'] == 'recruiter') &&
+                                      orgName.isNotEmpty)
                                   ? orgName
                                   : authorName,
                               style: GoogleFonts.outfit(
@@ -1060,7 +1067,9 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> {
     try {
       final response = await _supabase
           .from('post_comments')
-          .select('*, user:profiles(full_name, avatar_url)')
+          .select(
+            '*, user:profiles(full_name, avatar_url, role, organization:organizations(name, logo_url))',
+          )
           .eq('post_id', widget.postId)
           .order('created_at', ascending: true);
 
@@ -1091,7 +1100,9 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> {
             'user_id': user.id,
             'content': content,
           })
-          .select('*, user:profiles(full_name, avatar_url)')
+          .select(
+            '*, user:profiles(full_name, avatar_url, role, organization:organizations(name, logo_url))',
+          )
           .single();
 
       if (mounted) {
@@ -1172,7 +1183,24 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> {
                     itemBuilder: (context, index) {
                       final comment = _comments[index];
                       final user = comment['user'] ?? {};
-                      final name = user['full_name'] ?? 'User';
+                      final role = user['role'];
+                      final organization = user['organization'];
+                      final orgName = organization?['name'] ?? '';
+                      final orgLogoUrl = organization?['logo_url'];
+
+                      final isOfficial =
+                          role == 'recruiter' ||
+                          role == 'admin' ||
+                          role == 'college_admin';
+
+                      final name = (isOfficial && orgName.isNotEmpty)
+                          ? orgName
+                          : (user['full_name'] ?? 'User');
+
+                      final avatarUrl = (isOfficial && orgLogoUrl != null)
+                          ? orgLogoUrl
+                          : user['avatar_url'];
+
                       final time = timeago.format(
                         DateTime.parse(comment['created_at']),
                       );
@@ -1184,14 +1212,25 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> {
                           children: [
                             CircleAvatar(
                               radius: 16,
-                              backgroundImage: user['avatar_url'] != null
-                                  ? NetworkImage(user['avatar_url'])
+                              backgroundColor: isOfficial
+                                  ? AppTheme.primaryColor.withOpacity(0.1)
                                   : null,
-                              child: user['avatar_url'] == null
-                                  ? Text(
-                                      name[0],
-                                      style: const TextStyle(fontSize: 12),
-                                    )
+                              backgroundImage: avatarUrl != null
+                                  ? NetworkImage(avatarUrl)
+                                  : null,
+                              child: avatarUrl == null
+                                  ? (isOfficial
+                                        ? Icon(
+                                            Icons.business,
+                                            size: 16,
+                                            color: AppTheme.primaryColor,
+                                          )
+                                        : Text(
+                                            name.isNotEmpty ? name[0] : '?',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
+                                          ))
                                   : null,
                             ),
                             const SizedBox(width: 12),
@@ -1209,12 +1248,27 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          name,
-                                          style: GoogleFonts.outfit(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                          ),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              name,
+                                              style: GoogleFonts.outfit(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                            if (isOfficial)
+                                              const Padding(
+                                                padding: EdgeInsets.only(
+                                                  left: 4,
+                                                ),
+                                                child: Icon(
+                                                  Icons.verified,
+                                                  size: 12,
+                                                  color: Colors.blue,
+                                                ),
+                                              ),
+                                          ],
                                         ),
                                         Text(
                                           time,

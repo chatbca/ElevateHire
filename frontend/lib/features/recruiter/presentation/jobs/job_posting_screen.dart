@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../jobs/data/hiring_pipeline_repository.dart';
 
 class JobPostingScreen extends ConsumerStatefulWidget {
   const JobPostingScreen({super.key});
@@ -52,6 +51,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
     {'type': 'technical', 'label': 'Technical Round', 'icon': Icons.code},
     {'type': 'hr', 'label': 'HR Interview', 'icon': Icons.people},
     {'type': 'coding', 'label': 'Coding Challenge', 'icon': Icons.terminal},
+    {'type': 'quiz', 'label': 'Quiz/MCQ', 'icon': Icons.quiz},
     {
       'type': 'final_selection',
       'label': 'Final Selection',
@@ -151,6 +151,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
             'title': round['title'],
             'instructions': round['instructions'] ?? '',
             'submission_type': round['submission_type'],
+            'evaluation_criteria': round['evaluation_criteria'],
             'is_mandatory': round['is_mandatory'] ?? true,
           });
         }
@@ -222,7 +223,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
                   child: _buildTextField(
                     'Salary Range',
                     _salaryController,
-                    'e.g. ₹10L - ₹15L',
+                    'e.g. â‚¹10L - â‚¹15L',
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -576,6 +577,153 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
     );
   }
 
+  void _editRound(int index) {
+    final round = _hiringRounds[index];
+    String title = round['title'];
+    String instructions = round['instructions'] ?? '';
+    String submissionType = round['submission_type'];
+    bool isMandatory = round['is_mandatory'] ?? true;
+    final titleController = TextEditingController(text: title);
+    final instructionsController = TextEditingController(text: instructions);
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: const Text('Edit Round'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(labelText: 'Round Title'),
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: submissionType,
+                    decoration: const InputDecoration(
+                      labelText: 'Submission Type',
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'none',
+                        child: Text('No Submission (Meeting/Screening)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'video',
+                        child: Text('Video Recording'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'text',
+                        child: Text('Text Response'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'file',
+                        child: Text('File Upload'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'coding',
+                        child: Text('Coding Challenge'),
+                      ),
+                      DropdownMenuItem(value: 'quiz', child: Text('Quiz/MCQ')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) {
+                        setDialogState(() => submissionType = v);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  if (submissionType == 'quiz') ...[
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        await _openQuizConfig(index);
+                      },
+                      icon: const Icon(Icons.quiz),
+                      label: const Text('Configure Quiz Questions'),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  TextField(
+                    controller: instructionsController,
+                    decoration: const InputDecoration(
+                      labelText: 'Instructions',
+                    ),
+                    maxLines: 3,
+                  ),
+                  CheckboxListTile(
+                    title: const Text('Mandatory Round'),
+                    value: isMandatory,
+                    onChanged: (v) => setDialogState(() => isMandatory = v!),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  setState(() {
+                    _hiringRounds[index] = {
+                      ...round,
+                      'title': titleController.text,
+                      'submission_type': submissionType,
+                      'instructions': instructionsController.text,
+                      'is_mandatory': isMandatory,
+                    };
+                  });
+                  Navigator.pop(context);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openQuizConfig(int index) async {
+    final round = _hiringRounds[index];
+    final criteria =
+        round['evaluation_criteria'] as Map<String, dynamic>? ?? {};
+    final currentQuestions = criteria['quiz_questions'] as List<dynamic>? ?? [];
+
+    final parsedQuestions = currentQuestions
+        .map((q) => Map<String, dynamic>.from(q))
+        .toList();
+
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            QuizConfigDialog(initialQuestions: parsedQuestions),
+      ),
+    );
+
+    if (result != null && result is List<Map<String, dynamic>>) {
+      setState(() {
+        final newCriteria = Map<String, dynamic>.from(criteria);
+        newCriteria['quiz_questions'] = result;
+        round['evaluation_criteria'] = newCriteria;
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Saved ${result.length} questions'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    }
+  }
+
   void _addRound() {
     showModalBottomSheet(
       context: context,
@@ -640,6 +788,8 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
                               ? 'video'
                               : type['type'] == 'coding'
                               ? 'coding'
+                              : type['type'] == 'quiz'
+                              ? 'quiz'
                               : 'none',
                           'instructions': '',
                           'is_mandatory': true,
@@ -657,96 +807,6 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
     );
   }
 
-  void _editRound(int index) {
-    final round = _hiringRounds[index];
-    final titleController = TextEditingController(text: round['title']);
-    final instructionsController = TextEditingController(
-      text: round['instructions'] ?? '',
-    );
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          'Edit Round ${index + 1}',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleController,
-                decoration: InputDecoration(
-                  labelText: 'Round Title',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: round['submission_type'] ?? 'none',
-                decoration: InputDecoration(
-                  labelText: 'Submission Type',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'none', child: Text('No Submission')),
-                  DropdownMenuItem(value: 'text', child: Text('Text Response')),
-                  DropdownMenuItem(
-                    value: 'video',
-                    child: Text('Video Response'),
-                  ),
-                  DropdownMenuItem(value: 'file', child: Text('File Upload')),
-                  DropdownMenuItem(
-                    value: 'coding',
-                    child: Text('Coding Challenge'),
-                  ),
-                ],
-                onChanged: (v) => round['submission_type'] = v,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: instructionsController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: 'Instructions for Candidate',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  hintText: 'What should the candidate do?',
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              setState(() {
-                _hiringRounds[index] = {
-                  ..._hiringRounds[index],
-                  'title': titleController.text,
-                  'instructions': instructionsController.text,
-                  // submission_type updated by Dropdown directly in the map
-                };
-              });
-              Navigator.pop(context);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-  }
-
   String _getSubmissionTypeLabel(String? type) {
     switch (type) {
       case 'video':
@@ -757,9 +817,201 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
         return 'File';
       case 'coding':
         return 'Coding';
+      case 'quiz':
+        return 'Quiz';
       case 'none':
       default:
         return 'Meeting/Screening';
     }
+  }
+}
+
+class QuizConfigDialog extends StatefulWidget {
+  final List<Map<String, dynamic>> initialQuestions;
+
+  const QuizConfigDialog({super.key, required this.initialQuestions});
+
+  @override
+  State<QuizConfigDialog> createState() => _QuizConfigDialogState();
+}
+
+class _QuizConfigDialogState extends State<QuizConfigDialog> {
+  late List<Map<String, dynamic>> _questions;
+
+  @override
+  void initState() {
+    super.initState();
+    // Deep copy to avoid mutating parent state directly
+    _questions = widget.initialQuestions
+        .map((q) => Map<String, dynamic>.from(q))
+        .toList();
+  }
+
+  void _addQuestion() {
+    setState(() {
+      _questions.add({
+        'question': '',
+        'options': ['', '', '', ''],
+        'correct_option': 0, // 0-3 index
+      });
+    });
+  }
+
+  void _removeQuestion(int index) {
+    setState(() {
+      _questions.removeAt(index);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Configure Quiz (${_questions.length} Questions)',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, _questions),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+      body: _questions.isEmpty
+          ? Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.quiz_outlined, size: 64, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No questions added yet',
+                    style: GoogleFonts.outfit(
+                      fontSize: 16,
+                      color: Colors.grey[600],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: _addQuestion,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add First Question'),
+                  ),
+                ],
+              ),
+            )
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: _questions.length + 1,
+              itemBuilder: (context, index) {
+                if (index == _questions.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 16, bottom: 32),
+                    child: OutlinedButton.icon(
+                      onPressed: _addQuestion,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add Another Question'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.all(16),
+                      ),
+                    ),
+                  );
+                }
+
+                final question = _questions[index];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: Colors.grey.shade200),
+                  ),
+                  elevation: 0,
+                  child: ExpansionTile(
+                    initiallyExpanded: question['question'].toString().isEmpty,
+                    title: Text(
+                      question['question'].toString().isEmpty
+                          ? 'New Question ${index + 1}'
+                          : 'Q${index + 1}: ${question['question']}',
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline, color: Colors.red),
+                      onPressed: () => _removeQuestion(index),
+                    ),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextFormField(
+                              initialValue: question['question'],
+                              decoration: const InputDecoration(
+                                labelText: 'Question Text',
+                                border: OutlineInputBorder(),
+                                alignLabelWithHint: true,
+                              ),
+                              maxLines: 2,
+                              onChanged: (val) {
+                                question['question'] = val;
+                                // Force rebuild to update title? No need for perf
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            const Text('Options:'),
+                            const SizedBox(height: 8),
+                            ...List.generate(4, (optIndex) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Row(
+                                  children: [
+                                    Radio<int>(
+                                      value: optIndex,
+                                      groupValue: question['correct_option'],
+                                      onChanged: (val) {
+                                        setState(() {
+                                          question['correct_option'] = val;
+                                        });
+                                      },
+                                    ),
+                                    Expanded(
+                                      child: TextFormField(
+                                        initialValue:
+                                            question['options'][optIndex],
+                                        decoration: InputDecoration(
+                                          isDense: true,
+                                          contentPadding: const EdgeInsets.all(
+                                            12,
+                                          ),
+                                          hintText: 'Option ${optIndex + 1}',
+                                          border: const OutlineInputBorder(),
+                                        ),
+                                        onChanged: (val) {
+                                          question['options'][optIndex] = val;
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                            Text(
+                              'Select the radio button next to the correct answer.',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                color: Colors.grey[600],
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+    );
   }
 }

@@ -15,13 +15,18 @@ _$JobRoundImpl _$$JobRoundImplFromJson(Map<String, dynamic> json) =>
       title: json['title'] as String,
       instructions: json['instructions'] as String?,
       submissionType: json['submission_type'] as String?,
-      deadlineDays: (json['deadline_days'] as num?)?.toInt() ?? 7,
+      deadline: json['deadline'] == null
+          ? null
+          : DateTime.parse(json['deadline'] as String),
+      durationMinutes: (json['duration_minutes'] as num?)?.toInt(),
       evaluationCriteria: json['evaluation_criteria'] as Map<String, dynamic>?,
-      isActive: json['is_active'] as bool? ?? false,
       isMandatory: json['is_mandatory'] as bool? ?? true,
       createdAt: json['created_at'] == null
           ? null
           : DateTime.parse(json['created_at'] as String),
+      updatedAt: json['updated_at'] == null
+          ? null
+          : DateTime.parse(json['updated_at'] as String),
     );
 
 Map<String, dynamic> _$$JobRoundImplToJson(_$JobRoundImpl instance) =>
@@ -33,9 +38,10 @@ Map<String, dynamic> _$$JobRoundImplToJson(_$JobRoundImpl instance) =>
       'title': instance.title,
       'instructions': instance.instructions,
       'submission_type': instance.submissionType,
-      'deadline_days': instance.deadlineDays,
+      'deadline': instance.deadline?.toIso8601String(),
+      'duration_minutes': instance.durationMinutes,
       'evaluation_criteria': instance.evaluationCriteria,
-      'is_active': instance.isActive,
       'is_mandatory': instance.isMandatory,
       'created_at': instance.createdAt?.toIso8601String(),
+      'updated_at': instance.updatedAt?.toIso8601String(),
     };

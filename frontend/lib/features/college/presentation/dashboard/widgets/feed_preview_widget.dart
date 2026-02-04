@@ -164,8 +164,11 @@ class _FeedPreviewWidgetState extends State<FeedPreviewWidget> {
     final bool isMyPost = author['id'] == currentUserId;
 
     // Logic from CollegeFeedScreen:
-    final bool isCollegePost =
-        author['role'] == 'admin' || author['role'] == 'college_admin';
+    final bool isOfficialPost =
+        author['role'] == 'admin' ||
+        author['role'] == 'college_admin' ||
+        author['role'] == 'recruiter';
+
     final organization = author['organization'];
     String orgName = organization?['name'] ?? '';
     String? orgLogoUrl = organization?['logo_url'];
@@ -176,11 +179,11 @@ class _FeedPreviewWidgetState extends State<FeedPreviewWidget> {
       if (orgLogoUrl == null) orgLogoUrl = widget.orgData!['logo_url'];
     }
 
-    final String displayName = (isCollegePost && orgName.isNotEmpty)
+    final String displayName = (isOfficialPost && orgName.isNotEmpty)
         ? orgName
         : (author['full_name'] ?? 'Unknown User');
 
-    final String? displayImage = (isCollegePost && orgLogoUrl != null)
+    final String? displayImage = (isOfficialPost && orgLogoUrl != null)
         ? orgLogoUrl
         : (author['profile_photo_url'] ??
               author['profile_image_url'] ??
@@ -215,9 +218,11 @@ class _FeedPreviewWidgetState extends State<FeedPreviewWidget> {
                     backgroundColor: Colors.white,
                     child: displayImage == null
                         ? Icon(
-                            isCollegePost ? Icons.school : Icons.person,
+                            isOfficialPost ? Icons.business : Icons.person,
                             size: 14,
-                            color: Colors.grey[400],
+                            color: isOfficialPost
+                                ? Colors.orange
+                                : Colors.grey[400],
                           )
                         : null,
                   ),

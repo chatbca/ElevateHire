@@ -384,12 +384,35 @@ class _StudentDashboardHomeContentState
   @override
   Widget build(BuildContext context) {
     final user = Supabase.instance.client.auth.currentUser;
-    final userName =
-        _studentProfile?['full_name'] ??
-        user?.userMetadata?['full_name'] ??
-        user?.email?.split('@')[0] ??
-        'Student';
-    final collegeName = _collegeInfo?['name'] ?? 'Your College';
+
+    // Identity Logic
+    final profile = _studentProfile;
+    final role = profile?['role'];
+    final orgInfo = _collegeInfo; // This holds organization/college info
+
+    final bool isRecruiterOrAdmin =
+        role == 'recruiter' || role == 'admin' || role == 'college_admin';
+
+    // Name: Use Org Name if official role, else User Name
+    final userName = (isRecruiterOrAdmin && orgInfo?['name'] != null)
+        ? orgInfo!['name']
+        : (profile?['full_name'] ??
+              user?.userMetadata?['full_name'] ??
+              user?.email?.split('@')[0] ??
+              'Student');
+
+    // Subtitle/Context (above name): "Recruiter At" or College Name
+    final contextName = isRecruiterOrAdmin
+        ? _getRoleDisplayName(role)
+        : (orgInfo?['name'] ?? 'Your College');
+
+    // Compatibility for existing code using collegeName
+    final collegeName = contextName;
+
+    // Avatar: Use Org Logo if official role, else User Photo
+    final avatarUrl = (isRecruiterOrAdmin && orgInfo?['logo_url'] != null)
+        ? orgInfo!['logo_url']
+        : profile?['profile_photo_url'];
 
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -447,7 +470,7 @@ class _StudentDashboardHomeContentState
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        collegeName,
+                                        contextName,
                                         style: GoogleFonts.outfit(
                                           fontSize: 16,
                                           color: Colors.grey[600],
@@ -471,9 +494,44 @@ class _StudentDashboardHomeContentState
                                             ),
                                             overflow: TextOverflow.ellipsis,
                                           ),
-                                          if (_collegeInfo?['logo_url'] !=
+                                          if (isRecruiterOrAdmin) ...[
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.blue.withValues(
+                                                  alpha: 0.1,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    Icons.verified,
+                                                    size: 14,
+                                                    color: Colors.blue,
+                                                  ),
+                                                  SizedBox(width: 4),
+                                                  Text(
+                                                    _getRoleLabel(role),
+                                                    style: GoogleFonts.outfit(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Colors.blue,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ] else if (orgInfo?['logo_url'] !=
                                                   null &&
-                                              _collegeInfo!['logo_url']
+                                              orgInfo!['logo_url']
                                                   .isNotEmpty) ...[
                                             Container(
                                               padding: const EdgeInsets.all(4),
@@ -493,7 +551,7 @@ class _StudentDashboardHomeContentState
                                                           8,
                                                         ),
                                                     child: Image.network(
-                                                      _collegeInfo!['logo_url'],
+                                                      orgInfo!['logo_url'],
                                                       width: 20,
                                                       height: 20,
                                                       fit: BoxFit.cover,
@@ -604,52 +662,54 @@ class _StudentDashboardHomeContentState
                                     CircleAvatar(
                                       radius: 20,
                                       backgroundImage:
-                                          _studentProfile?['profile_photo_url'] !=
-                                                  null &&
-                                              _studentProfile!['profile_photo_url']
-                                                  .isNotEmpty
-                                          ? NetworkImage(
-                                              _studentProfile!['profile_photo_url'],
-                                            )
+                                          avatarUrl != null &&
+                                              avatarUrl.isNotEmpty
+                                          ? NetworkImage(avatarUrl)
                                           : null,
                                       backgroundColor: AppTheme.primaryColor,
                                       child:
-                                          _studentProfile?['profile_photo_url'] ==
-                                                  null ||
-                                              _studentProfile!['profile_photo_url']
-                                                  .isEmpty
-                                          ? Text(
-                                              userName.isNotEmpty
-                                                  ? userName[0].toUpperCase()
-                                                  : 'S',
-                                              style: GoogleFonts.outfit(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            )
+                                          avatarUrl == null || avatarUrl.isEmpty
+                                          ? (isRecruiterOrAdmin
+                                                ? const Icon(
+                                                    Icons.business,
+                                                    color: Colors.white,
+                                                    size: 20,
+                                                  )
+                                                : Text(
+                                                    userName.isNotEmpty
+                                                        ? userName[0]
+                                                              .toUpperCase()
+                                                        : 'S',
+                                                    style: GoogleFonts.outfit(
+                                                      color: Colors.white,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ))
                                           : null,
                                     ),
-                                    Positioned(
-                                      bottom: 0,
-                                      right: 0,
-                                      child: Container(
-                                        width: 12,
-                                        height: 12,
-                                        decoration: BoxDecoration(
-                                          color: Colors.green,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
+                                    if (!isRecruiterOrAdmin)
+                                      Positioned(
+                                        bottom: 0,
+                                        right: 0,
+                                        child: Container(
+                                          width: 12,
+                                          height: 12,
+                                          decoration: BoxDecoration(
+                                            color: Colors.green,
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 1,
+                                            ),
+                                          ),
+                                          child: const Icon(
+                                            Icons.edit,
                                             color: Colors.white,
-                                            width: 1,
+                                            size: 8,
                                           ),
                                         ),
-                                        child: const Icon(
-                                          Icons.edit,
-                                          color: Colors.white,
-                                          size: 8,
-                                        ),
                                       ),
-                                    ),
                                   ],
                                 ),
                               ),
@@ -1177,5 +1237,19 @@ class _StudentDashboardHomeContentState
         ],
       ),
     );
+  }
+
+  String _getRoleDisplayName(String? role) {
+    if (role == 'recruiter') return 'Recruiter At';
+    if (role == 'college_admin') return 'Admin At';
+    if (role == 'admin') return 'Administrator';
+    return 'Student At';
+  }
+
+  String _getRoleLabel(String? role) {
+    if (role == 'recruiter') return 'Recruiter';
+    if (role == 'college_admin') return 'College Admin';
+    if (role == 'admin') return 'Admin';
+    return 'User';
   }
 }

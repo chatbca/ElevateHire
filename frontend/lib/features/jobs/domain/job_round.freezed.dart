@@ -32,17 +32,18 @@ mixin _$JobRound {
   String? get instructions => throw _privateConstructorUsedError;
   @JsonKey(name: 'submission_type')
   String? get submissionType => throw _privateConstructorUsedError;
-  @JsonKey(name: 'deadline_days')
-  int get deadlineDays => throw _privateConstructorUsedError;
+  DateTime? get deadline => throw _privateConstructorUsedError;
+  @JsonKey(name: 'duration_minutes')
+  int? get durationMinutes => throw _privateConstructorUsedError;
   @JsonKey(name: 'evaluation_criteria')
   Map<String, dynamic>? get evaluationCriteria =>
       throw _privateConstructorUsedError;
-  @JsonKey(name: 'is_active')
-  bool get isActive => throw _privateConstructorUsedError;
   @JsonKey(name: 'is_mandatory')
   bool get isMandatory => throw _privateConstructorUsedError;
   @JsonKey(name: 'created_at')
   DateTime? get createdAt => throw _privateConstructorUsedError;
+  @JsonKey(name: 'updated_at')
+  DateTime? get updatedAt => throw _privateConstructorUsedError;
 
   /// Serializes this JobRound to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -67,12 +68,13 @@ abstract class $JobRoundCopyWith<$Res> {
     String title,
     String? instructions,
     @JsonKey(name: 'submission_type') String? submissionType,
-    @JsonKey(name: 'deadline_days') int deadlineDays,
+    DateTime? deadline,
+    @JsonKey(name: 'duration_minutes') int? durationMinutes,
     @JsonKey(name: 'evaluation_criteria')
     Map<String, dynamic>? evaluationCriteria,
-    @JsonKey(name: 'is_active') bool isActive,
     @JsonKey(name: 'is_mandatory') bool isMandatory,
     @JsonKey(name: 'created_at') DateTime? createdAt,
+    @JsonKey(name: 'updated_at') DateTime? updatedAt,
   });
 }
 
@@ -98,11 +100,12 @@ class _$JobRoundCopyWithImpl<$Res, $Val extends JobRound>
     Object? title = null,
     Object? instructions = freezed,
     Object? submissionType = freezed,
-    Object? deadlineDays = null,
+    Object? deadline = freezed,
+    Object? durationMinutes = freezed,
     Object? evaluationCriteria = freezed,
-    Object? isActive = null,
     Object? isMandatory = null,
     Object? createdAt = freezed,
+    Object? updatedAt = freezed,
   }) {
     return _then(
       _value.copyWith(
@@ -134,18 +137,18 @@ class _$JobRoundCopyWithImpl<$Res, $Val extends JobRound>
                 ? _value.submissionType
                 : submissionType // ignore: cast_nullable_to_non_nullable
                       as String?,
-            deadlineDays: null == deadlineDays
-                ? _value.deadlineDays
-                : deadlineDays // ignore: cast_nullable_to_non_nullable
-                      as int,
+            deadline: freezed == deadline
+                ? _value.deadline
+                : deadline // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            durationMinutes: freezed == durationMinutes
+                ? _value.durationMinutes
+                : durationMinutes // ignore: cast_nullable_to_non_nullable
+                      as int?,
             evaluationCriteria: freezed == evaluationCriteria
                 ? _value.evaluationCriteria
                 : evaluationCriteria // ignore: cast_nullable_to_non_nullable
                       as Map<String, dynamic>?,
-            isActive: null == isActive
-                ? _value.isActive
-                : isActive // ignore: cast_nullable_to_non_nullable
-                      as bool,
             isMandatory: null == isMandatory
                 ? _value.isMandatory
                 : isMandatory // ignore: cast_nullable_to_non_nullable
@@ -153,6 +156,10 @@ class _$JobRoundCopyWithImpl<$Res, $Val extends JobRound>
             createdAt: freezed == createdAt
                 ? _value.createdAt
                 : createdAt // ignore: cast_nullable_to_non_nullable
+                      as DateTime?,
+            updatedAt: freezed == updatedAt
+                ? _value.updatedAt
+                : updatedAt // ignore: cast_nullable_to_non_nullable
                       as DateTime?,
           )
           as $Val,
@@ -177,12 +184,13 @@ abstract class _$$JobRoundImplCopyWith<$Res>
     String title,
     String? instructions,
     @JsonKey(name: 'submission_type') String? submissionType,
-    @JsonKey(name: 'deadline_days') int deadlineDays,
+    DateTime? deadline,
+    @JsonKey(name: 'duration_minutes') int? durationMinutes,
     @JsonKey(name: 'evaluation_criteria')
     Map<String, dynamic>? evaluationCriteria,
-    @JsonKey(name: 'is_active') bool isActive,
     @JsonKey(name: 'is_mandatory') bool isMandatory,
     @JsonKey(name: 'created_at') DateTime? createdAt,
+    @JsonKey(name: 'updated_at') DateTime? updatedAt,
   });
 }
 
@@ -207,11 +215,12 @@ class __$$JobRoundImplCopyWithImpl<$Res>
     Object? title = null,
     Object? instructions = freezed,
     Object? submissionType = freezed,
-    Object? deadlineDays = null,
+    Object? deadline = freezed,
+    Object? durationMinutes = freezed,
     Object? evaluationCriteria = freezed,
-    Object? isActive = null,
     Object? isMandatory = null,
     Object? createdAt = freezed,
+    Object? updatedAt = freezed,
   }) {
     return _then(
       _$JobRoundImpl(
@@ -243,18 +252,18 @@ class __$$JobRoundImplCopyWithImpl<$Res>
             ? _value.submissionType
             : submissionType // ignore: cast_nullable_to_non_nullable
                   as String?,
-        deadlineDays: null == deadlineDays
-            ? _value.deadlineDays
-            : deadlineDays // ignore: cast_nullable_to_non_nullable
-                  as int,
+        deadline: freezed == deadline
+            ? _value.deadline
+            : deadline // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        durationMinutes: freezed == durationMinutes
+            ? _value.durationMinutes
+            : durationMinutes // ignore: cast_nullable_to_non_nullable
+                  as int?,
         evaluationCriteria: freezed == evaluationCriteria
             ? _value._evaluationCriteria
             : evaluationCriteria // ignore: cast_nullable_to_non_nullable
                   as Map<String, dynamic>?,
-        isActive: null == isActive
-            ? _value.isActive
-            : isActive // ignore: cast_nullable_to_non_nullable
-                  as bool,
         isMandatory: null == isMandatory
             ? _value.isMandatory
             : isMandatory // ignore: cast_nullable_to_non_nullable
@@ -262,6 +271,10 @@ class __$$JobRoundImplCopyWithImpl<$Res>
         createdAt: freezed == createdAt
             ? _value.createdAt
             : createdAt // ignore: cast_nullable_to_non_nullable
+                  as DateTime?,
+        updatedAt: freezed == updatedAt
+            ? _value.updatedAt
+            : updatedAt // ignore: cast_nullable_to_non_nullable
                   as DateTime?,
       ),
     );
@@ -279,12 +292,13 @@ class _$JobRoundImpl implements _JobRound {
     required this.title,
     this.instructions,
     @JsonKey(name: 'submission_type') this.submissionType,
-    @JsonKey(name: 'deadline_days') this.deadlineDays = 7,
+    this.deadline,
+    @JsonKey(name: 'duration_minutes') this.durationMinutes,
     @JsonKey(name: 'evaluation_criteria')
     final Map<String, dynamic>? evaluationCriteria,
-    @JsonKey(name: 'is_active') this.isActive = false,
     @JsonKey(name: 'is_mandatory') this.isMandatory = true,
     @JsonKey(name: 'created_at') this.createdAt,
+    @JsonKey(name: 'updated_at') this.updatedAt,
   }) : _evaluationCriteria = evaluationCriteria;
 
   factory _$JobRoundImpl.fromJson(Map<String, dynamic> json) =>
@@ -309,8 +323,10 @@ class _$JobRoundImpl implements _JobRound {
   @JsonKey(name: 'submission_type')
   final String? submissionType;
   @override
-  @JsonKey(name: 'deadline_days')
-  final int deadlineDays;
+  final DateTime? deadline;
+  @override
+  @JsonKey(name: 'duration_minutes')
+  final int? durationMinutes;
   final Map<String, dynamic>? _evaluationCriteria;
   @override
   @JsonKey(name: 'evaluation_criteria')
@@ -324,18 +340,18 @@ class _$JobRoundImpl implements _JobRound {
   }
 
   @override
-  @JsonKey(name: 'is_active')
-  final bool isActive;
-  @override
   @JsonKey(name: 'is_mandatory')
   final bool isMandatory;
   @override
   @JsonKey(name: 'created_at')
   final DateTime? createdAt;
+  @override
+  @JsonKey(name: 'updated_at')
+  final DateTime? updatedAt;
 
   @override
   String toString() {
-    return 'JobRound(id: $id, jobId: $jobId, roundNumber: $roundNumber, roundType: $roundType, title: $title, instructions: $instructions, submissionType: $submissionType, deadlineDays: $deadlineDays, evaluationCriteria: $evaluationCriteria, isActive: $isActive, isMandatory: $isMandatory, createdAt: $createdAt)';
+    return 'JobRound(id: $id, jobId: $jobId, roundNumber: $roundNumber, roundType: $roundType, title: $title, instructions: $instructions, submissionType: $submissionType, deadline: $deadline, durationMinutes: $durationMinutes, evaluationCriteria: $evaluationCriteria, isMandatory: $isMandatory, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 
   @override
@@ -354,18 +370,20 @@ class _$JobRoundImpl implements _JobRound {
                 other.instructions == instructions) &&
             (identical(other.submissionType, submissionType) ||
                 other.submissionType == submissionType) &&
-            (identical(other.deadlineDays, deadlineDays) ||
-                other.deadlineDays == deadlineDays) &&
+            (identical(other.deadline, deadline) ||
+                other.deadline == deadline) &&
+            (identical(other.durationMinutes, durationMinutes) ||
+                other.durationMinutes == durationMinutes) &&
             const DeepCollectionEquality().equals(
               other._evaluationCriteria,
               _evaluationCriteria,
             ) &&
-            (identical(other.isActive, isActive) ||
-                other.isActive == isActive) &&
             (identical(other.isMandatory, isMandatory) ||
                 other.isMandatory == isMandatory) &&
             (identical(other.createdAt, createdAt) ||
-                other.createdAt == createdAt));
+                other.createdAt == createdAt) &&
+            (identical(other.updatedAt, updatedAt) ||
+                other.updatedAt == updatedAt));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -379,11 +397,12 @@ class _$JobRoundImpl implements _JobRound {
     title,
     instructions,
     submissionType,
-    deadlineDays,
+    deadline,
+    durationMinutes,
     const DeepCollectionEquality().hash(_evaluationCriteria),
-    isActive,
     isMandatory,
     createdAt,
+    updatedAt,
   );
 
   /// Create a copy of JobRound
@@ -409,12 +428,13 @@ abstract class _JobRound implements JobRound {
     required final String title,
     final String? instructions,
     @JsonKey(name: 'submission_type') final String? submissionType,
-    @JsonKey(name: 'deadline_days') final int deadlineDays,
+    final DateTime? deadline,
+    @JsonKey(name: 'duration_minutes') final int? durationMinutes,
     @JsonKey(name: 'evaluation_criteria')
     final Map<String, dynamic>? evaluationCriteria,
-    @JsonKey(name: 'is_active') final bool isActive,
     @JsonKey(name: 'is_mandatory') final bool isMandatory,
     @JsonKey(name: 'created_at') final DateTime? createdAt,
+    @JsonKey(name: 'updated_at') final DateTime? updatedAt,
   }) = _$JobRoundImpl;
 
   factory _JobRound.fromJson(Map<String, dynamic> json) =
@@ -439,20 +459,22 @@ abstract class _JobRound implements JobRound {
   @JsonKey(name: 'submission_type')
   String? get submissionType;
   @override
-  @JsonKey(name: 'deadline_days')
-  int get deadlineDays;
+  DateTime? get deadline;
+  @override
+  @JsonKey(name: 'duration_minutes')
+  int? get durationMinutes;
   @override
   @JsonKey(name: 'evaluation_criteria')
   Map<String, dynamic>? get evaluationCriteria;
-  @override
-  @JsonKey(name: 'is_active')
-  bool get isActive;
   @override
   @JsonKey(name: 'is_mandatory')
   bool get isMandatory;
   @override
   @JsonKey(name: 'created_at')
   DateTime? get createdAt;
+  @override
+  @JsonKey(name: 'updated_at')
+  DateTime? get updatedAt;
 
   /// Create a copy of JobRound
   /// with the given fields replaced by the non-null parameter values.

@@ -31,6 +31,7 @@ class _RoundSubmissionScreenState extends ConsumerState<RoundSubmissionScreen> {
   bool _cameraInitialized = false;
   String? _cameraError;
   PlatformFile? _selectedFile;
+  final Map<int, int> _quizAnswers = {};
 
   @override
   void initState() {
@@ -157,9 +158,82 @@ class _RoundSubmissionScreenState extends ConsumerState<RoundSubmissionScreen> {
         return _buildFileSubmission();
       case 'coding':
         return _buildCodingSubmission();
+      case 'quiz':
+        return _buildQuizSubmission();
       default:
         return const SizedBox.shrink();
     }
+  }
+
+  Widget _buildQuizSubmission() {
+    final criteria = widget.round.evaluationCriteria;
+    final questions =
+        (criteria?['quiz_questions'] as List<dynamic>?)
+            ?.map((e) => e as Map<String, dynamic>)
+            .toList() ??
+        [];
+
+    if (questions.isEmpty) {
+      return const Center(child: Text('No questions available for this quiz.'));
+    }
+
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: questions.length,
+      itemBuilder: (context, index) {
+        final q = questions[index];
+        return Card(
+          margin: const EdgeInsets.only(bottom: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: Colors.grey.shade200),
+          ),
+          elevation: 0,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Question ${index + 1}',
+                  style: GoogleFonts.outfit(
+                    fontSize: 14,
+                    color: AppTheme.primaryColor,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  q['question'] ?? '',
+                  style: GoogleFonts.outfit(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ...(q['options'] as List<dynamic>).asMap().entries.map((entry) {
+                  final optIndex = entry.key;
+                  final optText = entry.value as String;
+                  return RadioListTile<int>(
+                    value: optIndex,
+                    groupValue: _quizAnswers[index],
+                    onChanged: (val) {
+                      setState(() {
+                        _quizAnswers[index] = val!;
+                      });
+                    },
+                    title: Text(optText, style: GoogleFonts.outfit()),
+                    activeColor: AppTheme.primaryColor,
+                    contentPadding: EdgeInsets.zero,
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildCodingSubmission() {
@@ -190,6 +264,8 @@ class _RoundSubmissionScreenState extends ConsumerState<RoundSubmissionScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _textController,
+            onChanged: (_) =>
+                setState(() {}), // Trigger rebuild to update button state
             maxLines: 15,
             decoration: InputDecoration(
               hintText: 'Paste your code here...',
@@ -463,6 +539,13 @@ class _RoundSubmissionScreenState extends ConsumerState<RoundSubmissionScreen> {
         _recordedVideo != null ||
         _textController.text.isNotEmpty ||
         _selectedFile != null ||
+        (widget.round.submissionType == 'quiz' &&
+            _quizAnswers.isNotEmpty &&
+            _quizAnswers.length ==
+                ((widget.round.evaluationCriteria?['quiz_questions']
+                            as List<dynamic>?)
+                        ?.length ??
+                    0)) ||
         widget.round.submissionType == 'none';
 
     return SizedBox(
@@ -562,15 +645,53 @@ class _RoundSubmissionScreenState extends ConsumerState<RoundSubmissionScreen> {
         fileUrls = [url];
       }
 
+      // Prepare coding/quiz response
+      Map<String, dynamic>? codingResponse;
+
+      if (widget.round.submissionType == 'coding' &&
+          _textController.text.isNotEmpty) {
+        codingResponse = {
+          'code': _textController.text,
+          'language': 'text',
+          'submitted_at': DateTime.now().toIso8601String(),
+        };
+      } else if (widget.round.submissionType == 'quiz') {
+        int score = 0;
+        final questions =
+            (widget.round.evaluationCriteria?['quiz_questions']
+                as List<dynamic>?) ??
+            [];
+
+        // Calculate score
+        for (int i = 0; i < questions.length; i++) {
+          final q = questions[i] as Map<String, dynamic>;
+          if (_quizAnswers[i] == q['correct_option']) {
+            score++;
+          }
+        }
+
+        codingResponse = {
+          'type': 'quiz_result',
+          'answers': _quizAnswers.map((k, v) => MapEntry(k.toString(), v)),
+          'score': score,
+          'total_questions': questions.length,
+          'submitted_at': DateTime.now().toIso8601String(),
+        };
+      }
+
       await repo.submitRoundResponse(
         applicationId: widget.applicationId,
         roundId: widget.round.id,
         submissionType: widget.round.submissionType ?? 'text',
-        textResponse: _textController.text.isNotEmpty
+        textResponse:
+            widget.round.submissionType != 'coding' &&
+                widget.round.submissionType != 'quiz' &&
+                _textController.text.isNotEmpty
             ? _textController.text
             : null,
         videoUrl: videoUrl,
         fileUrls: fileUrls,
+        codingResponse: codingResponse,
       );
 
       if (mounted) {

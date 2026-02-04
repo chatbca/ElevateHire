@@ -9,7 +9,6 @@ import 'course_creation_wizard.dart';
 import 'module_management_screen.dart';
 import 'certificate_template_screen.dart';
 import '../learning/course_enrollments_screen.dart';
-import '../../data/college_providers.dart';
 
 class ManageLearningCoursesScreen extends ConsumerStatefulWidget {
   const ManageLearningCoursesScreen({super.key});
@@ -72,6 +71,8 @@ class _ManageLearningCoursesScreenState
                 ),
                 Row(
                   children: [
+                    // Analytics button removed as per request
+                    /*
                     FilledButton.icon(
                       onPressed: () {
                         ref
@@ -86,6 +87,7 @@ class _ManageLearningCoursesScreenState
                       ),
                     ),
                     const SizedBox(width: 16),
+                    */
                     IconButton(
                       onPressed: () => setState(() => _isGridView = true),
                       icon: Icon(

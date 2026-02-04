@@ -30,6 +30,9 @@ class _ApplicationTimelineScreenState
   @override
   void initState() {
     super.initState();
+    debugPrint(
+      '🔵 ApplicationTimelineScreen.initState() called for app ID: ${widget.applicationId}',
+    );
     _loadData();
   }
 
@@ -37,10 +40,26 @@ class _ApplicationTimelineScreenState
     try {
       final repo = ref.read(hiringPipelineProvider);
       final app = await repo.getApplicationDetail(widget.applicationId);
+
+      // Debug: Log application details
+      debugPrint('=== Application Timeline Debug ===');
+      debugPrint('Application ID: ${app.id}');
+      debugPrint('Job ID: ${app.jobId}');
+      debugPrint('Status: ${app.status}');
+      debugPrint('Current Round: ${app.currentRound}');
+
       final rounds = await repo.getJobRounds(app.jobId);
+      debugPrint('Rounds loaded: ${rounds.length}');
+      for (var round in rounds) {
+        debugPrint(
+          '  Round ${round.roundNumber}: ${round.title} (${round.submissionType})',
+        );
+      }
+
       final submissions = await repo.getApplicationSubmissions(
         widget.applicationId,
       );
+      debugPrint('Submissions loaded: ${submissions.length}');
 
       setState(() {
         _application = app;
@@ -48,11 +67,17 @@ class _ApplicationTimelineScreenState
         _submissions = submissions;
         _isLoading = false;
       });
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint('Error loading application data: $e');
+      debugPrint('Stack trace: $stackTrace');
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading application: $e')),
+          SnackBar(
+            content: Text('Error loading application: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 5),
+          ),
         );
       }
     }
@@ -308,7 +333,37 @@ class _ApplicationTimelineScreenState
 
   Widget _buildTimelineSection() {
     if (_rounds == null || _rounds!.isEmpty) {
-      return const SizedBox.shrink();
+      return Container(
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.orange[50],
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.orange[200]!),
+        ),
+        child: Column(
+          children: [
+            Icon(Icons.info_outline, color: Colors.orange[700], size: 48),
+            const SizedBox(height: 16),
+            Text(
+              'No Hiring Rounds Configured',
+              style: GoogleFonts.outfit(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.orange[900],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'The recruiter hasn\'t set up interview rounds for this position yet. You\'ll be notified when rounds are configured.',
+              style: GoogleFonts.outfit(
+                fontSize: 14,
+                color: Colors.orange[800],
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
     }
 
     return Column(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/recruiter_feed_widget.dart';
 
 class RecruiterHomeScreen extends ConsumerStatefulWidget {
   const RecruiterHomeScreen({super.key});
@@ -99,7 +100,7 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    companyName,
+                    recruiterName,
                     style: GoogleFonts.outfit(
                       fontSize: 16,
                       color: Colors.grey[600],
@@ -108,7 +109,7 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Welcome back, $recruiterName',
+                    'Welcome back, $companyName',
                     style: GoogleFonts.outfit(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
@@ -212,14 +213,14 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
                   // Navigate to student search
                 },
               ),
-              _buildQuickActionCard(
-                'Screen Resumes',
-                Icons.document_scanner,
-                Colors.purple,
-                () {
-                  // Navigate to resume screening
-                },
-              ),
+              // _buildQuickActionCard(
+              //   'Screen Resumes',
+              //   Icons.document_scanner,
+              //   Colors.purple,
+              //   () {
+              //     // Navigate to resume screening
+              //   },
+              // ),
               _buildQuickActionCard(
                 'Create Course',
                 Icons.school,
@@ -232,39 +233,8 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
           ),
           const SizedBox(height: 32),
 
-          // Recent Activity
-          Text(
-            'Recent Applications',
-            style: GoogleFonts.outfit(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(
-                'No recent applications',
-                style: GoogleFonts.outfit(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
-              ),
-            ),
-          ),
+          // Feed Section
+          const RecruiterFeedWidget(),
         ],
       ),
     );

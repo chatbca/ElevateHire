@@ -82,12 +82,9 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
                 _buildNavItem(1, 'Job Postings', Icons.work_rounded),
                 _buildNavItem(2, 'Applications', Icons.assignment_rounded),
                 _buildNavItem(3, 'Students', Icons.people_rounded),
-                _buildNavItem(
-                  4,
-                  'Resume Screening',
-                  Icons.document_scanner_rounded,
-                ),
+                _buildNavItem(3, 'Students', Icons.people_rounded),
 
+                // _buildNavItem(4, 'Resume Screening', Icons.document_scanner_rounded),
                 const SizedBox(height: 24),
                 _buildSectionHeader('Learning', 2),
                 _buildNavItem(5, 'Courses', Icons.school_rounded),

@@ -13,12 +13,13 @@ class JobRound with _$JobRound {
     required String title,
     String? instructions,
     @JsonKey(name: 'submission_type') String? submissionType,
-    @JsonKey(name: 'deadline_days') @Default(7) int deadlineDays,
+    DateTime? deadline,
+    @JsonKey(name: 'duration_minutes') int? durationMinutes,
     @JsonKey(name: 'evaluation_criteria')
     Map<String, dynamic>? evaluationCriteria,
-    @JsonKey(name: 'is_active') @Default(false) bool isActive,
     @JsonKey(name: 'is_mandatory') @Default(true) bool isMandatory,
     @JsonKey(name: 'created_at') DateTime? createdAt,
+    @JsonKey(name: 'updated_at') DateTime? updatedAt,
   }) = _JobRound;
 
   factory JobRound.fromJson(Map<String, dynamic> json) =>
@@ -39,9 +40,12 @@ extension JobRoundTypeX on JobRound {
         return 'HR Round';
       case 'coding':
         return 'Coding Challenge';
+      case 'quiz':
+        return 'Quiz/MCQ';
       case 'group_discussion':
         return 'Group Discussion';
       case 'final':
+      case 'final_selection':
         return 'Final Selection';
       default:
         return title;

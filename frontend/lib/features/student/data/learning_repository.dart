@@ -30,12 +30,43 @@ class SupabaseLearningRepository {
     if (userId == null) return [];
 
     try {
+      // 1. Get User's Organization
+      final userProfile = await _client
+          .from('profiles')
+          .select('organization_id')
+          .eq('id', userId)
+          .maybeSingle();
+
+      final orgId = userProfile?['organization_id'];
+
+      // Start with user ID
+      List<String> providerIds = [userId];
+
+      if (orgId != null) {
+        // Add Organization ID itself (legacy support / direct org ownership)
+        providerIds.add(orgId);
+
+        // 2. Get all colleagues in the same organization
+        final colleagues = await _client
+            .from('profiles')
+            .select('id')
+            .eq('organization_id', orgId);
+
+        final colleagueIds = (colleagues as List)
+            .map((p) => p['id'] as String)
+            .toList();
+        providerIds.addAll(colleagueIds);
+      }
+
+      // Remove duplicates
+      providerIds = providerIds.toSet().toList();
+
       final response = await _client
           .from('learning_courses')
           .select(
             '*, sections:learning_course_sections(*, lectures:learning_course_lectures(*))',
           )
-          .eq('provider_id', userId)
+          .filter('provider_id', 'in', providerIds)
           .order('created_at', ascending: false);
 
       final List<dynamic> data = response as List<dynamic>;

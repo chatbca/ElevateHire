@@ -359,12 +359,14 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
       if (orgLogoUrl == null) orgLogoUrl = _currentOrgData!['logo_url'];
     }
 
-    // Logic: If college post, use Org Name/Logo. Else use User Name/Pic.
-    final String displayName = (isCollegePost && orgName.isNotEmpty)
+    // Logic: If college or recruiter post, use Org Name/Logo. Else use User Name/Pic.
+    final String displayName =
+        ((isCollegePost || author['role'] == 'recruiter') && orgName.isNotEmpty)
         ? orgName
         : (author['full_name'] ?? 'Unknown User');
 
-    final String? displayImage = (isCollegePost && orgLogoUrl != null)
+    final String? displayImage =
+        ((isCollegePost || author['role'] == 'recruiter') && orgLogoUrl != null)
         ? orgLogoUrl
         : (author['profile_photo_url'] ??
               author['profile_image_url'] ??
@@ -375,6 +377,7 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
     final timeAgo = timeago.format(DateTime.parse(post['created_at']));
     final content = post['content'] ?? '';
     final likesCount = post['likes_count'] ?? 0;
+    final commentsCount = post['comments_count'] ?? 0;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
@@ -405,7 +408,9 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
                       : null,
                   child: displayImage == null
                       ? Icon(
-                          isCollegePost ? Icons.school : Icons.person_rounded,
+                          (isCollegePost || author['role'] == 'recruiter')
+                              ? Icons.business
+                              : Icons.person_rounded,
                           color: AppTheme.primaryColor,
                         )
                       : null,
@@ -441,38 +446,16 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
                       ),
                       Row(
                         children: [
-                          // If it's a college post, we don't need to show "Role at College" redundantly
-                          if (!isCollegePost && orgName.isNotEmpty) ...[
-                            if (orgLogoUrl != null)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 4),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: Image.network(
-                                    orgLogoUrl,
-                                    width: 14,
-                                    height: 14,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              )
-                            else
-                              const Padding(
-                                padding: EdgeInsets.only(right: 4),
-                                child: Icon(
-                                  Icons.school,
-                                  size: 12,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                          ],
                           Expanded(
                             child: Text(
                               isCollegePost
-                                  ? 'Official Update' // Or just 'Admin'
-                                  : (orgName.isNotEmpty
-                                        ? '$authorRole at $orgName'
-                                        : authorRole),
+                                  ? 'Official Update'
+                                  : (author['role'] == 'recruiter' &&
+                                            orgName.isNotEmpty
+                                        ? 'Recruiter at $orgName'
+                                        : (orgName.isNotEmpty
+                                              ? 'Student at $orgName'
+                                              : authorRole)),
                               style: GoogleFonts.outfit(
                                 fontSize: 12,
                                 color: Colors.grey[600],
@@ -534,13 +517,10 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
                 ),
                 _buildActionButton(
                   icon: Icons.comment_outlined,
-                  label: 'Comment',
-                  onTap: () {
-                    // TODO: Implement comments
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Comments coming soon!')),
-                    );
-                  },
+                  label: commentsCount > 0
+                      ? '$commentsCount Comments'
+                      : 'Comment',
+                  onTap: () => _showCommentSheet(post),
                 ),
                 _buildActionButton(
                   icon: Icons.share_outlined,
@@ -605,6 +585,319 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showCommentSheet(Map<String, dynamic> post) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _CommentSheet(postId: post['id']),
+    );
+  }
+}
+
+class _CommentSheet extends ConsumerStatefulWidget {
+  final String postId;
+
+  const _CommentSheet({required this.postId});
+
+  @override
+  ConsumerState<_CommentSheet> createState() => _CommentSheetState();
+}
+
+class _CommentSheetState extends ConsumerState<_CommentSheet> {
+  final _commentController = TextEditingController();
+  final _supabase = Supabase.instance.client;
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _comments = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadComments();
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadComments() async {
+    try {
+      final response = await _supabase
+          .from('post_comments')
+          .select(
+            '*, user:profiles(full_name, avatar_url, role, organization:organizations(name, logo_url))',
+          )
+          .eq('post_id', widget.postId)
+          .order('created_at', ascending: true);
+
+      if (mounted) {
+        setState(() {
+          _comments = List<Map<String, dynamic>>.from(response);
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading comments: $e');
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _addComment() async {
+    final content = _commentController.text.trim();
+    if (content.isEmpty) return;
+
+    try {
+      final user = _supabase.auth.currentUser;
+      if (user == null) return;
+
+      final newComment = await _supabase
+          .from('post_comments')
+          .insert({
+            'post_id': widget.postId,
+            'user_id': user.id,
+            'content': content,
+          })
+          .select(
+            '*, user:profiles(full_name, avatar_url, role, organization:organizations(name, logo_url))',
+          )
+          .single();
+
+      if (mounted) {
+        setState(() {
+          _comments.add(newComment);
+          _commentController.clear();
+        });
+      }
+    } catch (e) {
+      debugPrint('Error adding comment: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error adding comment: $e')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.8,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(top: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+
+          // Header
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: Text(
+                'Comments',
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+
+          const Divider(height: 1),
+
+          // List
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _comments.isEmpty
+                ? Center(
+                    child: Text(
+                      'No comments yet. Be the first!',
+                      style: GoogleFonts.outfit(color: Colors.grey[500]),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _comments.length,
+                    itemBuilder: (context, index) {
+                      final comment = _comments[index];
+                      final user = comment['user'] ?? {};
+                      final role = user['role'];
+                      final organization = user['organization'];
+                      final orgName = organization?['name'] ?? '';
+                      final orgLogoUrl = organization?['logo_url'];
+
+                      final isOfficial =
+                          role == 'recruiter' ||
+                          role == 'admin' ||
+                          role == 'college_admin';
+
+                      final name = (isOfficial && orgName.isNotEmpty)
+                          ? orgName
+                          : (user['full_name'] ?? 'User');
+
+                      final avatarUrl = (isOfficial && orgLogoUrl != null)
+                          ? orgLogoUrl
+                          : user['avatar_url'];
+
+                      final time = timeago.format(
+                        DateTime.parse(comment['created_at']),
+                      );
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              radius: 16,
+                              backgroundColor: isOfficial
+                                  ? AppTheme.primaryColor.withOpacity(0.1)
+                                  : null,
+                              backgroundImage: avatarUrl != null
+                                  ? NetworkImage(avatarUrl)
+                                  : null,
+                              child: avatarUrl == null
+                                  ? (isOfficial
+                                        ? Icon(
+                                            Icons.business,
+                                            size: 16,
+                                            color: AppTheme.primaryColor,
+                                          )
+                                        : Text(
+                                            name.isNotEmpty ? name[0] : '?',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
+                                          ))
+                                  : null,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[100],
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Text(
+                                              name,
+                                              style: GoogleFonts.outfit(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                            if (isOfficial)
+                                              const Padding(
+                                                padding: EdgeInsets.only(
+                                                  left: 4,
+                                                ),
+                                                child: Icon(
+                                                  Icons.verified,
+                                                  size: 12,
+                                                  color: Colors.blue,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        Text(
+                                          time,
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 11,
+                                            color: Colors.grey[500],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      comment['content'],
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.black87,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+
+          // Input
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _commentController,
+                    decoration: InputDecoration(
+                      hintText: 'Add a comment...',
+                      hintStyle: GoogleFonts.outfit(color: Colors.grey[400]),
+                      filled: true,
+                      fillColor: Colors.grey[100],
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                    ),
+                    textCapitalization: TextCapitalization.sentences,
+                    onSubmitted: (_) => _addComment(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: _addComment,
+                  icon: const Icon(Icons.send_rounded),
+                  color: AppTheme.primaryColor,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

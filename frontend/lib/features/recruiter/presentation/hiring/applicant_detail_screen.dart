@@ -34,7 +34,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     _loadData();
   }
 
@@ -60,12 +60,12 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
         _isLoading = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
+      setState(() => _isLoading = false);
     }
   }
 
@@ -90,7 +90,6 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
           tabs: const [
             Tab(text: 'Profile'),
             Tab(text: 'Submissions'),
-            Tab(text: 'Evaluate'),
           ],
         ),
       ),
@@ -100,11 +99,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
           ? const Center(child: Text('Application not found'))
           : TabBarView(
               controller: _tabController,
-              children: [
-                _buildProfileTab(),
-                _buildSubmissionsTab(),
-                _buildEvaluateTab(),
-              ],
+              children: [_buildProfileTab(), _buildSubmissionsTab()],
             ),
       bottomNavigationBar: _application != null && _application!.isActive
           ? _buildActionBar()
@@ -993,21 +988,87 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
                                     ],
                                   ),
                                 ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: statusColor.withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    statusText,
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: statusColor,
+                                PopupMenuButton<String>(
+                                  enabled: hasSubmission,
+                                  onSelected: (value) {
+                                    if (submission != null) {
+                                      _evaluateSubmission(submission.id, value);
+                                    }
+                                  },
+                                  itemBuilder: (context) => [
+                                    const PopupMenuItem(
+                                      value: 'pass',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.check_circle,
+                                            color: Colors.green,
+                                            size: 18,
+                                          ),
+                                          SizedBox(width: 8),
+                                          Text('Mark as Passed'),
+                                        ],
+                                      ),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: 'fail',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.cancel,
+                                            color: Colors.red,
+                                            size: 18,
+                                          ),
+                                          SizedBox(width: 8),
+                                          Text('Mark as Failed'),
+                                        ],
+                                      ),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: 'reviewed',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.visibility,
+                                            color: Colors.blue,
+                                            size: 18,
+                                          ),
+                                          SizedBox(width: 8),
+                                          Text('Mark as Reviewed'),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: statusColor.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          statusText,
+                                          style: GoogleFonts.outfit(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: statusColor,
+                                          ),
+                                        ),
+                                        if (hasSubmission &&
+                                            submission.status == 'pending') ...[
+                                          const SizedBox(width: 4),
+                                          Icon(
+                                            Icons.arrow_drop_down,
+                                            size: 12,
+                                            color: statusColor,
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -1107,6 +1168,107 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
                                   ),
                                 ),
                               ],
+                              if (submission.codingResponse != null) ...[
+                                const SizedBox(height: 8),
+                                Builder(
+                                  builder: (context) {
+                                    final response = submission.codingResponse!;
+                                    final isQuiz =
+                                        response['type'] == 'quiz_result';
+
+                                    return OutlinedButton.icon(
+                                      onPressed: () {
+                                        showDialog(
+                                          context: context,
+                                          builder: (context) => AlertDialog(
+                                            title: Text(
+                                              isQuiz
+                                                  ? 'Quiz Result'
+                                                  : 'Submitted Code',
+                                              style: GoogleFonts.outfit(
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            content: SingleChildScrollView(
+                                              child: Container(
+                                                width: double.maxFinite,
+                                                padding: const EdgeInsets.all(
+                                                  16,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.grey[100],
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  border: Border.all(
+                                                    color: Colors.grey[300]!,
+                                                  ),
+                                                ),
+                                                child: isQuiz
+                                                    ? Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Text(
+                                                            'Score: ${response['score']} / ${response['total_questions']}',
+                                                            style:
+                                                                GoogleFonts.outfit(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .bold,
+                                                                  fontSize: 18,
+                                                                ),
+                                                          ),
+                                                          const SizedBox(
+                                                            height: 8,
+                                                          ),
+                                                          Text(
+                                                            'Submitted at: ${_formatDate(response['submitted_at'] ?? '')}',
+                                                            style:
+                                                                GoogleFonts.outfit(
+                                                                  fontSize: 12,
+                                                                  color: Colors
+                                                                      .grey[600],
+                                                                ),
+                                                          ),
+                                                        ],
+                                                      )
+                                                    : SelectableText(
+                                                        response['code'] ??
+                                                            'No code found',
+                                                        style:
+                                                            GoogleFonts.firaCode(
+                                                              fontSize: 13,
+                                                            ),
+                                                      ),
+                                              ),
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () =>
+                                                    Navigator.pop(context),
+                                                child: const Text('Close'),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                      icon: Icon(
+                                        isQuiz ? Icons.fact_check : Icons.code,
+                                        size: 16,
+                                      ),
+                                      label: Text(
+                                        isQuiz
+                                            ? 'View Quiz Result'
+                                            : 'View Code',
+                                        style: GoogleFonts.outfit(fontSize: 12),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                             ],
                           ],
                         ),
@@ -1119,152 +1281,6 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
           ),
         );
       },
-    );
-  }
-
-  Widget _buildEvaluateTab() {
-    final pendingSubmissions = _submissions
-        ?.where((s) => s.status == 'pending')
-        .toList();
-
-    if (pendingSubmissions == null || pendingSubmissions.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.check_circle_outline,
-              size: 64,
-              color: Colors.green[400],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'All submissions evaluated',
-              style: GoogleFonts.outfit(fontSize: 18, color: Colors.grey[600]),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(24),
-      itemCount: pendingSubmissions.length,
-      itemBuilder: (context, index) {
-        final submission = pendingSubmissions[index];
-        return _buildEvaluationCard(submission);
-      },
-    );
-  }
-
-  Widget _buildEvaluationCard(RoundSubmission submission) {
-    final scoreController = TextEditingController();
-    final feedbackController = TextEditingController();
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 24),
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Evaluate Submission',
-            style: GoogleFonts.outfit(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Score Input
-          TextField(
-            controller: scoreController,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: 'Score (0-100)',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Feedback Input
-          TextField(
-            controller: feedbackController,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: 'Feedback',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // Decision Buttons
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _evaluate(
-                    submission.id,
-                    'fail',
-                    double.tryParse(scoreController.text),
-                    feedbackController.text,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.red,
-                    side: const BorderSide(color: Colors.red),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: const Text('Reject'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _evaluate(
-                    submission.id,
-                    'hold',
-                    double.tryParse(scoreController.text),
-                    feedbackController.text,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.orange,
-                    side: const BorderSide(color: Colors.orange),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: const Text('Hold'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => _evaluate(
-                    submission.id,
-                    'pass',
-                    double.tryParse(scoreController.text),
-                    feedbackController.text,
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: const Text('Pass'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -1334,73 +1350,6 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
     );
   }
 
-  Widget _buildSectionCard({
-    required String title,
-    required List<Widget> children,
-    IconData? icon,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (icon != null) ...[
-                Icon(icon, color: AppTheme.primaryColor, size: 20),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                title,
-                style: GoogleFonts.outfit(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: GoogleFonts.outfit(fontSize: 13, color: Colors.grey[600]),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: GoogleFonts.outfit(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   List<dynamic> _parseList(dynamic data) {
     if (data == null) return [];
     if (data is List) return data;
@@ -1432,39 +1381,6 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
       context: context,
       builder: (context) => _VideoPlayerDialog(videoUrl: url),
     );
-  }
-
-  Future<void> _evaluate(
-    String submissionId,
-    String decision,
-    double? score,
-    String feedback,
-  ) async {
-    try {
-      await ref
-          .read(hiringPipelineProvider)
-          .evaluateSubmission(
-            submissionId: submissionId,
-            decision: decision,
-            score: score,
-            feedback: feedback.isNotEmpty ? feedback : null,
-          );
-      _loadData();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Evaluation saved'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
-    }
   }
 
   Future<void> _shortlistApplication() async {
@@ -1589,6 +1505,33 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
             context,
           ).showSnackBar(SnackBar(content: Text('Error: $e')));
         }
+      }
+    }
+  }
+
+  Future<void> _evaluateSubmission(String submissionId, String decision) async {
+    try {
+      await ref
+          .read(hiringPipelineProvider)
+          .evaluateSubmission(submissionId: submissionId, decision: decision);
+
+      print('Evaluation submitted, reloading data...');
+      await _loadData();
+      print('Data reloaded.');
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Submission marked as ${decision.toUpperCase()}'),
+            backgroundColor: decision == 'pass' ? Colors.green : Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
   }

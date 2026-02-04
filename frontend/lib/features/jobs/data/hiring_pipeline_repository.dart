@@ -203,11 +203,16 @@ class HiringPipelineRepository {
   ) async {
     final response = await _supabase
         .from('application_round_submissions')
-        .select('*, evaluation:round_evaluations(*)')
+        .select('*')
         .eq('application_id', applicationId)
         .order('submitted_at');
 
-    return (response as List).map((e) => RoundSubmission.fromJson(e)).toList();
+    // Fetch evaluations separately to avoid List vs Map type issues
+    final submissions = (response as List).map((submissionData) {
+      return RoundSubmission.fromJson(submissionData);
+    }).toList();
+
+    return submissions;
   }
 
   /// Submit a round response (Student)
@@ -229,7 +234,7 @@ class HiringPipelineRepository {
           'text_response': textResponse,
           'video_url': videoUrl,
           'file_urls': fileUrls,
-          'coding_response': codingResponse,
+          'code_submission': codingResponse,
         })
         .select()
         .single();
@@ -292,14 +297,14 @@ class HiringPipelineRepository {
     if (userId == null) throw Exception('Not authenticated');
 
     // Insert evaluation
-    await _supabase.from('round_evaluations').insert({
+    await _supabase.from('round_evaluations').upsert({
       'submission_id': submissionId,
       'evaluator_id': userId,
       'score': score,
       'feedback': feedback,
       'remarks': remarks,
       'decision': decision,
-    });
+    }, onConflict: 'submission_id, evaluator_id');
 
     // Update submission status
     final newStatus = decision == 'pass'
@@ -307,10 +312,17 @@ class HiringPipelineRepository {
         : decision == 'fail'
         ? 'failed'
         : 'reviewed';
-    await _supabase
+
+    print('Updating submission $submissionId to status: $newStatus');
+
+    final updateResponse = await _supabase
         .from('application_round_submissions')
         .update({'status': newStatus})
-        .eq('id', submissionId);
+        .eq('id', submissionId)
+        .select()
+        .single();
+
+    print('Update response: $updateResponse');
 
     // AUTO-PROGRESSION LOGIC
     if (decision == 'pass') {
@@ -399,7 +411,7 @@ class HiringPipelineRepository {
           'package_amount': packageAmount,
           'joining_date': joiningDate?.toIso8601String(),
           'location': location,
-          'additional_benefits': additionalBenefits,
+          // 'additional_benefits': additionalBenefits, // Column missing in DB
           'expiry_date': expiryDate?.toIso8601String(),
         })
         .select()

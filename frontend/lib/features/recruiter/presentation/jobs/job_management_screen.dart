@@ -242,13 +242,73 @@ class _JobManagementScreenState extends ConsumerState<JobManagementScreen> {
                 TextButton.icon(
                   onPressed: () => _closeJob(job['id']),
                   icon: const Icon(Icons.close, size: 16),
-                  label: const Text('Close Job'),
-                  style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  label: const Text('Close'),
+                  style: TextButton.styleFrom(foregroundColor: Colors.orange),
                 ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: () => _confirmDelete(job['id']),
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('Delete'),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+              ),
             ],
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDelete(String jobId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Job Posting?'),
+        content: const Text(
+          'This will permanently delete this job and all associated data (applications, rounds). This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      _deleteJob(jobId);
+    }
+  }
+
+  Future<void> _deleteJob(String jobId) async {
+    try {
+      await Supabase.instance.client.from('jobs').delete().eq('id', jobId);
+
+      _loadJobs();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Job deleted successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error deleting job: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 }
