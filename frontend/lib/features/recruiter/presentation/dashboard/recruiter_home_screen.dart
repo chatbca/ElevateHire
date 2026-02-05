@@ -14,6 +14,7 @@ import '../../../shared/presentation/widgets/connection_requests_widget.dart';
 import '../../../college/presentation/events/widgets/create_event_dialog.dart';
 import '../../../college/data/college_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/theme/app_theme.dart';
 import 'recruiter_event_management_screen.dart';
 
 class RecruiterHomeScreen extends ConsumerStatefulWidget {
@@ -69,6 +70,8 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (isMobile || isTablet) ...[
+                          _buildMobileCompanyHeader(stats),
+                          const SizedBox(height: 16),
                           _buildMobileCollapsibleAnalytics(context, stats),
                           const SizedBox(height: 24),
                         ] else ...[
@@ -235,6 +238,16 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
           ],
         ),
         const Spacer(),
+        Text(
+          'ELEVATEHIRE',
+          style: GoogleFonts.outfit(
+            fontSize: 24,
+            fontWeight: FontWeight.w900,
+            color: AppTheme.primaryColor,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(width: 24),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
@@ -256,6 +269,92 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildMobileCompanyHeader(Map<String, dynamic> stats) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          if (stats['companyLogo'] != null &&
+              stats['companyLogo'].toString().isNotEmpty)
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                image: DecorationImage(
+                  image: NetworkImage(stats['companyLogo']),
+                  fit: BoxFit.cover,
+                ),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+            )
+          else
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0xFF212121),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: const Icon(Icons.business, color: Colors.white, size: 24),
+            ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Welcome back,',
+                  style: GoogleFonts.outfit(
+                    fontSize: 14,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                Text(
+                  stats['companyName'] ?? 'Recruiter',
+                  style: GoogleFonts.outfit(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF1A1D1E),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF0E3),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Recruiter',
+              style: GoogleFonts.outfit(
+                fontSize: 11,
+                color: const Color(0xFFE65100),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -431,7 +530,7 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
     bool isMobile,
   ) {
     return Container(
-      height: 70, // Fixed height for the linear row
+      height: 90, // Increased for better vertical clearance on mobile
       child: Row(
         children: [
           Expanded(

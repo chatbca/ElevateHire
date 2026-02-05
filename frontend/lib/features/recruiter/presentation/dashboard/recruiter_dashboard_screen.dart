@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../widgets/recruiter_sidebar.dart';
 import 'recruiter_home_screen.dart';
 import '../profile/recruiter_profile_screen.dart';
@@ -85,6 +86,26 @@ class _RecruiterDashboardScreenState
 
         return Scaffold(
           backgroundColor: Colors.grey[50],
+          appBar: isMobile
+              ? AppBar(
+                  backgroundColor: Colors.white,
+                  elevation: 0,
+                  centerTitle: true,
+                  title: Text(
+                    'ELEVATEHIRE',
+                    style: GoogleFonts.outfit(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2.0,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(1),
+                    child: Divider(height: 1, color: Colors.grey.shade100),
+                  ),
+                )
+              : null,
           drawer: isMobile
               ? Drawer(
                   width: 300,

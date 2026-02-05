@@ -86,7 +86,14 @@ class RunningCoursesSidebarWidget extends ConsumerWidget {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: categoryColor.withOpacity(0.1),
+                          gradient: LinearGradient(
+                            colors: [
+                              categoryColor,
+                              categoryColor.withOpacity(0.7),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                           image: thumbnail != null
                               ? DecorationImage(
@@ -98,7 +105,7 @@ class RunningCoursesSidebarWidget extends ConsumerWidget {
                         child: thumbnail == null
                             ? Icon(
                                 _getCategoryIcon(category),
-                                color: categoryColor,
+                                color: Colors.white,
                                 size: 24,
                               )
                             : null,

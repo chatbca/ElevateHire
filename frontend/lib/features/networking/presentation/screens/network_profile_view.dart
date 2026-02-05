@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../../core/theme/app_theme.dart';
-import 'chat_screen.dart'; // Added import
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:timeago/timeago.dart' as timeago;
+
+import '../../../../core/theme/app_theme.dart';
 import '../../../../features/student/data/student_analytics_repository.dart';
-import '../../../../features/networking/data/network_repository.dart';
+import '../../data/network_repository.dart';
+import 'chat_screen.dart';
 
 class NetworkProfileView extends ConsumerStatefulWidget {
   final String userId;
@@ -33,33 +33,38 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _supabase = Supabase.instance.client;
-
-  // Display Variables
-  String _displayName = '';
-  String? _displayAvatar;
-  String? _displayHeadline;
-  String? _organizationId; // For colleges
-
+  final _networkRepo = NetworkRepository();
+  String _connectionStatus = 'none'; // none, pending, accepted
   // State Variables
-  bool _isLoading = true;
   Map<String, dynamic>? _profileData;
-  int _connectionCount = 0;
-
-  // Data Holders
+  Map<String, dynamic>? _studentProfileData;
+  Map<String, dynamic> _studentStats = {};
   List<Map<String, dynamic>> _posts = [];
   List<Map<String, dynamic>> _projects = [];
-  // For Colleges
   List<Map<String, dynamic>> _events = [];
   List<Map<String, dynamic>> _students = [];
   List<Map<String, dynamic>> _filteredStudents = [];
-  final TextEditingController _searchController = TextEditingController();
-
-  // Analytics Data
   List<Map<String, dynamic>> _skills = [];
   List<Map<String, dynamic>> _courses = [];
   List<Map<String, dynamic>> _aptitude = [];
   List<Map<String, dynamic>> _interviews = [];
-  Map<String, dynamic> _studentStats = {};
+  List<Map<String, dynamic>> _certificates = [];
+  int _connectionCount = 0;
+  bool _isLoading = true;
+  String _displayName = "";
+  String? _displayAvatar;
+  String? _displayHeadline;
+  String _bio = "";
+  List<dynamic> _academicHistory = [];
+  List<Map<String, dynamic>> _selectedJobs = [];
+  String? _githubUrl;
+  String? _linkedinUrl;
+  String? _portfolioUrl;
+  String? _resumeUrl;
+
+  String? _organizationId; // For colleges
+  String? _organizationLogo; // For displaying college logo in header
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -119,6 +124,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
       if (mounted) {
         setState(() {
           _displayHeadline = _profileData?['headline'];
+          _bio = _profileData?['bio'] ?? "";
           // ALWAYS overwrite name/avatar from fresh DB data if available
           if (_profileData?['full_name'] != null &&
               (_profileData?['full_name'] as String).isNotEmpty) {
@@ -159,6 +165,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             setState(() {
               _organizationId = orgResponse['id'];
               _displayName = orgResponse['name'] ?? _displayName;
+              _organizationLogo = orgResponse['logo_url']; // Fixed: Re-enabled
               _displayAvatar = orgResponse['logo_url'] ?? _displayAvatar;
               _displayHeadline = orgResponse['description'] ?? _displayHeadline;
             });
@@ -186,7 +193,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         debugPrint('Error fetching connection count: $e');
       }
 
-      // 4. Fetch Posts (Safe)
+      // 4. Fetch Posts
       try {
         final postsResponse = await _supabase
             .from('posts')
@@ -194,12 +201,89 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             .eq('author_id', widget.userId)
             .order('created_at', ascending: false);
 
-        if (mounted)
-          setState(
-            () => _posts = List<Map<String, dynamic>>.from(postsResponse),
-          );
+        if (mounted) {
+          setState(() {
+            _posts = List<Map<String, dynamic>>.from(postsResponse);
+          });
+        }
       } catch (e) {
         debugPrint('Error fetching posts: $e');
+      }
+
+      // 4b. Fetch Student Profile Details (Bio, Academic History, Socials, Stats)
+      try {
+        final profileResponse = await _supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', widget.userId)
+            .maybeSingle();
+
+        if (profileResponse != null && mounted) {
+          setState(() {
+            _profileData = profileResponse;
+            _displayName = profileResponse['full_name'] ?? _displayName;
+            _bio = profileResponse['bio'] ?? "";
+            _displayAvatar =
+                profileResponse['profile_photo_url'] ?? _displayAvatar;
+
+            _academicHistory = profileResponse['academic_history'] ?? [];
+            _portfolioUrl = profileResponse['portfolio_url'];
+
+            // Map Socials/Resume from Profiles as primary/fallback
+            _resumeUrl = profileResponse['resume_url'];
+            _linkedinUrl = profileResponse['linkedin_url'];
+            _githubUrl = profileResponse['github_url'];
+          });
+
+          _checkConnectionStatus();
+
+          // Fetch College Name if user is student and headline is empty/generic
+          if (role == 'student' && profileResponse['organization_id'] != null) {
+            try {
+              final orgResponse = await _supabase
+                  .from('organizations')
+                  .select('name, logo_url')
+                  .eq('id', profileResponse['organization_id'])
+                  .maybeSingle();
+
+              if (orgResponse != null && mounted) {
+                setState(() {
+                  _organizationLogo = orgResponse['logo_url'];
+                  // Prefer user's custom headline, else show College Name
+                  _displayHeadline =
+                      (profileResponse['headline'] != null &&
+                          profileResponse['headline'].toString().isNotEmpty)
+                      ? profileResponse['headline']
+                      : orgResponse['name'];
+                });
+              }
+            } catch (e) {
+              debugPrint('Error fetching college name: $e');
+            }
+          }
+        }
+
+        if (role == 'student') {
+          final studentProfileResponse = await _supabase
+              .from('student_profiles')
+              .select('*')
+              .eq('id', widget.userId)
+              .maybeSingle();
+
+          if (studentProfileResponse != null && mounted) {
+            setState(() {
+              _studentProfileData = studentProfileResponse;
+
+              // Social links often duplicated or moved to student_profiles in some schemas
+              _linkedinUrl ??= studentProfileResponse['linkedin_url'];
+              _githubUrl ??= studentProfileResponse['github_url'];
+              _portfolioUrl ??= studentProfileResponse['portfolio_url'];
+              _resumeUrl = studentProfileResponse['resume_url'];
+            });
+          }
+        }
+      } catch (e) {
+        debugPrint('Error fetching detailed profile info: $e');
       }
 
       // 5. Fetch Role Specific Data
@@ -210,13 +294,23 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               .from('student_projects')
               .select('*')
               .eq('student_id', widget.userId);
-          // Removed .eq('posted_to_feed', true) to show ALL projects on profile
+
+          // Fetch Selected Jobs
+          final selectedJobsResponse = await _supabase
+              .from('job_applications')
+              .select(
+                '*, job:jobs(*, organization:organizations(name, logo_url))',
+              )
+              .eq('student_id', widget.userId)
+              .eq('status', 'selected');
 
           if (mounted)
-            setState(
-              () =>
-                  _projects = List<Map<String, dynamic>>.from(projectsResponse),
-            );
+            setState(() {
+              _projects = List<Map<String, dynamic>>.from(projectsResponse);
+              _selectedJobs = List<Map<String, dynamic>>.from(
+                selectedJobsResponse,
+              );
+            });
         } catch (e) {
           debugPrint('Error fetching projects: $e');
         }
@@ -276,12 +370,19 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               .eq('student_id', widget.userId)
               .maybeSingle();
 
+          // Fetch Certificates
+          final certificatesFuture = _supabase
+              .from('student_certifications')
+              .select('*')
+              .eq('student_id', widget.userId);
+
           final results = await Future.wait([
             skillsFuture.then((v) => v as dynamic),
             coursesFuture.then((v) => v as dynamic),
             aptitudeFuture.then((v) => v as dynamic),
             interviewsFuture.then((v) => v as dynamic),
             statsFuture.then((v) => v as dynamic),
+            certificatesFuture.then((v) => v as dynamic),
           ]);
 
           if (mounted) {
@@ -291,6 +392,9 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               _aptitude = results[2] as List<Map<String, dynamic>>;
               _interviews = results[3] as List<Map<String, dynamic>>;
               _studentStats = results[4] as Map<String, dynamic>? ?? {};
+              _certificates = List<Map<String, dynamic>>.from(
+                results[5] as List,
+              );
             });
           }
         } catch (e) {
@@ -306,9 +410,226 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
 
   @override
   Widget build(BuildContext context) {
-    final isCollege =
-        widget.userRole == 'college' || widget.userRole == 'college_admin';
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
+    final role = _studentProfileData?['role'] ?? 'student';
+    final isCollege = role == 'college' || role == 'college_admin';
+
+    // Resume Layout for Students
+    if (!isCollege) {
+      return Scaffold(
+        backgroundColor: Colors.grey[50],
+        body: Column(
+          children: [
+            // FIXED HEADER
+            _buildFixedHeader(),
+
+            // SCROLLABLE BODY
+            Expanded(
+              child: Builder(
+                builder: (context) {
+                  final width = MediaQuery.of(context).size.width;
+                  final isWide = width > 1000;
+
+                  // Main Scrollable Content
+                  final Widget scrollableContent = SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_bio.isNotEmpty)
+                              Expanded(
+                                flex: 3,
+                                child: _buildResumeSection(
+                                  'About',
+                                  Text(
+                                    _bio,
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 14,
+                                      color: Colors.black87,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (_bio.isNotEmpty) const SizedBox(width: 24),
+                            Expanded(
+                              flex: 4,
+                              child: _buildResumeSection(
+                                'Education History',
+                                _buildEducationSection(),
+                              ),
+                            ),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              flex: 3,
+                              child: _buildCompactLatestCertificate(),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+                        if (_selectedJobs.isNotEmpty) ...[
+                          _buildResumeSection(
+                            'Selected in Jobs',
+                            _buildSelectedJobsSection(),
+                          ),
+                          const SizedBox(height: 32),
+                        ],
+                        _buildResumeSection(
+                          'Projects',
+                          _buildProjectsList(),
+                        ), // Projects first
+                        const SizedBox(height: 32),
+                        _buildResumeSection(
+                          'Certificates',
+                          _buildCertificatesList(),
+                        ), // Certificates second
+                        const SizedBox(height: 32),
+                        _buildResumeSection('My Posts', _buildProfilePosts()),
+                        const SizedBox(height: 32),
+                      ],
+                    ),
+                  );
+
+                  if (isWide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: scrollableContent),
+                        // Fixed Sidebar
+                        Container(
+                          width: 420, // Slimmed down for professional density
+                          decoration: BoxDecoration(
+                            border: Border(
+                              left: BorderSide(color: Colors.grey.shade200),
+                            ),
+                            color: Colors.white,
+                          ),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(children: [_buildRightSidebar()]),
+                          ),
+                        ),
+                      ],
+                    );
+                  } else {
+                    // Mobile Portfolio View
+                    return Container(
+                      color:
+                          Colors.grey.shade50, // Subtle professional backdrop
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 24,
+                        ),
+                        child: Column(
+                          children: [
+                            if (_bio.isNotEmpty) ...[
+                              _buildResumeSection(
+                                'About',
+                                Text(
+                                  _bio,
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 14,
+                                    color: Colors.black87,
+                                    height: 1.6,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 32),
+                            ],
+                            _buildResumeSection(
+                              'Education History',
+                              _buildEducationSection(),
+                            ),
+                            const SizedBox(height: 32),
+                            if (_certificates.isNotEmpty) ...[
+                              _buildCompactLatestCertificate(),
+                              const SizedBox(height: 32),
+                            ],
+                            if (_selectedJobs.isNotEmpty) ...[
+                              _buildResumeSection(
+                                'Selected in Jobs',
+                                _buildSelectedJobsSection(),
+                              ),
+                              const SizedBox(height: 32),
+                            ],
+                            // DASHBOARD INSIGHTS (RESTORED COLLAPSIBLE)
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.grey.shade100),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.02),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Theme(
+                                data: Theme.of(
+                                  context,
+                                ).copyWith(dividerColor: Colors.transparent),
+                                child: ExpansionTile(
+                                  leading: const Icon(
+                                    Icons.analytics_outlined,
+                                    color: AppTheme.primaryColor,
+                                  ),
+                                  title: Text(
+                                    'PROFESSIONAL INSIGHTS',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.2,
+                                      color: AppTheme.primaryColor,
+                                    ),
+                                  ),
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        20,
+                                        0,
+                                        20,
+                                        20,
+                                      ),
+                                      child: _buildRightSidebar(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 32),
+                            _buildResumeSection(
+                              'My Posts',
+                              _buildProfilePosts(),
+                            ),
+                            const SizedBox(height: 32),
+                            _buildResumeSection(
+                              'Projects',
+                              _buildProjectsList(),
+                            ),
+                            const SizedBox(height: 40),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Tabbed Layout for Colleges
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -319,18 +640,12 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          isCollege ? 'College Profile' : 'Student Profile',
+          'College Profile',
           style: GoogleFonts.outfit(
             color: Colors.black87,
             fontWeight: FontWeight.bold,
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert, color: Colors.black87),
-            onPressed: () {},
-          ),
-        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -349,20 +664,12 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                         ),
                         isScrollable: true,
                         indicatorColor: AppTheme.primaryColor,
-                        tabs: !isCollege
-                            ? const [
-                                Tab(text: 'Projects'),
-                                Tab(text: 'Posts'),
-                                Tab(text: 'Skills'),
-                                Tab(text: 'Certificates'),
-                                Tab(text: 'About'),
-                              ]
-                            : const [
-                                Tab(text: 'Posts'),
-                                Tab(text: 'Events'),
-                                Tab(text: 'Students'), // Changed from Courses
-                                Tab(text: 'About'),
-                              ],
+                        tabs: const [
+                          Tab(text: 'Posts'),
+                          Tab(text: 'Events'),
+                          Tab(text: 'Students'),
+                          Tab(text: 'About'),
+                        ],
                       ),
                     ),
                     pinned: true,
@@ -371,24 +678,1047 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               },
               body: TabBarView(
                 controller: _tabController,
-                children: !isCollege
-                    ? [
-                        _buildProjectsTab(),
-                        _buildFeedTab(),
-                        _buildSkillsTab(),
-                        _buildCertificatesTab(),
-                        _buildAboutTab(),
-                      ]
-                    : [
-                        _buildFeedTab(),
-                        _buildEventsTab(), // Implement this
-                        _buildStudentsTab(), // Implement this
-                        _buildAboutTab(),
-                      ],
+                children: [
+                  _buildFeedTab(),
+                  _buildEventsTab(),
+                  _buildStudentsTab(), // Implement this
+                  _buildAboutTab(),
+                ],
               ),
             ),
     );
   }
+
+  // --- RESUME LAYOUT WIDGETS ---
+
+  Widget _buildResumeSection(String title, Widget content) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ... Title logic ...
+        Container(
+          padding: const EdgeInsets.only(left: 10, bottom: 8),
+          decoration: const BoxDecoration(
+            border: Border(
+              left: BorderSide(color: AppTheme.primaryColor, width: 4),
+            ),
+          ),
+          child: Text(
+            title.toUpperCase(),
+            style: GoogleFonts.outfit(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+              color: AppTheme.primaryColor,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          width: double.infinity, // Ensure full width
+          child: content,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFixedHeader() {
+    final bool isMobile = MediaQuery.of(context).size.width < 900;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(24, isMobile ? 40 : 32, 24, 24),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryColor,
+        gradient: LinearGradient(
+          colors: [AppTheme.primaryColor, Colors.blue.shade900],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              // Avatar
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  image: _displayAvatar != null
+                      ? DecorationImage(
+                          image: NetworkImage(_displayAvatar!),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                ),
+                child: _displayAvatar == null
+                    ? const Icon(Icons.person, color: Colors.white, size: 40)
+                    : null,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _displayName.toUpperCase(),
+                      style: GoogleFonts.merriweather(
+                        color: Colors.white,
+                        fontSize: 24, // Optimized size
+                        fontWeight: FontWeight.w900,
+                        shadows: [
+                          BoxShadow(
+                            color: Colors.black26,
+                            offset: const Offset(1, 1),
+                            blurRadius: 2,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    if (_displayHeadline != null || _bio.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6.0),
+                        child: Row(
+                          children: [
+                            if (_organizationLogo != null) ...[
+                              Container(
+                                width: 18,
+                                height: 18,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  image: DecorationImage(
+                                    image: NetworkImage(_organizationLogo!),
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Expanded(
+                              child: Text(
+                                (_displayHeadline ?? _bio).toUpperCase(),
+                                style: GoogleFonts.merriweather(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Row(
+                      children: [
+                        // ... Socials or Org logo ...
+                        Expanded(child: _buildSocialLinksRow()),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Actions Row (Connect / Message) - Left Aligned & Elegant
+          if (widget.userId != _supabase.auth.currentUser?.id)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.start,
+                children: [
+                  // Connect Button
+                  _connectionStatus == 'accepted'
+                      ? _buildHeaderActionButton(
+                          icon: Icons.check,
+                          label: 'Connected',
+                          onPressed: null,
+                          isOutlined: true,
+                        )
+                      : _buildHeaderActionButton(
+                          label: _connectionStatus == 'pending'
+                              ? 'Pending'
+                              : 'Connect',
+                          onPressed: _connectionStatus == 'pending'
+                              ? null
+                              : _handleConnect,
+                          isOutlined: false,
+                        ),
+                  // Message Button
+                  _buildHeaderActionButton(
+                    icon: Icons.chat_bubble_outline,
+                    label: 'Message',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChatScreen(
+                            targetUserId: widget.userId,
+                            targetUserName: _displayName,
+                            targetUserAvatar: _displayAvatar,
+                          ),
+                        ),
+                      );
+                    },
+                    isOutlined: true,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderActionButton({
+    required String label,
+    required VoidCallback? onPressed,
+    required bool isOutlined,
+    IconData? icon,
+  }) {
+    return SizedBox(
+      height: 34,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              color: isOutlined
+                  ? Colors.white.withOpacity(0.12)
+                  : Colors.white.withOpacity(0.95),
+              borderRadius: BorderRadius.circular(10),
+              border: isOutlined
+                  ? Border.all(color: Colors.white30, width: 1)
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(
+                    icon,
+                    size: 14,
+                    color: isOutlined ? Colors.white : AppTheme.primaryColor,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: isOutlined ? Colors.white : AppTheme.primaryColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _checkConnectionStatus() async {
+    final status = await _networkRepo.getConnectionStatus(widget.userId);
+    if (mounted) setState(() => _connectionStatus = status ?? 'none');
+  }
+
+  Future<void> _handleConnect() async {
+    if (_connectionStatus != 'none') return;
+    setState(() => _connectionStatus = 'pending');
+    await _networkRepo.sendConnectionRequest(widget.userId);
+    if (mounted)
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Request Sent')));
+  }
+
+  Widget _buildSocialLinksRow() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (_linkedinUrl != null && _linkedinUrl!.isNotEmpty)
+          _buildHeaderSocialIcon(Icons.link, _linkedinUrl!),
+        if (_githubUrl != null && _githubUrl!.isNotEmpty)
+          _buildHeaderSocialIcon(Icons.code_rounded, _githubUrl!),
+        if (_portfolioUrl != null && _portfolioUrl!.isNotEmpty)
+          _buildHeaderSocialIcon(Icons.language_rounded, _portfolioUrl!),
+
+        // RESUME LINK
+        if (_resumeUrl != null && _resumeUrl!.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(right: 12.0),
+            child: InkWell(
+              onTap: () => _launchURL(_resumeUrl!),
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white.withOpacity(0.4)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.description_outlined,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      "Resume",
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+        _buildHeaderStat(
+          "${_connectionCount} Connections",
+          Icons.people_outline,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeaderSocialIcon(IconData icon, String url) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 12),
+      child: InkWell(
+        onTap: () => _launchURL(url),
+        child: Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, color: Colors.white, size: 18),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderStat(String label, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, color: Colors.white70, size: 16),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: GoogleFonts.outfit(
+            color: Colors.white,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEducationSection() {
+    if (_academicHistory.isEmpty) {
+      return Text(
+        'No education history available.',
+        style: GoogleFonts.outfit(color: Colors.grey),
+      );
+    }
+    return Column(
+      children: _academicHistory.map((edu) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.school_rounded, color: Colors.grey),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      edu['institution'] ?? 'N/A',
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Text(
+                      "${edu['degree'] ?? 'N/A'} - ${edu['field'] ?? 'N/A'}",
+                      style: GoogleFonts.outfit(color: Colors.grey[700]),
+                    ),
+                    Text(
+                      "${edu['start_year'] ?? 'N/A'} - ${edu['end_year'] ?? 'Present'}",
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        color: Colors.grey,
+                      ),
+                    ),
+                    if (edu['grade'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          "Grade: ${edu['grade']}",
+                          style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.w500,
+                            color: AppTheme.primaryColor,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Future<void> _launchURL(String urlString) async {
+    String formattedUrl = urlString;
+    if (!formattedUrl.startsWith('http')) {
+      formattedUrl = 'https://$formattedUrl';
+    }
+    final Uri url = Uri.parse(formattedUrl);
+    try {
+      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+        throw Exception('Could not launch $url');
+      }
+    } catch (e) {
+      debugPrint('Error launching URL: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open link: $urlString')),
+        );
+      }
+    }
+  }
+
+  Widget _buildAnalyticsDashboard() {
+    if (_skills.isEmpty &&
+        _courses.isEmpty &&
+        _aptitude.isEmpty &&
+        _interviews.isEmpty) {
+      return const Center(child: Text('No analytics data available.'));
+    }
+
+    final overallSkillScore = _studentStats['skill_score'] ?? 0;
+
+    // Calculate course stats
+    final coursesEnrolled = _courses.length;
+    final coursesCompleted = _courses
+        .where(
+          (c) =>
+              c['is_completed'] == true ||
+              (c['progress_percent'] as num?)?.toDouble() == 100.0,
+        )
+        .length;
+    final coursesInProgress = coursesEnrolled - coursesCompleted;
+
+    // Calculate interview stats
+    final interviewsTaken = _interviews.length;
+    final gradedInterviews = _interviews
+        .where((i) => i['total_score'] != null)
+        .toList();
+    final avgInterviewScore = gradedInterviews.isEmpty
+        ? 0.0
+        : gradedInterviews
+                  .map((i) => (i['total_score'] as num).toDouble())
+                  .reduce((a, b) => a + b) /
+              gradedInterviews.length;
+
+    // Calculate aptitude stats
+    final excellent = _aptitude
+        .where((a) => ((a['percentage'] as num?)?.toDouble() ?? 0) >= 80)
+        .length;
+    final good = _aptitude.where((a) {
+      final score = (a['percentage'] as num?)?.toDouble() ?? 0;
+      return score >= 60 && score < 80;
+    }).length;
+    final needsWork = _aptitude
+        .where((a) => ((a['percentage'] as num?)?.toDouble() ?? 0) < 60)
+        .length;
+
+    // Theme Colors (Blue-centric)
+    final col1 = [Colors.blue.shade700, Colors.blue.shade400];
+    final col2 = [Colors.lightBlue.shade700, Colors.lightBlue.shade400];
+    final col3 = [Colors.cyan.shade700, Colors.cyan.shade400];
+    final col4 = [Colors.teal.shade700, Colors.teal.shade400];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Primary Stat Cards Row
+        Row(
+          children: [
+            Expanded(
+              child: _buildGradientStatCard(
+                'Overall Score',
+                '$overallSkillScore%',
+                Icons.auto_graph_rounded,
+                col1,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _buildGradientStatCard(
+                'Tests Taken',
+                '${_aptitude.length}',
+                Icons.quiz_rounded,
+                col2, // Light Blue
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        // Secondary Stats Row
+        Row(
+          children: [
+            Expanded(
+              child: _buildGradientStatCard(
+                'Courses',
+                '$coursesCompleted/$coursesEnrolled',
+                Icons.school_rounded,
+                col3, // Cyan
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: _buildGradientStatCard(
+                'Mock Interviews',
+                '$interviewsTaken',
+                Icons.video_call_rounded,
+                col4, // Teal
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 32),
+
+        // Course Progress Pie Chart
+        if (_courses.isNotEmpty) ...[
+          Text(
+            'Course Progress',
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _buildPieChartCard(
+            sections: [
+              if (coursesCompleted > 0)
+                PieChartSectionData(
+                  value: coursesCompleted.toDouble(),
+                  color: Colors.cyan,
+                  title: '$coursesCompleted',
+                  radius: 50,
+                  titleStyle: GoogleFonts.outfit(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              if (coursesInProgress > 0)
+                PieChartSectionData(
+                  value: coursesInProgress.toDouble(),
+                  color: Colors.lightBlue.shade200,
+                  title: '$coursesInProgress',
+                  radius: 50,
+                  titleStyle: GoogleFonts.outfit(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+            ],
+            legendItems: [
+              _buildLegendItem(Colors.cyan, 'Completed', '$coursesCompleted'),
+              const SizedBox(height: 12),
+              _buildLegendItem(
+                Colors.lightBlue.shade200,
+                'In Progress',
+                '$coursesInProgress',
+              ),
+            ],
+          ),
+          const SizedBox(height: 40),
+        ],
+
+        // Aptitude Progress Pie Chart
+        if (_aptitude.isNotEmpty) ...[
+          Text(
+            'Aptitude Performance',
+            style: GoogleFonts.outfit(
+              fontSize: 22, // Increased from 18
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _buildPieChartCard(
+            sections: [
+              if (excellent > 0)
+                PieChartSectionData(
+                  value: excellent.toDouble(),
+                  color: Colors.blue.shade800,
+                  title: '$excellent',
+                  radius: 60,
+                  titleStyle: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              if (good > 0)
+                PieChartSectionData(
+                  value: good.toDouble(),
+                  color: Colors.blue,
+                  title: '$good',
+                  radius: 60,
+                  titleStyle: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              if (needsWork > 0)
+                PieChartSectionData(
+                  value: needsWork.toDouble(),
+                  color: Colors.blue.shade100,
+                  title: '$needsWork',
+                  radius: 60,
+                  titleStyle: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue.shade900,
+                  ),
+                ),
+            ],
+            legendItems: [
+              _buildLegendItem(
+                Colors.blue.shade800,
+                'Excellent (80%+)',
+                '$excellent',
+              ),
+              const SizedBox(height: 12),
+              _buildLegendItem(Colors.blue, 'Good (60-79%)', '$good'),
+              const SizedBox(height: 12),
+              _buildLegendItem(
+                Colors.blue.shade100,
+                'Needs Work (<60%)',
+                '$needsWork',
+              ),
+            ],
+          ),
+          const SizedBox(height: 40),
+        ],
+
+        // Interview Performance
+        if (gradedInterviews.isNotEmpty) ...[
+          Text(
+            'Interview Performance',
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.white, Colors.teal.shade50],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.teal.shade100),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.teal.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.video_call_rounded,
+                    color: Colors.teal,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(width: 24),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Average Score',
+                        style: GoogleFonts.outfit(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${avgInterviewScore.toStringAsFixed(1)}%',
+                        style: GoogleFonts.outfit(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.teal,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${gradedInterviews.length} of $interviewsTaken graded',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          color: Colors.grey[500],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildPieChartCard({
+    required List<PieChartSectionData> sections,
+    required List<Widget> legendItems,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: SizedBox(
+              height: 130,
+              child: PieChart(
+                PieChartData(
+                  sectionsSpace: 2,
+                  centerSpaceRadius: 35,
+                  sections: sections,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 24),
+          Expanded(
+            flex: 2,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: legendItems,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGradientStatCard(
+    String title,
+    String value,
+    IconData icon,
+    List<Color> colors,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: colors.first.withOpacity(0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: Colors.white, size: 20),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            value,
+            style: GoogleFonts.outfit(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: GoogleFonts.outfit(
+              fontSize: 12,
+              color: Colors.white.withOpacity(0.8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegendItem(Color color, String label, String value) {
+    return Row(
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[600]),
+          ),
+        ),
+        Text(
+          value,
+          style: GoogleFonts.outfit(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProjectsList() {
+    if (_projects.isEmpty) return const Text('No projects available.');
+
+    return SizedBox(
+      height: 220,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _projects.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 16),
+        itemBuilder: (context, index) {
+          final project = _projects[index];
+          final hasMedia =
+              project['media_urls'] != null &&
+              (project['media_urls'] as List).isNotEmpty;
+          final imageUrl = hasMedia
+              ? (project['media_urls'] as List).first
+              : null;
+
+          return Container(
+            width: 260,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: imageUrl != null ? null : Colors.grey[100],
+                      gradient: imageUrl != null
+                          ? null
+                          : LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                _getProjectColor(index).withOpacity(0.8),
+                                _getProjectColor(index),
+                              ],
+                            ),
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(15),
+                      ),
+                      image: imageUrl != null
+                          ? DecorationImage(
+                              image: NetworkImage(imageUrl),
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: imageUrl == null
+                        ? const Center(
+                            child: Icon(Icons.folder_open, color: Colors.grey),
+                          )
+                        : null,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          project['title'] ?? 'Untitled',
+                          style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          project['description'] ?? '',
+                          style: GoogleFonts.outfit(
+                            fontSize: 11,
+                            color: Colors.grey[600],
+                          ),
+                          maxLines: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Color _getProjectColor(int index) {
+    final colors = [
+      const Color(0xFF6366F1), // Indigo
+      const Color(0xFFEC4899), // Pink
+      const Color(0xFF8B5CF6), // Violet
+      const Color(0xFFF59E0B), // Amber
+      const Color(0xFF10B981), // Emerald
+      const Color(0xFF3B82F6), // Blue
+    ];
+    return colors[index % colors.length];
+  }
+
+  Widget _buildRightSidebar() {
+    return Container(
+      width: 320,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(4, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Analytics & Performance',
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 24),
+          _buildAnalyticsDashboard(),
+        ],
+      ),
+    );
+  }
+
+  // Reuse the Grid logic but simplified for list or keeping it as feed
 
   Widget _buildProfileHeader() {
     return Container(
@@ -524,101 +1854,6 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[600]),
         ),
       ],
-    );
-  }
-
-  Widget _buildProjectsTab() {
-    if (_projects.isEmpty) {
-      return _buildEmptyState(
-        'No projects yet',
-        'This user hasn\'t posted any projects.',
-      );
-    }
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 280, // Responsive grid
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 16,
-        childAspectRatio: 0.8, // Aspect ratio for card
-      ),
-      itemCount: _projects.length,
-      itemBuilder: (context, index) {
-        final project = _projects[index];
-        final hasMedia =
-            project['media_urls'] != null &&
-            (project['media_urls'] as List).isNotEmpty;
-        final imageUrl = hasMedia
-            ? (project['media_urls'] as List).first
-            : null;
-
-        return Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Image Section
-              Expanded(
-                flex: 3,
-                child: Container(
-                  width: double.infinity,
-                  color: Colors.grey[100],
-                  child: hasMedia
-                      ? Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (ctx, err, stack) => const Center(
-                            child: Icon(Icons.broken_image, color: Colors.grey),
-                          ),
-                        )
-                      : Center(
-                          child: Icon(
-                            Icons.folder_open_rounded,
-                            size: 40,
-                            color: Colors.grey[300],
-                          ),
-                        ),
-                ),
-              ),
-              // Content Section
-              Expanded(
-                flex: 2,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        project['title'] ?? 'Untitled',
-                        style: GoogleFonts.outfit(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        project['description'] ?? '',
-                        style: GoogleFonts.outfit(
-                          color: Colors.grey[600],
-                          fontSize: 12,
-                        ),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 
@@ -1175,7 +2410,180 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
     );
   }
 
-  // Helper method to build stat cards for college overview
+  Widget _buildCompactLatestCertificate() {
+    if (_certificates.isEmpty) return const SizedBox.shrink();
+
+    final cert = _certificates.first;
+    final String title =
+        cert['certificate_name'] ?? 'Professional Certification';
+    final String issuer = cert['issuer_name_snapshot'] ?? 'Verified Issuer';
+    final String? link =
+        cert['certificate_url'] ?? cert['certificate_file_url'];
+
+    return _buildResumeSection(
+      'Latest Certificate',
+      InkWell(
+        onTap: link != null ? () => _launchURL(link) : null,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: link != null
+                  ? AppTheme.primaryColor.withOpacity(0.3)
+                  : Colors.grey.shade200,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.02),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.workspace_premium_rounded,
+                  color: AppTheme.primaryColor,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      issuer,
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (link != null)
+                Icon(
+                  Icons.open_in_new_rounded,
+                  size: 14,
+                  color: AppTheme.primaryColor.withOpacity(0.5),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCertificatesList() {
+    if (_certificates.isEmpty) {
+      return Text(
+        'No certificates added.',
+        style: GoogleFonts.outfit(color: Colors.grey[500]),
+      );
+    }
+    // Horizontal List
+    return SizedBox(
+      height: 140, // Height for horizontal cards
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _certificates.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 16),
+        itemBuilder: (context, index) {
+          final cert = _certificates[index];
+          final String? link =
+              cert['certificate_url'] ?? cert['certificate_file_url'];
+
+          return InkWell(
+            onTap: link != null ? () => _launchURL(link) : null,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: 260,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: link != null
+                      ? AppTheme.primaryColor.withOpacity(0.2)
+                      : Colors.grey.shade200,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.shade100,
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Icon(
+                        Icons.workspace_premium,
+                        color: AppTheme.primaryColor,
+                      ),
+                      if (link != null)
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          size: 14,
+                          color: AppTheme.primaryColor.withOpacity(0.4),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    cert['certificate_name'] ?? 'Certificate',
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    cert['issuer_name_snapshot'] ?? 'Issuer',
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      color: Colors.grey[600],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildStatCard(
     String label,
     String value,
@@ -1270,10 +2678,10 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
 
       // Fetch certificate count
       final certResponse = await _supabase
-          .from('certificates')
+          .from('student_certifications')
           .select('id')
           .eq('student_id', studentId)
-          .eq('status', 'college_verified');
+          .eq('validation_status', 'approved');
 
       // Fetch project count
       final projectResponse = await _supabase
@@ -1310,593 +2718,336 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
     return months[month - 1];
   }
 
-  Widget _buildPostCard(Map<String, dynamic> post) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
-      shadowColor: Colors.black12,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 16,
-                  backgroundImage: _displayAvatar != null
-                      ? NetworkImage(_displayAvatar!)
-                      : null,
-                  child: _displayAvatar == null
-                      ? const Icon(Icons.person, size: 16)
-                      : null,
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _displayName,
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      timeago.format(DateTime.parse(post['created_at'])),
-                      style: GoogleFonts.outfit(
-                        fontSize: 10,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Image
-          if (post['image_urls'] != null &&
-              (post['image_urls'] as List).isNotEmpty)
-            Container(
-              height: 250,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  image: NetworkImage((post['image_urls'] as List).first),
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-
-          // Content
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              post['content'] ?? '',
-              style: GoogleFonts.outfit(fontSize: 14, height: 1.4),
-            ),
-          ),
-
-          // Actions
-          const Divider(height: 1),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              TextButton.icon(
-                onPressed: () {},
-                icon: const Icon(
-                  Icons.thumb_up_outlined,
-                  size: 18,
-                  color: Colors.grey,
-                ),
-                label: Text(
-                  'Like',
-                  style: GoogleFonts.outfit(color: Colors.grey),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () {},
-                icon: const Icon(
-                  Icons.comment_outlined,
-                  size: 18,
-                  color: Colors.grey,
-                ),
-                label: Text(
-                  'Comment',
-                  style: GoogleFonts.outfit(color: Colors.grey),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // --- ANALYTICS DASHBOARD (Replaces simple Skills Tab) ---
-  Widget _buildSkillsTab() {
-    if (_skills.isEmpty && _courses.isEmpty && _aptitude.isEmpty) {
-      return _buildEmptyState(
-        'No stats yet',
-        'This student has no analytics data.',
+  Widget _buildProfilePosts() {
+    if (_posts.isEmpty) {
+      return Text(
+        'No posts yet.',
+        style: GoogleFonts.outfit(color: Colors.grey[500]),
       );
     }
 
-    final overallSkillScore = _studentStats['skill_score'] ?? 0;
+    // Split posts into two columns for Masonry layout
+    final leftPosts = <Map<String, dynamic>>[];
+    final rightPosts = <Map<String, dynamic>>[];
+    for (int i = 0; i < _posts.length; i++) {
+      if (i % 2 == 0) {
+        leftPosts.add(_posts[i]);
+      } else {
+        rightPosts.add(_posts[i]);
+      }
+    }
 
-    // Calculate Stats
-    final coursesEnrolled = _courses.length;
-    final coursesCompleted = _courses
-        .where(
-          (c) =>
-              c['is_completed'] == true ||
-              (c['progress_percent'] as num?)?.toDouble() == 100.0,
-        )
-        .length;
-    final coursesInProgress = coursesEnrolled - coursesCompleted;
-
-    final interviewsTaken = _interviews.length;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 1. Overall Score & Tests
-          Row(
-            children: [
-              Expanded(
-                child: _buildGradientStatCard(
-                  'Overall Score',
-                  '$overallSkillScore%',
-                  Icons.auto_graph_rounded,
-                  [Colors.green, Colors.lightGreen],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildGradientStatCard(
-                  'Tests Taken',
-                  '${_aptitude.length}',
-                  Icons.quiz_rounded,
-                  [Colors.blue, Colors.lightBlueAccent],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          // 2. Courses & Interviews
-          Row(
-            children: [
-              Expanded(
-                child: _buildGradientStatCard(
-                  'Courses',
-                  '$coursesCompleted/$coursesEnrolled',
-                  Icons.school_rounded,
-                  [Colors.purple, Colors.purpleAccent],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildGradientStatCard(
-                  'Mock Interviews',
-                  '$interviewsTaken',
-                  Icons.video_call_rounded,
-                  [Colors.orange, Colors.deepOrangeAccent],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-
-          // 3. Radar Chart (Skills)
-          if (_skills.isNotEmpty) ...[
-            Text(
-              'Skill Proficiency',
-              style: GoogleFonts.outfit(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              height: 300,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                  ),
-                ],
-              ),
-              child: RadarChart(
-                RadarChartData(
-                  radarShape: RadarShape.polygon,
-                  tickCount: 5,
-                  ticksTextStyle: GoogleFonts.outfit(
-                    fontSize: 10,
-                    color: Colors.grey,
-                  ),
-                  radarBorderData: const BorderSide(color: Colors.blueGrey),
-                  gridBorderData: BorderSide(color: Colors.grey.shade200),
-                  tickBorderData: BorderSide(color: Colors.grey.shade300),
-                  getTitle: (index, angle) {
-                    if (index >= _skills.length)
-                      return const RadarChartTitle(text: '');
-                    // Safe access to skill name
-                    final s = _skills[index];
-                    // Handle join structure differences
-                    final name =
-                        s['skill_name'] ??
-                        (s['skills_database'] != null
-                            ? s['skills_database']['name']
-                            : 'Skill');
-                    return RadarChartTitle(text: name ?? '', angle: angle);
-                  },
-                  dataSets: [
-                    RadarDataSet(
-                      fillColor: AppTheme.primaryColor.withOpacity(0.2),
-                      borderColor: AppTheme.primaryColor,
-                      borderWidth: 2,
-                      entryRadius: 3,
-                      dataEntries: _skills.map((s) {
-                        double val =
-                            (s['current_score'] as num?)?.toDouble() ?? 0.0;
-                        if (val > 10) val = val / 10; // Normalize if needed
-                        return RadarEntry(value: val);
-                      }).toList(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
-
-          // 4. Course Progress Pie Chart
-          if (_courses.isNotEmpty) ...[
-            Text(
-              'Course Progress',
-              style: GoogleFonts.outfit(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              height: 220,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 1,
-                    child: PieChart(
-                      PieChartData(
-                        sectionsSpace: 2,
-                        centerSpaceRadius: 40,
-                        sections: [
-                          if (coursesCompleted > 0)
-                            PieChartSectionData(
-                              value: coursesCompleted.toDouble(),
-                              color: Colors.green,
-                              title: '$coursesCompleted',
-                              radius: 50,
-                              titleStyle: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          if (coursesInProgress > 0)
-                            PieChartSectionData(
-                              value: coursesInProgress.toDouble(),
-                              color: Colors.orange,
-                              title: '$coursesInProgress',
-                              radius: 50,
-                              titleStyle: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 1,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildLegendItem(
-                          Colors.green,
-                          'Completed',
-                          '$coursesCompleted',
-                        ),
-                        const SizedBox(height: 8),
-                        _buildLegendItem(
-                          Colors.orange,
-                          'In Progress',
-                          '$coursesInProgress',
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGradientStatCard(
-    String title,
-    String value,
-    IconData icon,
-    List<Color> colors,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: colors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: colors.last.withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: Colors.white, size: 24),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            value,
-            style: GoogleFonts.outfit(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          Text(
-            title,
-            style: GoogleFonts.outfit(
-              fontSize: 12,
-              color: Colors.white.withOpacity(0.8),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLegendItem(Color color, String label, String value) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            label,
-            style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[600]),
+          child: Column(
+            children: leftPosts.map((post) => _buildPostCard(post)).toList(),
           ),
         ),
-        Text(
-          value,
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 12),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            children: rightPosts.map((post) => _buildPostCard(post)).toList(),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildCertificatesTab() {
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _fetchCertificates(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
+  Widget _buildSelectedJobsSection() {
+    if (_selectedJobs.isEmpty) return const SizedBox.shrink();
 
-        if (snapshot.hasError) {
-          return _buildEmptyState('Error', 'Failed to load certifications');
-        }
+    return SizedBox(
+      height: 160,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _selectedJobs.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 16),
+        itemBuilder: (context, index) {
+          final job = _selectedJobs[index]['job'];
+          final org = job['organization'];
 
-        final certificates = snapshot.data ?? [];
-
-        if (certificates.isEmpty) {
-          return _buildEmptyState(
-            'No certificates',
-            'No certifications added.',
+          return Container(
+            width: 280,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.green.shade100),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.green.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[100],
+                        borderRadius: BorderRadius.circular(8),
+                        image: org != null && org['logo_url'] != null
+                            ? DecorationImage(
+                                image: NetworkImage(org['logo_url']),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
+                      ),
+                      child: org == null || org['logo_url'] == null
+                          ? const Icon(Icons.business, color: Colors.grey)
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            job['title'] ?? 'Job Role',
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            org != null ? org['name'] : 'DeepMind',
+                            style: GoogleFonts.outfit(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.green.shade200),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.check_circle,
+                        size: 14,
+                        color: Colors.green,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Selected',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           );
-        }
+        },
+      ),
+    );
+  }
 
-        return ListView.builder(
-          padding: const EdgeInsets.all(16),
-          itemCount: certificates.length,
-          itemBuilder: (context, index) {
-            final cert = certificates[index];
-            return _buildCertificateCard(cert);
-          },
+  Widget _buildPostCard(Map<String, dynamic> post) {
+    bool isLiked = post['is_liked'] ?? false;
+    int likeCount = post['like_count'] ?? 0;
+    String content = post['content'] ?? '';
+    String timeAgo = timeago.format(DateTime.parse(post['created_at']));
+    List<dynamic> images = post['image_urls'] ?? [];
+
+    return StatefulBuilder(
+      builder: (context, setCardState) {
+        return Container(
+          margin: const EdgeInsets.only(
+            bottom: 16,
+          ), // Spacing between masonry items
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min, // Dynamic height!
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Content Area
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          timeAgo,
+                          style: GoogleFonts.outfit(
+                            fontSize: 10,
+                            color: Colors.grey[400],
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      content,
+                      maxLines: 4, // More generous for masonry
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13, // Standard readable size
+                        color: Colors.black.withOpacity(0.85),
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Image Treatment (Cinematic Aspect Ratio)
+              if (images.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9, // Cinematic look
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(images[0], fit: BoxFit.cover),
+                    ),
+                  ),
+                ),
+
+              if (images.isNotEmpty) const SizedBox(height: 16),
+
+              // Footer
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    InkWell(
+                      onTap: () {
+                        setCardState(() {
+                          isLiked = !isLiked;
+                          likeCount = isLiked
+                              ? likeCount + 1
+                              : (likeCount > 0 ? likeCount - 1 : 0);
+                        });
+                      },
+                      child: Row(
+                        children: [
+                          Icon(
+                            isLiked ? Icons.favorite : Icons.favorite_border,
+                            size: 18,
+                            color: isLiked ? Colors.red : Colors.grey[400],
+                          ),
+                          if (likeCount > 0) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              '$likeCount',
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                color: isLiked ? Colors.red : Colors.grey[600],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => _showCommentSheet(post),
+                      child: Icon(
+                        Icons.chat_bubble_outline,
+                        size: 18,
+                        color: Colors.grey[400],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
   }
 
-  Future<List<Map<String, dynamic>>> _fetchCertificates() async {
-    try {
-      final response = await _supabase
-          .from('student_certifications')
-          .select('''
-            *,
-            certification_providers!left(name, logo_url)
-          ''')
-          .eq('student_id', widget.userId)
-          .order('created_at', ascending: false);
-
-      return List<Map<String, dynamic>>.from(response);
-    } catch (e) {
-      print('Error fetching certificates: $e');
-      return [];
-    }
-  }
-
-  Widget _buildCertificateCard(Map<String, dynamic> cert) {
-    final certName = cert['certificate_name'] ?? 'Unknown Certificate';
-    final status = cert['validation_status'] ?? 'pending';
-    final provider = cert['certification_providers'];
-    final providerName = provider?['name'] ?? 'Unknown Provider';
-    final issueDate = cert['issue_date'];
-    final certUrl = cert['certificate_file_url'] ?? cert['certificate_url'];
-
-    Color statusColor;
-    switch (status) {
-      case 'validated':
-      case 'college_verified':
-        statusColor = Colors.green;
-        break;
-      case 'pending':
-        statusColor = Colors.orange;
-        break;
-      case 'rejected':
-        statusColor = Colors.red;
-        break;
-      default:
-        statusColor = Colors.grey;
-    }
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        onTap: certUrl != null && certUrl.isNotEmpty
-            ? () async {
-                try {
-                  final url = Uri.parse(certUrl);
-                  if (await canLaunchUrl(url)) {
-                    await launchUrl(url, mode: LaunchMode.externalApplication);
-                  }
-                } catch (e) {
-                  // Silent fail for profile view
-                }
-              }
-            : null,
-        leading: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: statusColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(Icons.workspace_premium_rounded, color: statusColor),
+  void _showCommentSheet(Map<String, dynamic> post) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-        title: Text(
-          certName,
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Issued by: $providerName',
-              style: GoogleFonts.outfit(fontSize: 12),
-            ),
-            if (issueDate != null)
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Text(
-                'Date: ${_formatDate(issueDate)}',
+                'Comments',
                 style: GoogleFonts.outfit(
-                  fontSize: 11,
-                  color: Colors.grey[600],
-                ),
-              ),
-          ],
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: statusColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                _getStatusLabel(status),
-                style: GoogleFonts.outfit(
-                  fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: statusColor,
+                  fontSize: 16,
                 ),
               ),
-            ),
-            if (certUrl != null && certUrl.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Icon(
-                  Icons.launch_rounded,
-                  size: 20,
-                  color: Colors.grey[600],
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'Write a comment...',
+                    border: InputBorder.none,
+                    suffixIcon: Icon(Icons.send, color: AppTheme.primaryColor),
+                  ),
+                  onSubmitted: (val) => Navigator.pop(context),
                 ),
               ),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  String _getStatusLabel(String status) {
-    switch (status) {
-      case 'validated':
-        return 'VERIFIED';
-      case 'college_verified':
-        return 'VERIFIED';
-      case 'pending':
-        return 'PENDING';
-      case 'rejected':
-        return 'REJECTED';
-      default:
-        return status.toUpperCase();
-    }
-  }
-
-  String _formatDate(String dateString) {
-    try {
-      final date = DateTime.parse(dateString);
-      return '${date.day}/${date.month}/${date.year}';
-    } catch (e) {
-      return dateString;
-    }
   }
 
   Widget _buildAboutTab() {
