@@ -78,6 +78,10 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
           _application?.student?['full_name'] ?? 'Applicant',
           style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
         ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+          onPressed: () => Navigator.pop(context),
+        ),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 0,

@@ -57,6 +57,10 @@ class _CreateChallengeScreenState extends State<CreateChallengeScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: Text(
           'Create Technical Challenge',
           style: GoogleFonts.outfit(fontWeight: FontWeight.bold),

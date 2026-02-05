@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ResumeScreeningScreen extends ConsumerStatefulWidget {
-  const ResumeScreeningScreen({super.key});
+  final VoidCallback? onBackPressed;
+
+  const ResumeScreeningScreen({super.key, this.onBackPressed});
 
   @override
   ConsumerState<ResumeScreeningScreen> createState() =>
@@ -124,6 +126,17 @@ class _ResumeScreeningScreenState extends ConsumerState<ResumeScreeningScreen> {
                 children: [
                   Row(
                     children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+                        onPressed: () {
+                          if (widget.onBackPressed != null) {
+                            widget.onBackPressed!();
+                          } else {
+                            Navigator.maybePop(context);
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 8),
                       Text(
                         'Resume Screening',
                         style: GoogleFonts.outfit(

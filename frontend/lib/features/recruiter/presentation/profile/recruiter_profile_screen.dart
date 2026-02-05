@@ -7,7 +7,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../data/recruiter_profile_repository.dart';
 
 class RecruiterProfileScreen extends StatefulWidget {
-  const RecruiterProfileScreen({super.key});
+  final VoidCallback? onBackPressed;
+  const RecruiterProfileScreen({super.key, this.onBackPressed});
 
   @override
   State<RecruiterProfileScreen> createState() => _RecruiterProfileScreenState();
@@ -496,6 +497,16 @@ class _RecruiterProfileScreenState extends State<RecruiterProfileScreen> {
             fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+          onPressed: () {
+            if (widget.onBackPressed != null) {
+              widget.onBackPressed!();
+            } else {
+              Navigator.maybePop(context);
+            }
+          },
         ),
         actions: [
           if (!_isEditing)

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'college_repository.dart';
+import '../../recruiter/data/recruiter_repository.dart';
 
 // Repository Provider
 final collegeRepositoryProvider = Provider<CollegeRepository>((ref) {
@@ -262,6 +263,10 @@ class EventsNotifier extends Notifier<AsyncValue<List<Map<String, dynamic>>>> {
       // Refresh the events list
       ref.invalidate(eventsProvider);
       ref.invalidate(eventStatsProvider);
+      // Also invalidate recruiter-specific providers
+      ref.invalidate(activeRecruiterEventsProvider);
+      ref.invalidate(allRecruiterEventsProvider);
+      ref.invalidate(recruiterDashboardStatsProvider);
     } catch (e) {
       // Handle error
       rethrow;
@@ -273,6 +278,9 @@ class EventsNotifier extends Notifier<AsyncValue<List<Map<String, dynamic>>>> {
       await _repository.updateEvent(eventId, updates);
       ref.invalidate(eventsProvider);
       ref.invalidate(eventStatsProvider);
+      ref.invalidate(activeRecruiterEventsProvider);
+      ref.invalidate(allRecruiterEventsProvider);
+      ref.invalidate(recruiterDashboardStatsProvider);
     } catch (e) {
       rethrow;
     }
@@ -283,6 +291,9 @@ class EventsNotifier extends Notifier<AsyncValue<List<Map<String, dynamic>>>> {
       await _repository.deleteEvent(eventId);
       ref.invalidate(eventsProvider);
       ref.invalidate(eventStatsProvider);
+      ref.invalidate(activeRecruiterEventsProvider);
+      ref.invalidate(allRecruiterEventsProvider);
+      ref.invalidate(recruiterDashboardStatsProvider);
     } catch (e) {
       rethrow;
     }

@@ -123,91 +123,35 @@ class _RecruiterFeedWidgetState extends ConsumerState<RecruiterFeedWidget> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Main Feed Column (Left)
-        Expanded(
-          flex: 7,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildCreatePostCard(),
-              if (_posts.isEmpty)
-                Container(
-                  padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.feed_outlined,
-                        size: 48,
-                        color: Colors.grey[400],
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No posts yet',
-                        style: GoogleFonts.outfit(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ..._posts.asMap().entries.map((entry) {
-                return _buildPostCard(entry.value, entry.key);
-              }),
-            ],
-          ),
-        ),
-
-        // Right Widget Column (Right) - Future Functionality
-        if (MediaQuery.of(context).size.width > 900) ...[
-          const SizedBox(width: 24),
-          Expanded(
-            flex: 3,
+        _buildCreatePostCard(),
+        if (_posts.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
             child: Column(
               children: [
-                // Placeholder for future widgets
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey[200]!),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Recruiting Tips',
-                        style: GoogleFonts.outfit(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Engage with students by posting regular updates about your company culture and open roles.',
-                        style: GoogleFonts.outfit(
-                          fontSize: 14,
-                          color: Colors.grey[600],
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
+                Icon(Icons.feed_outlined, size: 48, color: Colors.grey[400]),
+                const SizedBox(height: 16),
+                Text(
+                  'No posts yet',
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[600],
                   ),
                 ),
               ],
             ),
           ),
-        ],
+        ..._posts.asMap().entries.map((entry) {
+          return _buildPostCard(entry.value, entry.key);
+        }),
       ],
     );
   }
@@ -388,14 +332,14 @@ class _RecruiterFeedWidgetState extends ConsumerState<RecruiterFeedWidget> {
     final commentsCount = post['comments_count'] ?? 0;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 24),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
@@ -405,11 +349,11 @@ class _RecruiterFeedWidgetState extends ConsumerState<RecruiterFeedWidget> {
         children: [
           // Header
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: 20,
+                  radius: 16,
                   backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
                   backgroundImage: displayImage != null
                       ? NetworkImage(displayImage)
@@ -420,10 +364,11 @@ class _RecruiterFeedWidgetState extends ConsumerState<RecruiterFeedWidget> {
                               ? Icons.business
                               : Icons.person_rounded,
                           color: AppTheme.primaryColor,
+                          size: 16,
                         )
                       : null,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,7 +380,7 @@ class _RecruiterFeedWidgetState extends ConsumerState<RecruiterFeedWidget> {
                               displayName,
                               style: GoogleFonts.outfit(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 14,
+                                fontSize: 13,
                                 color: Colors.black87,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -446,7 +391,7 @@ class _RecruiterFeedWidgetState extends ConsumerState<RecruiterFeedWidget> {
                               padding: EdgeInsets.only(left: 4),
                               child: Icon(
                                 Icons.verified,
-                                size: 14,
+                                size: 12,
                                 color: Colors.blue,
                               ),
                             ),
@@ -470,16 +415,16 @@ class _RecruiterFeedWidgetState extends ConsumerState<RecruiterFeedWidget> {
 
           // Content
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   content,
                   style: GoogleFonts.outfit(
-                    fontSize: 14,
+                    fontSize: 13,
                     color: Colors.black87,
-                    height: 1.5,
+                    height: 1.4,
                   ),
                 ),
                 if (post['image_urls'] != null &&
@@ -493,20 +438,18 @@ class _RecruiterFeedWidgetState extends ConsumerState<RecruiterFeedWidget> {
 
           // Actions
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildActionButton(
                   icon: Icons.thumb_up_alt_outlined,
-                  label: likesCount > 0 ? '$likesCount Likes' : 'Like',
+                  label: likesCount > 0 ? '$likesCount' : 'Like',
                   onTap: () => _toggleLike(post['id'], index),
                 ),
                 _buildActionButton(
                   icon: Icons.comment_outlined,
-                  label: commentsCount > 0
-                      ? '$commentsCount Comments'
-                      : 'Comment',
+                  label: commentsCount > 0 ? '$commentsCount' : 'Comment',
                   onTap: () => _showCommentSheet(post),
                 ),
                 _buildActionButton(

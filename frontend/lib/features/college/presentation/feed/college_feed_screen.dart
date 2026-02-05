@@ -450,9 +450,8 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
                             child: Text(
                               isCollegePost
                                   ? 'Official Update'
-                                  : (author['role'] == 'recruiter' &&
-                                            orgName.isNotEmpty
-                                        ? 'Recruiter at $orgName'
+                                  : (author['role'] == 'recruiter'
+                                        ? 'Recruiter' // Simplified subtitle
                                         : (orgName.isNotEmpty
                                               ? 'Student at $orgName'
                                               : authorRole)),

@@ -7,7 +7,8 @@ import 'chat_screen.dart';
 import 'network_profile_view.dart';
 
 class NetworkScreen extends StatefulWidget {
-  const NetworkScreen({super.key});
+  final VoidCallback? onBackPressed;
+  const NetworkScreen({super.key, this.onBackPressed});
 
   @override
   State<NetworkScreen> createState() => _NetworkScreenState();
@@ -219,6 +220,20 @@ class _NetworkScreenState extends State<NetworkScreen>
   Widget _buildMobileLayout() {
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            size: 20,
+            color: Colors.black87,
+          ),
+          onPressed: () {
+            if (widget.onBackPressed != null) {
+              widget.onBackPressed!();
+            } else {
+              Navigator.maybePop(context);
+            }
+          },
+        ),
         title: Text(
           'My Network',
           style: GoogleFonts.outfit(
@@ -268,12 +283,27 @@ class _NetworkScreenState extends State<NetworkScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'My Network',
-                      style: GoogleFonts.outfit(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+                          onPressed: () {
+                            if (widget.onBackPressed != null) {
+                              widget.onBackPressed!();
+                            } else {
+                              Navigator.maybePop(context);
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'My Network',
+                          style: GoogleFonts.outfit(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     TextField(

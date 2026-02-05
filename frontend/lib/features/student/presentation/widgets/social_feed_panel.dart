@@ -502,6 +502,7 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                         children: [
                           Flexible(
                             child: Text(
+                              // Force Organization Name for Recruiter/Admin
                               ((author['role'] == 'admin' ||
                                           author['role'] == 'college_admin' ||
                                           author['role'] == 'recruiter') &&
@@ -540,10 +541,9 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                           ),
                         )
                       else if (author['role'] == 'recruiter')
+                        // Simplified subtitle since Title is now Company Name
                         Text(
-                          orgName.isNotEmpty
-                              ? 'Recruiter at $orgName'
-                              : 'Recruiter',
+                          'Recruiter',
                           style: GoogleFonts.outfit(
                             fontSize: 12,
                             color: Colors.grey[600],

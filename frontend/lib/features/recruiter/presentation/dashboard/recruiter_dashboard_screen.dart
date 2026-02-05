@@ -59,15 +59,23 @@ class _RecruiterDashboardScreenState
   bool _isSidebarCollapsed = true;
 
   List<Widget> get _screens => [
-    const RecruiterHomeScreen(), // 0. Home
-    const JobManagementScreen(), // 1. Jobs
-    const ApplicationsScreen(), // 2. Applications
-    const StudentSearchScreen(), // 3. Students
-    const ResumeScreeningScreen(), // 4. Resume Screening
-    const ManageLearningCoursesScreen(), // 5. Courses
-    const NetworkScreen(), // 6. Network
-    const RecruiterProfileScreen(), // 7. Profile
+    RecruiterHomeScreen(
+      onNavigateToTab: (index) {
+        setState(() => _selectedIndex = index);
+      },
+    ), // 0. Home
+    JobManagementScreen(onBackPressed: _goToHome), // 1. Jobs
+    ApplicationsScreen(onBackPressed: _goToHome), // 2. Applications
+    StudentSearchScreen(onBackPressed: _goToHome), // 3. Students
+    ResumeScreeningScreen(onBackPressed: _goToHome), // 4. Resume Screening
+    ManageLearningCoursesScreen(onBackPressed: _goToHome), // 5. Courses
+    NetworkScreen(onBackPressed: _goToHome), // 6. Network
+    RecruiterProfileScreen(onBackPressed: _goToHome), // 7. Profile
   ];
+
+  void _goToHome() {
+    setState(() => _selectedIndex = 0);
+  }
 
   @override
   Widget build(BuildContext context) {

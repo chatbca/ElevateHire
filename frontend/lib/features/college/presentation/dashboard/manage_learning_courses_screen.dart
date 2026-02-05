@@ -11,7 +11,8 @@ import 'certificate_template_screen.dart';
 import '../learning/course_enrollments_screen.dart';
 
 class ManageLearningCoursesScreen extends ConsumerStatefulWidget {
-  const ManageLearningCoursesScreen({super.key});
+  final VoidCallback? onBackPressed;
+  const ManageLearningCoursesScreen({super.key, this.onBackPressed});
 
   @override
   ConsumerState<ManageLearningCoursesScreen> createState() =>
@@ -48,24 +49,40 @@ class _ManageLearningCoursesScreenState
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'Learning Courses',
-                      style: GoogleFonts.outfit(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textColor,
-                      ),
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+                      onPressed: () {
+                        if (widget.onBackPressed != null) {
+                          widget.onBackPressed!();
+                        } else {
+                          Navigator.maybePop(context);
+                        }
+                      },
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Manage your learning content and modules',
-                      style: GoogleFonts.outfit(
-                        color: Colors.grey[600],
-                        fontSize: 15,
-                      ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Learning Courses',
+                          style: GoogleFonts.outfit(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Manage your learning content and modules',
+                          style: GoogleFonts.outfit(
+                            color: Colors.grey[600],
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

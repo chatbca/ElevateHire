@@ -153,7 +153,7 @@ class EventCard extends StatelessWidget {
 
                 // Event title
                 Text(
-                  event['title'],
+                  event['title'] ?? 'Untitled Event',
                   style: GoogleFonts.outfit(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -167,7 +167,7 @@ class EventCard extends StatelessWidget {
 
                 // Event description
                 Text(
-                  event['description'],
+                  event['description'] ?? 'No description provided.',
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     color: Colors.grey[600],
@@ -176,7 +176,7 @@ class EventCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
 
-                const Spacer(),
+                const SizedBox(height: 16),
 
                 // Event details
                 Column(

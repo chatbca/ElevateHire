@@ -61,6 +61,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
   ];
 
   bool _isLoading = false;
+  bool _postToFeed = true;
 
   @override
   void dispose() {
@@ -158,6 +159,35 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
       }
 
       if (mounted) {
+        // Auto-post to feed if enabled
+        if (_postToFeed) {
+          try {
+            // Fetch company name for the post
+            final orgResponse = await Supabase.instance.client
+                .from('organizations')
+                .select('name')
+                .eq('id', orgId)
+                .maybeSingle();
+
+            final companyName = orgResponse?['name'] ?? 'Our Company';
+
+            await Supabase.instance.client.from('posts').insert({
+              'author_id': user.id,
+              'content':
+                  'We are hiring! ðŸš€\n\n'
+                  'Job Title: ${_titleController.text.trim()}\n'
+                  'Location: ${_locationController.text.trim()}\n'
+                  'Type: $_jobType\n\n'
+                  'Check out the latest opening at $companyName and apply now!',
+              'post_type': 'job_opening',
+              'media_type': 'none',
+              'hashtags': ['hiring', 'jobs', 'careers', _jobType.toLowerCase()],
+            });
+          } catch (e) {
+            debugPrint('Error auto-posting to feed: $e');
+          }
+        }
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Job posted with hiring rounds!'),
@@ -195,7 +225,11 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.black),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: Colors.black,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -349,6 +383,27 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
             const SizedBox(height: 32),
             _buildSectionHeader('Hiring Rounds', icon: Icons.timeline),
             _buildHiringRoundsSection(),
+
+            const SizedBox(height: 32),
+            _buildSectionHeader('Community Engagement', icon: Icons.share),
+            CheckboxListTile(
+              title: Text(
+                'Share to Company Feed',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                'Automatically post this job opening to the community feed to reach more candidates.',
+                style: GoogleFonts.outfit(
+                  color: Colors.grey[600],
+                  fontSize: 13,
+                ),
+              ),
+              value: _postToFeed,
+              onChanged: (val) => setState(() => _postToFeed = val ?? true),
+              activeColor: AppTheme.primaryColor,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
 
             const SizedBox(height: 40),
             FilledButton(

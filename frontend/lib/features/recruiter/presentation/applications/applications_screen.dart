@@ -6,7 +6,9 @@ import '../../../../core/theme/app_theme.dart';
 import '../hiring/applicant_detail_screen.dart';
 
 class ApplicationsScreen extends ConsumerStatefulWidget {
-  const ApplicationsScreen({super.key});
+  final VoidCallback? onBackPressed;
+
+  const ApplicationsScreen({super.key, this.onBackPressed});
 
   @override
   ConsumerState<ApplicationsScreen> createState() => _ApplicationsScreenState();
@@ -16,6 +18,8 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
   List<Map<String, dynamic>> _applications = [];
   bool _isLoading = true;
   String _statusFilter = 'all';
+  String _selectedCollege = 'All Colleges';
+  List<String> _colleges = ['All Colleges'];
 
   final List<Map<String, dynamic>> _statusFilters = [
     {'key': 'all', 'label': 'All', 'color': Colors.grey},
@@ -44,156 +48,326 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
           .eq('posted_by', user.id);
 
       if (jobsResponse.isEmpty) {
-        setState(() => _isLoading = false);
+        if (mounted) setState(() => _isLoading = false);
         return;
       }
 
       final jobIds = jobsResponse.map((j) => j['id']).toList();
 
-      // Get applications for those jobs
+      // Get applications with college data
+      // Note: organizations table is joined via profiles(organization_id)
       final response = await Supabase.instance.client
           .from('job_applications')
-          .select('*, jobs(title), profiles(full_name, email)')
+          .select(
+            '*, jobs(title), profiles!inner(full_name, email, organizations(name, logo_url))',
+          )
           .inFilter('job_id', jobIds)
           .order('applied_at', ascending: false);
 
-      setState(() {
-        _applications = List<Map<String, dynamic>>.from(response);
-        _isLoading = false;
-      });
+      final apps = List<Map<String, dynamic>>.from(response);
+
+      // Extract unique colleges
+      final Set<String> collegeNames = {'All Colleges'};
+      for (var app in apps) {
+        final profile = app['profiles'];
+        if (profile != null && profile['organizations'] != null) {
+          final collegeName = profile['organizations']['name'] as String?;
+          if (collegeName != null && collegeName.isNotEmpty) {
+            collegeNames.add(collegeName);
+          }
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _applications = apps;
+          _colleges = collegeNames.toList()..sort();
+          // Ensure "All Colleges" is first
+          _colleges.remove('All Colleges');
+          _colleges.insert(0, 'All Colleges');
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       print('Error loading applications: $e');
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  String _getCollegeName(Map<String, dynamic> application) {
+    try {
+      final profile = application['profiles'];
+      if (profile != null && profile['organizations'] != null) {
+        return profile['organizations']['name'] ?? 'Unknown College';
+      }
+    } catch (_) {}
+    return 'Unknown College';
+  }
+
+  String? _getCollegeLogo(Map<String, dynamic> application) {
+    try {
+      final profile = application['profiles'];
+      if (profile != null && profile['organizations'] != null) {
+        return profile['organizations']['logo_url'] as String?;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  List<Map<String, dynamic>> _getFilteredApplications() {
+    return _applications.where((app) {
+      final matchesStatus =
+          _statusFilter == 'all' || app['status'] == _statusFilter;
+      final matchesCollege =
+          _selectedCollege == 'All Colleges' ||
+          _getCollegeName(app) == _selectedCollege;
+      return matchesStatus && matchesCollege;
+    }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
-    final filteredApplications = _statusFilter == 'all'
-        ? _applications
-        : _applications.where((a) => a['status'] == _statusFilter).toList();
-
     return Scaffold(
       backgroundColor: Colors.grey[50],
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadApplications,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Job Applications',
-                          style: GoogleFonts.outfit(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        // Stats summary
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            '${_applications.length} Total',
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.primaryColor,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    // Status Filter Chips
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: _statusFilters.map((filter) {
-                          final isSelected = _statusFilter == filter['key'];
-                          final count = filter['key'] == 'all'
-                              ? _applications.length
-                              : _applications
-                                    .where((a) => a['status'] == filter['key'])
-                                    .length;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: FilterChip(
-                              label: Text('${filter['label']} ($count)'),
-                              selected: isSelected,
-                              onSelected: (_) {
-                                setState(() => _statusFilter = filter['key']);
-                              },
-                              backgroundColor: Colors.white,
-                              selectedColor: (filter['color'] as Color)
-                                  .withOpacity(0.15),
-                              labelStyle: GoogleFonts.outfit(
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.normal,
-                                color: isSelected
-                                    ? filter['color'] as Color
-                                    : Colors.grey[700],
-                              ),
-                              side: BorderSide(
-                                color: isSelected
-                                    ? filter['color'] as Color
-                                    : Colors.grey[300]!,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (filteredApplications.isEmpty)
-                      Center(
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 64),
-                            Icon(
-                              Icons.assignment_outlined,
-                              size: 64,
-                              color: Colors.grey[400],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _statusFilter == 'all'
-                                  ? 'No applications yet'
-                                  : 'No ${_statusFilter} applications',
-                              style: GoogleFonts.outfit(
-                                fontSize: 18,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: filteredApplications.length,
-                        itemBuilder: (context, index) {
-                          final application = filteredApplications[index];
-                          return _buildApplicationCard(application);
-                        },
-                      ),
-                  ],
-                ),
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth > 900) {
+                  return _buildDesktopLayout();
+                }
+                return _buildMobileLayout();
+              },
+            ),
+    );
+  }
+
+  Widget _buildDesktopLayout() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Main Application List
+        Expanded(
+          flex: 3,
+          child: RefreshIndicator(
+            // Added RefreshIndicator for consistency
+            onRefresh: _loadApplications,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(32),
+              physics:
+                  const AlwaysScrollableScrollPhysics(), // Allow scroll even if list is small
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 24),
+                  _buildFilters(),
+                  const SizedBox(height: 24),
+                  _buildApplicationsList(),
+                ],
               ),
             ),
+          ),
+        ),
+
+        // Analytics Sidebar
+        Container(
+          width: 350,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border(left: BorderSide(color: Colors.grey.shade200)),
+          ),
+          child: _buildAnalyticsSidebar(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileLayout() {
+    return RefreshIndicator(
+      onRefresh: _loadApplications,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 24),
+            _buildFilters(), // Now includes college dropdown
+            const SizedBox(height: 24),
+            _buildApplicationsList(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    final filteredCount = _getFilteredApplications().length;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+              onPressed: () {
+                if (widget.onBackPressed != null) {
+                  widget.onBackPressed!();
+                } else {
+                  Navigator.maybePop(context);
+                }
+              },
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Job Applications',
+              style: GoogleFonts.outfit(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppTheme.primaryColor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            '$filteredCount Total',
+            style: GoogleFonts.outfit(
+              fontWeight: FontWeight.w600,
+              color: AppTheme.primaryColor,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilters() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // College Dropdown
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _selectedCollege,
+              isExpanded: false, // Keep compact
+              hint: const Text('Filter by College'),
+              icon: const Icon(Icons.school, size: 20),
+              items: _colleges.map((String value) {
+                return DropdownMenuItem<String>(
+                  value: value,
+                  child: Text(
+                    value,
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                );
+              }).toList(),
+              onChanged: (newValue) {
+                if (newValue != null) {
+                  setState(() => _selectedCollege = newValue);
+                }
+              },
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Status Chips
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: _statusFilters.map((filter) {
+              final isSelected = _statusFilter == filter['key'];
+
+              // Calculate count valid for current college filter
+              final count = filter['key'] == 'all'
+                  ? _getFilteredApplicationsWithoutStatus().length
+                  : _getFilteredApplicationsWithoutStatus()
+                        .where((a) => a['status'] == filter['key'])
+                        .length;
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: FilterChip(
+                  label: Text('${filter['label']} ($count)'),
+                  selected: isSelected,
+                  onSelected: (_) {
+                    setState(() => _statusFilter = filter['key']);
+                  },
+                  backgroundColor: Colors.white,
+                  selectedColor: (filter['color'] as Color).withOpacity(0.15),
+                  labelStyle: GoogleFonts.outfit(
+                    fontWeight: isSelected
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                    color: isSelected
+                        ? filter['color'] as Color
+                        : Colors.grey[700],
+                  ),
+                  side: BorderSide(
+                    color: isSelected
+                        ? filter['color'] as Color
+                        : Colors.grey[300]!,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Helper to get apps filtered by college but NOT status (for chip counts)
+  List<Map<String, dynamic>> _getFilteredApplicationsWithoutStatus() {
+    return _applications.where((app) {
+      return _selectedCollege == 'All Colleges' ||
+          _getCollegeName(app) == _selectedCollege;
+    }).toList();
+  }
+
+  Widget _buildApplicationsList() {
+    final filteredList = _getFilteredApplications();
+
+    if (filteredList.isEmpty) {
+      return Center(
+        child: Column(
+          children: [
+            const SizedBox(height: 64),
+            Icon(Icons.assignment_outlined, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              'No applications found',
+              style: GoogleFonts.outfit(fontSize: 18, color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: filteredList.length,
+      itemBuilder: (context, index) {
+        return _buildApplicationCard(filteredList[index]);
+      },
     );
   }
 
@@ -208,10 +382,10 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
       'on_hold': Colors.grey,
     };
     final statusColor = statusColors[status] ?? Colors.grey;
-
     final jobTitle = application['jobs']?['title'] ?? 'Unknown Job';
     final candidateName =
         application['profiles']?['full_name'] ?? 'Unknown Candidate';
+    final collegeName = _getCollegeName(application);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -244,6 +418,16 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      collegeName,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        color: Colors.grey[500],
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
                     Text(
                       'Applied for: $jobTitle',
                       style: GoogleFonts.outfit(
@@ -302,6 +486,223 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
                   ),
                 ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnalyticsSidebar() {
+    // 1. Calculate College Participation
+    Map<String, int> collegeCounts = {};
+    Map<String, String?> collegeLogos = {}; // Map to store logos
+
+    for (var app in _applications) {
+      final college = _getCollegeName(app);
+      if (college != 'Unknown College') {
+        collegeCounts[college] = (collegeCounts[college] ?? 0) + 1;
+        // Store logo if not already stored
+        if (!collegeLogos.containsKey(college)) {
+          collegeLogos[college] = _getCollegeLogo(app);
+        }
+      }
+    }
+
+    // Sort colleges by count (descending)
+    var sortedColleges = collegeCounts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    // Top 5
+    final topColleges = sortedColleges.take(5).toList();
+    final totalApplications = _applications.length;
+
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          'Application Insights',
+          style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Real-time statistics by college',
+          style: GoogleFonts.outfit(fontSize: 13, color: Colors.grey[500]),
+        ),
+        const SizedBox(height: 32),
+
+        _buildInfoCard(
+          title: 'Total Applications',
+          value: totalApplications.toString(),
+          icon: Icons.people_outline,
+          color: Colors.blue,
+        ),
+        const SizedBox(height: 24),
+
+        Text(
+          'Top Participating Colleges',
+          style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 16),
+
+        if (topColleges.isEmpty)
+          Text(
+            'No data available',
+            style: GoogleFonts.outfit(color: Colors.grey),
+          )
+        else
+          ...topColleges
+              .map(
+                (entry) => _buildCollegeStatRow(
+                  entry.key,
+                  entry.value,
+                  totalApplications,
+                  collegeLogos[entry.key],
+                ),
+              )
+              .toList(),
+      ],
+    );
+  }
+
+  Widget _buildInfoCard({
+    required String title,
+    required String value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(width: 16),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: GoogleFonts.outfit(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                title,
+                style: GoogleFonts.outfit(
+                  fontSize: 13,
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCollegeStatRow(
+    String name,
+    int count,
+    int total,
+    String? logoUrl,
+  ) {
+    double percentage = total > 0 ? count / total : 0;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              // Logo or Initial
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(8),
+                  image: logoUrl != null && logoUrl.isNotEmpty
+                      ? DecorationImage(
+                          image: NetworkImage(logoUrl),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                ),
+                child: logoUrl == null || logoUrl.isEmpty
+                    ? Center(
+                        child: Text(
+                          name.characters.first.toUpperCase(),
+                          style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '$count applications',
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${(percentage * 100).toStringAsFixed(0)}%',
+                style: GoogleFonts.outfit(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: percentage,
+              backgroundColor: Colors.grey[100],
+              color: Colors.blueAccent,
+              minHeight: 4,
+            ),
           ),
         ],
       ),

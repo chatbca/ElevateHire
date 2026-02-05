@@ -47,6 +47,8 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
 
       final jobData = {
         'recruiter_id': user.id,
+        'posted_by':
+            user.id, // Ensure compatibility with RecruiterRepository queries
         'organization_id': profile['organization_id'],
         'title': _titleController.text.trim(),
         'description': _descriptionController.text.trim(),

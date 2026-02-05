@@ -13,8 +13,8 @@ import 'widgets/recent_activities_panel.dart';
 import 'widgets/upcoming_events_panel.dart';
 // import 'widgets/quick_actions_panel.dart'; // Removed
 import 'widgets/social_feed_panel.dart';
-import 'widgets/messaging_preview_widget.dart';
-import 'widgets/connection_requests_widget.dart';
+import '../../shared/presentation/widgets/messaging_preview_widget.dart';
+import '../../shared/presentation/widgets/connection_requests_widget.dart';
 import 'widgets/dashboard_stats_panel.dart';
 import 'widgets/job_carousel_widget.dart';
 import '../../jobs/presentation/job_listing_screen.dart';
