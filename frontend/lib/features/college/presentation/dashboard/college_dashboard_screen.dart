@@ -27,8 +27,8 @@ import '../../../interview/presentation/college/college_interview_dashboard.dart
 import '../resume_hub/resume_hub_screen.dart'; // Resume Hub Import
 import 'manage_learning_courses_screen.dart';
 import '../analytics/college_analytics_screen.dart';
-import '../jobs/college_job_applications_screen.dart';
 import '../verification/certificate_verification_screen.dart';
+import '../jobs/placement_management_hub.dart';
 
 class CollegeDashboardScreen extends ConsumerStatefulWidget {
   const CollegeDashboardScreen({super.key});
@@ -65,9 +65,8 @@ class _CollegeDashboardScreenState
     const TeamManagementScreen(),
     // 2. Students
     const StudentManagementScreen(),
-    // 3. Placement Drives
-    // 3. Placement Drives
-    const CollegeJobApplicationsScreen(),
+    // 3. Placement Management Hub (was Placement Drives)
+    const PlacementManagementHub(),
     // 4. Resume Hub
     const ResumeHubScreen(),
     // 5. Skill Assessments

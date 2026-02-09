@@ -86,9 +86,9 @@ RETURNING id;
 -- ==================================================================
 
 INSERT INTO learning_course_lectures (section_id, title, content_type, content_url, duration_minutes, order_index, description) VALUES
-('PASTE_MODULE1_ID_HERE', 'What is Digital Marketing?', 'video', 'https://www.youtube.com/watch?v=bixR-KIJKYM', 15, 1, 'Introduction to digital marketing'),
-('PASTE_MODULE1_ID_HERE', 'Digital vs Traditional Marketing', 'video', 'https://www.youtube.com/watch?v=YXvD7KJxsEQ', 20, 2, 'Comparing approaches'),
-('PASTE_MODULE1_ID_HERE', 'Understanding Your Audience', 'article', '', 30, 3, 'Target audience segmentation');
+('2e2137a4-a4a8-490e-b7d5-9b4a0db40658', 'What is Digital Marketing?', 'video', 'https://www.youtube.com/watch?v=bixR-KIJKYM', 15, 1, 'Introduction to digital marketing'),
+('2e2137a4-a4a8-490e-b7d5-9b4a0db40658', 'Digital vs Traditional Marketing', 'video', 'https://www.youtube.com/watch?v=YXvD7KJxsEQ', 20, 2, 'Comparing approaches'),
+('2e2137a4-a4a8-490e-b7d5-9b4a0db40658', 'Understanding Your Audience', 'article', '', 30, 3, 'Target audience segmentation');
 
 -- ==================================================================
 -- STEP 4: Create Assessment with Image Question
@@ -106,7 +106,7 @@ INSERT INTO learning_course_assessments (
   is_auto_evaluated,
   questions
 ) VALUES (
-  'PASTE_MODULE1_ID_HERE',
+  '2e2137a4-a4a8-490e-b7d5-9b4a0db40658',
   'Digital Marketing Basics Quiz',
   'Quiz',
   'Test your understanding of digital marketing fundamentals',
@@ -163,7 +163,7 @@ RETURNING id;
 -- ==================================================================
 
 INSERT INTO learning_course_lectures (section_id, title, content_type, content_url, duration_minutes, order_index)
-VALUES ('PASTE_MODULE1_ID_HERE', 'Digital Marketing Basics Quiz', 'quiz', 'PASTE_ASSESSMENT1_ID_HERE', 20, 999);
+VALUES ('2e2137a4-a4a8-490e-b7d5-9b4a0db40658', 'Digital Marketing Basics Quiz', 'quiz', '6539a74c-9b2e-4c38-be11-c934248e44bd', 20, 999);
 
 -- ==================================================================
 -- STEP 6: Create Final Assessment Section
@@ -178,7 +178,7 @@ INSERT INTO learning_course_sections (
   module_type,
   is_mandatory
 ) VALUES (
-  'PASTE_COURSE_ID_HERE',
+  '6dc5dea9-5bc0-45c6-ad8f-9e41e1304006',
   'Final Assessment',
   999,
   'Comprehensive final exam',
@@ -205,7 +205,7 @@ INSERT INTO learning_course_assessments (
   is_auto_evaluated,
   questions
 ) VALUES (
-  'PASTE_FINAL_SECTION_ID_HERE',
+  '4012e79e-4fa6-4e04-a497-174810055efd',
   'Final Exam - Digital Marketing',
   'Quiz',
   'Pass with 70% to earn certificate',
@@ -242,7 +242,7 @@ RETURNING id;
 -- ==================================================================
 
 INSERT INTO learning_course_lectures (section_id, title, content_type, content_url, duration_minutes, order_index)
-VALUES ('PASTE_FINAL_SECTION_ID_HERE', 'Final Exam - Digital Marketing', 'quiz', 'PASTE_FINAL_EXAM_ID_HERE', 60, 1);
+VALUES ('98132542-f019-4f59-8f6b-c2aeeaf58c8c E', 'Final Exam - Digital Marketing', 'quiz', '98132542-f019-4f59-8f6b-c2aeeaf58c8c', 60, 1);
 
 -- ==================================================================
 -- DONE! ✅
