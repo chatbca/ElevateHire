@@ -18,7 +18,7 @@ _$RoundSubmissionImpl _$$RoundSubmissionImplFromJson(
   fileUrls: (json['file_urls'] as List<dynamic>?)
       ?.map((e) => e as String)
       .toList(),
-  codingResponse: json['code_submission'] as Map<String, dynamic>?,
+  codingResponse: json['coding_response'] as Map<String, dynamic>?,
   submittedAt: DateTime.parse(json['submitted_at'] as String),
   status: json['status'] as String? ?? 'pending',
   evaluation: json['evaluation'] == null
@@ -36,7 +36,7 @@ Map<String, dynamic> _$$RoundSubmissionImplToJson(
   'text_response': instance.textResponse,
   'video_url': instance.videoUrl,
   'file_urls': instance.fileUrls,
-  'code_submission': instance.codingResponse,
+  'coding_response': instance.codingResponse,
   'submitted_at': instance.submittedAt.toIso8601String(),
   'status': instance.status,
   'evaluation': instance.evaluation,

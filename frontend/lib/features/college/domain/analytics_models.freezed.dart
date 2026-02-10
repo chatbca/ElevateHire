@@ -24,18 +24,23 @@ mixin _$CollegeAnalytics {
   int get totalStudents => throw _privateConstructorUsedError;
   int get activeStudents =>
       throw _privateConstructorUsedError; // Active in last 7 days
-  int get totalCourses => throw _privateConstructorUsedError;
-  int get activeCourses =>
-      throw _privateConstructorUsedError; // Has enrollments
-  int get totalEnrollments => throw _privateConstructorUsedError;
-  int get completedCourses => throw _privateConstructorUsedError;
-  double get averageCompletionRate => throw _privateConstructorUsedError;
-  double get averageProgress => throw _privateConstructorUsedError;
-  int get assessmentsTaken => throw _privateConstructorUsedError;
-  double get averageAssessmentScore => throw _privateConstructorUsedError;
+  int get connectedCompanies => throw _privateConstructorUsedError;
+  int get pendingCompanyRequests => throw _privateConstructorUsedError;
+  int get studentsSelected => throw _privateConstructorUsedError;
+  int get mockInterviewsTaken => throw _privateConstructorUsedError;
+  int get studentsInMock => throw _privateConstructorUsedError;
   List<EnrollmentTrend> get enrollmentTrends =>
       throw _privateConstructorUsedError;
-  List<CoursePerformance> get topCourses => throw _privateConstructorUsedError;
+  List<DeptPlacementStats> get departmentStats =>
+      throw _privateConstructorUsedError;
+  List<CompanyPlacementInfo> get topCompanies =>
+      throw _privateConstructorUsedError;
+  List<StudentPlacementInfo> get recentPlacements =>
+      throw _privateConstructorUsedError;
+  int get activeAssignments => throw _privateConstructorUsedError;
+  int get totalCollegeCourses => throw _privateConstructorUsedError;
+  List<EngagementMetric> get engagementMetrics =>
+      throw _privateConstructorUsedError;
 
   /// Serializes this CollegeAnalytics to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -57,16 +62,18 @@ abstract class $CollegeAnalyticsCopyWith<$Res> {
   $Res call({
     int totalStudents,
     int activeStudents,
-    int totalCourses,
-    int activeCourses,
-    int totalEnrollments,
-    int completedCourses,
-    double averageCompletionRate,
-    double averageProgress,
-    int assessmentsTaken,
-    double averageAssessmentScore,
+    int connectedCompanies,
+    int pendingCompanyRequests,
+    int studentsSelected,
+    int mockInterviewsTaken,
+    int studentsInMock,
     List<EnrollmentTrend> enrollmentTrends,
-    List<CoursePerformance> topCourses,
+    List<DeptPlacementStats> departmentStats,
+    List<CompanyPlacementInfo> topCompanies,
+    List<StudentPlacementInfo> recentPlacements,
+    int activeAssignments,
+    int totalCollegeCourses,
+    List<EngagementMetric> engagementMetrics,
   });
 }
 
@@ -87,16 +94,18 @@ class _$CollegeAnalyticsCopyWithImpl<$Res, $Val extends CollegeAnalytics>
   $Res call({
     Object? totalStudents = null,
     Object? activeStudents = null,
-    Object? totalCourses = null,
-    Object? activeCourses = null,
-    Object? totalEnrollments = null,
-    Object? completedCourses = null,
-    Object? averageCompletionRate = null,
-    Object? averageProgress = null,
-    Object? assessmentsTaken = null,
-    Object? averageAssessmentScore = null,
+    Object? connectedCompanies = null,
+    Object? pendingCompanyRequests = null,
+    Object? studentsSelected = null,
+    Object? mockInterviewsTaken = null,
+    Object? studentsInMock = null,
     Object? enrollmentTrends = null,
-    Object? topCourses = null,
+    Object? departmentStats = null,
+    Object? topCompanies = null,
+    Object? recentPlacements = null,
+    Object? activeAssignments = null,
+    Object? totalCollegeCourses = null,
+    Object? engagementMetrics = null,
   }) {
     return _then(
       _value.copyWith(
@@ -108,46 +117,54 @@ class _$CollegeAnalyticsCopyWithImpl<$Res, $Val extends CollegeAnalytics>
                 ? _value.activeStudents
                 : activeStudents // ignore: cast_nullable_to_non_nullable
                       as int,
-            totalCourses: null == totalCourses
-                ? _value.totalCourses
-                : totalCourses // ignore: cast_nullable_to_non_nullable
+            connectedCompanies: null == connectedCompanies
+                ? _value.connectedCompanies
+                : connectedCompanies // ignore: cast_nullable_to_non_nullable
                       as int,
-            activeCourses: null == activeCourses
-                ? _value.activeCourses
-                : activeCourses // ignore: cast_nullable_to_non_nullable
+            pendingCompanyRequests: null == pendingCompanyRequests
+                ? _value.pendingCompanyRequests
+                : pendingCompanyRequests // ignore: cast_nullable_to_non_nullable
                       as int,
-            totalEnrollments: null == totalEnrollments
-                ? _value.totalEnrollments
-                : totalEnrollments // ignore: cast_nullable_to_non_nullable
+            studentsSelected: null == studentsSelected
+                ? _value.studentsSelected
+                : studentsSelected // ignore: cast_nullable_to_non_nullable
                       as int,
-            completedCourses: null == completedCourses
-                ? _value.completedCourses
-                : completedCourses // ignore: cast_nullable_to_non_nullable
+            mockInterviewsTaken: null == mockInterviewsTaken
+                ? _value.mockInterviewsTaken
+                : mockInterviewsTaken // ignore: cast_nullable_to_non_nullable
                       as int,
-            averageCompletionRate: null == averageCompletionRate
-                ? _value.averageCompletionRate
-                : averageCompletionRate // ignore: cast_nullable_to_non_nullable
-                      as double,
-            averageProgress: null == averageProgress
-                ? _value.averageProgress
-                : averageProgress // ignore: cast_nullable_to_non_nullable
-                      as double,
-            assessmentsTaken: null == assessmentsTaken
-                ? _value.assessmentsTaken
-                : assessmentsTaken // ignore: cast_nullable_to_non_nullable
+            studentsInMock: null == studentsInMock
+                ? _value.studentsInMock
+                : studentsInMock // ignore: cast_nullable_to_non_nullable
                       as int,
-            averageAssessmentScore: null == averageAssessmentScore
-                ? _value.averageAssessmentScore
-                : averageAssessmentScore // ignore: cast_nullable_to_non_nullable
-                      as double,
             enrollmentTrends: null == enrollmentTrends
                 ? _value.enrollmentTrends
                 : enrollmentTrends // ignore: cast_nullable_to_non_nullable
                       as List<EnrollmentTrend>,
-            topCourses: null == topCourses
-                ? _value.topCourses
-                : topCourses // ignore: cast_nullable_to_non_nullable
-                      as List<CoursePerformance>,
+            departmentStats: null == departmentStats
+                ? _value.departmentStats
+                : departmentStats // ignore: cast_nullable_to_non_nullable
+                      as List<DeptPlacementStats>,
+            topCompanies: null == topCompanies
+                ? _value.topCompanies
+                : topCompanies // ignore: cast_nullable_to_non_nullable
+                      as List<CompanyPlacementInfo>,
+            recentPlacements: null == recentPlacements
+                ? _value.recentPlacements
+                : recentPlacements // ignore: cast_nullable_to_non_nullable
+                      as List<StudentPlacementInfo>,
+            activeAssignments: null == activeAssignments
+                ? _value.activeAssignments
+                : activeAssignments // ignore: cast_nullable_to_non_nullable
+                      as int,
+            totalCollegeCourses: null == totalCollegeCourses
+                ? _value.totalCollegeCourses
+                : totalCollegeCourses // ignore: cast_nullable_to_non_nullable
+                      as int,
+            engagementMetrics: null == engagementMetrics
+                ? _value.engagementMetrics
+                : engagementMetrics // ignore: cast_nullable_to_non_nullable
+                      as List<EngagementMetric>,
           )
           as $Val,
     );
@@ -166,16 +183,18 @@ abstract class _$$CollegeAnalyticsImplCopyWith<$Res>
   $Res call({
     int totalStudents,
     int activeStudents,
-    int totalCourses,
-    int activeCourses,
-    int totalEnrollments,
-    int completedCourses,
-    double averageCompletionRate,
-    double averageProgress,
-    int assessmentsTaken,
-    double averageAssessmentScore,
+    int connectedCompanies,
+    int pendingCompanyRequests,
+    int studentsSelected,
+    int mockInterviewsTaken,
+    int studentsInMock,
     List<EnrollmentTrend> enrollmentTrends,
-    List<CoursePerformance> topCourses,
+    List<DeptPlacementStats> departmentStats,
+    List<CompanyPlacementInfo> topCompanies,
+    List<StudentPlacementInfo> recentPlacements,
+    int activeAssignments,
+    int totalCollegeCourses,
+    List<EngagementMetric> engagementMetrics,
   });
 }
 
@@ -195,16 +214,18 @@ class __$$CollegeAnalyticsImplCopyWithImpl<$Res>
   $Res call({
     Object? totalStudents = null,
     Object? activeStudents = null,
-    Object? totalCourses = null,
-    Object? activeCourses = null,
-    Object? totalEnrollments = null,
-    Object? completedCourses = null,
-    Object? averageCompletionRate = null,
-    Object? averageProgress = null,
-    Object? assessmentsTaken = null,
-    Object? averageAssessmentScore = null,
+    Object? connectedCompanies = null,
+    Object? pendingCompanyRequests = null,
+    Object? studentsSelected = null,
+    Object? mockInterviewsTaken = null,
+    Object? studentsInMock = null,
     Object? enrollmentTrends = null,
-    Object? topCourses = null,
+    Object? departmentStats = null,
+    Object? topCompanies = null,
+    Object? recentPlacements = null,
+    Object? activeAssignments = null,
+    Object? totalCollegeCourses = null,
+    Object? engagementMetrics = null,
   }) {
     return _then(
       _$CollegeAnalyticsImpl(
@@ -216,46 +237,54 @@ class __$$CollegeAnalyticsImplCopyWithImpl<$Res>
             ? _value.activeStudents
             : activeStudents // ignore: cast_nullable_to_non_nullable
                   as int,
-        totalCourses: null == totalCourses
-            ? _value.totalCourses
-            : totalCourses // ignore: cast_nullable_to_non_nullable
+        connectedCompanies: null == connectedCompanies
+            ? _value.connectedCompanies
+            : connectedCompanies // ignore: cast_nullable_to_non_nullable
                   as int,
-        activeCourses: null == activeCourses
-            ? _value.activeCourses
-            : activeCourses // ignore: cast_nullable_to_non_nullable
+        pendingCompanyRequests: null == pendingCompanyRequests
+            ? _value.pendingCompanyRequests
+            : pendingCompanyRequests // ignore: cast_nullable_to_non_nullable
                   as int,
-        totalEnrollments: null == totalEnrollments
-            ? _value.totalEnrollments
-            : totalEnrollments // ignore: cast_nullable_to_non_nullable
+        studentsSelected: null == studentsSelected
+            ? _value.studentsSelected
+            : studentsSelected // ignore: cast_nullable_to_non_nullable
                   as int,
-        completedCourses: null == completedCourses
-            ? _value.completedCourses
-            : completedCourses // ignore: cast_nullable_to_non_nullable
+        mockInterviewsTaken: null == mockInterviewsTaken
+            ? _value.mockInterviewsTaken
+            : mockInterviewsTaken // ignore: cast_nullable_to_non_nullable
                   as int,
-        averageCompletionRate: null == averageCompletionRate
-            ? _value.averageCompletionRate
-            : averageCompletionRate // ignore: cast_nullable_to_non_nullable
-                  as double,
-        averageProgress: null == averageProgress
-            ? _value.averageProgress
-            : averageProgress // ignore: cast_nullable_to_non_nullable
-                  as double,
-        assessmentsTaken: null == assessmentsTaken
-            ? _value.assessmentsTaken
-            : assessmentsTaken // ignore: cast_nullable_to_non_nullable
+        studentsInMock: null == studentsInMock
+            ? _value.studentsInMock
+            : studentsInMock // ignore: cast_nullable_to_non_nullable
                   as int,
-        averageAssessmentScore: null == averageAssessmentScore
-            ? _value.averageAssessmentScore
-            : averageAssessmentScore // ignore: cast_nullable_to_non_nullable
-                  as double,
         enrollmentTrends: null == enrollmentTrends
             ? _value._enrollmentTrends
             : enrollmentTrends // ignore: cast_nullable_to_non_nullable
                   as List<EnrollmentTrend>,
-        topCourses: null == topCourses
-            ? _value._topCourses
-            : topCourses // ignore: cast_nullable_to_non_nullable
-                  as List<CoursePerformance>,
+        departmentStats: null == departmentStats
+            ? _value._departmentStats
+            : departmentStats // ignore: cast_nullable_to_non_nullable
+                  as List<DeptPlacementStats>,
+        topCompanies: null == topCompanies
+            ? _value._topCompanies
+            : topCompanies // ignore: cast_nullable_to_non_nullable
+                  as List<CompanyPlacementInfo>,
+        recentPlacements: null == recentPlacements
+            ? _value._recentPlacements
+            : recentPlacements // ignore: cast_nullable_to_non_nullable
+                  as List<StudentPlacementInfo>,
+        activeAssignments: null == activeAssignments
+            ? _value.activeAssignments
+            : activeAssignments // ignore: cast_nullable_to_non_nullable
+                  as int,
+        totalCollegeCourses: null == totalCollegeCourses
+            ? _value.totalCollegeCourses
+            : totalCollegeCourses // ignore: cast_nullable_to_non_nullable
+                  as int,
+        engagementMetrics: null == engagementMetrics
+            ? _value._engagementMetrics
+            : engagementMetrics // ignore: cast_nullable_to_non_nullable
+                  as List<EngagementMetric>,
       ),
     );
   }
@@ -267,18 +296,23 @@ class _$CollegeAnalyticsImpl implements _CollegeAnalytics {
   const _$CollegeAnalyticsImpl({
     required this.totalStudents,
     required this.activeStudents,
-    required this.totalCourses,
-    required this.activeCourses,
-    required this.totalEnrollments,
-    required this.completedCourses,
-    required this.averageCompletionRate,
-    required this.averageProgress,
-    required this.assessmentsTaken,
-    required this.averageAssessmentScore,
+    required this.connectedCompanies,
+    required this.pendingCompanyRequests,
+    required this.studentsSelected,
+    required this.mockInterviewsTaken,
+    required this.studentsInMock,
     required final List<EnrollmentTrend> enrollmentTrends,
-    required final List<CoursePerformance> topCourses,
+    required final List<DeptPlacementStats> departmentStats,
+    required final List<CompanyPlacementInfo> topCompanies,
+    required final List<StudentPlacementInfo> recentPlacements,
+    this.activeAssignments = 0,
+    this.totalCollegeCourses = 0,
+    final List<EngagementMetric> engagementMetrics = const [],
   }) : _enrollmentTrends = enrollmentTrends,
-       _topCourses = topCourses;
+       _departmentStats = departmentStats,
+       _topCompanies = topCompanies,
+       _recentPlacements = recentPlacements,
+       _engagementMetrics = engagementMetrics;
 
   factory _$CollegeAnalyticsImpl.fromJson(Map<String, dynamic> json) =>
       _$$CollegeAnalyticsImplFromJson(json);
@@ -289,22 +323,15 @@ class _$CollegeAnalyticsImpl implements _CollegeAnalytics {
   final int activeStudents;
   // Active in last 7 days
   @override
-  final int totalCourses;
+  final int connectedCompanies;
   @override
-  final int activeCourses;
-  // Has enrollments
+  final int pendingCompanyRequests;
   @override
-  final int totalEnrollments;
+  final int studentsSelected;
   @override
-  final int completedCourses;
+  final int mockInterviewsTaken;
   @override
-  final double averageCompletionRate;
-  @override
-  final double averageProgress;
-  @override
-  final int assessmentsTaken;
-  @override
-  final double averageAssessmentScore;
+  final int studentsInMock;
   final List<EnrollmentTrend> _enrollmentTrends;
   @override
   List<EnrollmentTrend> get enrollmentTrends {
@@ -314,17 +341,50 @@ class _$CollegeAnalyticsImpl implements _CollegeAnalytics {
     return EqualUnmodifiableListView(_enrollmentTrends);
   }
 
-  final List<CoursePerformance> _topCourses;
+  final List<DeptPlacementStats> _departmentStats;
   @override
-  List<CoursePerformance> get topCourses {
-    if (_topCourses is EqualUnmodifiableListView) return _topCourses;
+  List<DeptPlacementStats> get departmentStats {
+    if (_departmentStats is EqualUnmodifiableListView) return _departmentStats;
     // ignore: implicit_dynamic_type
-    return EqualUnmodifiableListView(_topCourses);
+    return EqualUnmodifiableListView(_departmentStats);
+  }
+
+  final List<CompanyPlacementInfo> _topCompanies;
+  @override
+  List<CompanyPlacementInfo> get topCompanies {
+    if (_topCompanies is EqualUnmodifiableListView) return _topCompanies;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_topCompanies);
+  }
+
+  final List<StudentPlacementInfo> _recentPlacements;
+  @override
+  List<StudentPlacementInfo> get recentPlacements {
+    if (_recentPlacements is EqualUnmodifiableListView)
+      return _recentPlacements;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_recentPlacements);
+  }
+
+  @override
+  @JsonKey()
+  final int activeAssignments;
+  @override
+  @JsonKey()
+  final int totalCollegeCourses;
+  final List<EngagementMetric> _engagementMetrics;
+  @override
+  @JsonKey()
+  List<EngagementMetric> get engagementMetrics {
+    if (_engagementMetrics is EqualUnmodifiableListView)
+      return _engagementMetrics;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_engagementMetrics);
   }
 
   @override
   String toString() {
-    return 'CollegeAnalytics(totalStudents: $totalStudents, activeStudents: $activeStudents, totalCourses: $totalCourses, activeCourses: $activeCourses, totalEnrollments: $totalEnrollments, completedCourses: $completedCourses, averageCompletionRate: $averageCompletionRate, averageProgress: $averageProgress, assessmentsTaken: $assessmentsTaken, averageAssessmentScore: $averageAssessmentScore, enrollmentTrends: $enrollmentTrends, topCourses: $topCourses)';
+    return 'CollegeAnalytics(totalStudents: $totalStudents, activeStudents: $activeStudents, connectedCompanies: $connectedCompanies, pendingCompanyRequests: $pendingCompanyRequests, studentsSelected: $studentsSelected, mockInterviewsTaken: $mockInterviewsTaken, studentsInMock: $studentsInMock, enrollmentTrends: $enrollmentTrends, departmentStats: $departmentStats, topCompanies: $topCompanies, recentPlacements: $recentPlacements, activeAssignments: $activeAssignments, totalCollegeCourses: $totalCollegeCourses, engagementMetrics: $engagementMetrics)';
   }
 
   @override
@@ -336,29 +396,39 @@ class _$CollegeAnalyticsImpl implements _CollegeAnalytics {
                 other.totalStudents == totalStudents) &&
             (identical(other.activeStudents, activeStudents) ||
                 other.activeStudents == activeStudents) &&
-            (identical(other.totalCourses, totalCourses) ||
-                other.totalCourses == totalCourses) &&
-            (identical(other.activeCourses, activeCourses) ||
-                other.activeCourses == activeCourses) &&
-            (identical(other.totalEnrollments, totalEnrollments) ||
-                other.totalEnrollments == totalEnrollments) &&
-            (identical(other.completedCourses, completedCourses) ||
-                other.completedCourses == completedCourses) &&
-            (identical(other.averageCompletionRate, averageCompletionRate) ||
-                other.averageCompletionRate == averageCompletionRate) &&
-            (identical(other.averageProgress, averageProgress) ||
-                other.averageProgress == averageProgress) &&
-            (identical(other.assessmentsTaken, assessmentsTaken) ||
-                other.assessmentsTaken == assessmentsTaken) &&
-            (identical(other.averageAssessmentScore, averageAssessmentScore) ||
-                other.averageAssessmentScore == averageAssessmentScore) &&
+            (identical(other.connectedCompanies, connectedCompanies) ||
+                other.connectedCompanies == connectedCompanies) &&
+            (identical(other.pendingCompanyRequests, pendingCompanyRequests) ||
+                other.pendingCompanyRequests == pendingCompanyRequests) &&
+            (identical(other.studentsSelected, studentsSelected) ||
+                other.studentsSelected == studentsSelected) &&
+            (identical(other.mockInterviewsTaken, mockInterviewsTaken) ||
+                other.mockInterviewsTaken == mockInterviewsTaken) &&
+            (identical(other.studentsInMock, studentsInMock) ||
+                other.studentsInMock == studentsInMock) &&
             const DeepCollectionEquality().equals(
               other._enrollmentTrends,
               _enrollmentTrends,
             ) &&
             const DeepCollectionEquality().equals(
-              other._topCourses,
-              _topCourses,
+              other._departmentStats,
+              _departmentStats,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._topCompanies,
+              _topCompanies,
+            ) &&
+            const DeepCollectionEquality().equals(
+              other._recentPlacements,
+              _recentPlacements,
+            ) &&
+            (identical(other.activeAssignments, activeAssignments) ||
+                other.activeAssignments == activeAssignments) &&
+            (identical(other.totalCollegeCourses, totalCollegeCourses) ||
+                other.totalCollegeCourses == totalCollegeCourses) &&
+            const DeepCollectionEquality().equals(
+              other._engagementMetrics,
+              _engagementMetrics,
             ));
   }
 
@@ -368,16 +438,18 @@ class _$CollegeAnalyticsImpl implements _CollegeAnalytics {
     runtimeType,
     totalStudents,
     activeStudents,
-    totalCourses,
-    activeCourses,
-    totalEnrollments,
-    completedCourses,
-    averageCompletionRate,
-    averageProgress,
-    assessmentsTaken,
-    averageAssessmentScore,
+    connectedCompanies,
+    pendingCompanyRequests,
+    studentsSelected,
+    mockInterviewsTaken,
+    studentsInMock,
     const DeepCollectionEquality().hash(_enrollmentTrends),
-    const DeepCollectionEquality().hash(_topCourses),
+    const DeepCollectionEquality().hash(_departmentStats),
+    const DeepCollectionEquality().hash(_topCompanies),
+    const DeepCollectionEquality().hash(_recentPlacements),
+    activeAssignments,
+    totalCollegeCourses,
+    const DeepCollectionEquality().hash(_engagementMetrics),
   );
 
   /// Create a copy of CollegeAnalytics
@@ -401,16 +473,18 @@ abstract class _CollegeAnalytics implements CollegeAnalytics {
   const factory _CollegeAnalytics({
     required final int totalStudents,
     required final int activeStudents,
-    required final int totalCourses,
-    required final int activeCourses,
-    required final int totalEnrollments,
-    required final int completedCourses,
-    required final double averageCompletionRate,
-    required final double averageProgress,
-    required final int assessmentsTaken,
-    required final double averageAssessmentScore,
+    required final int connectedCompanies,
+    required final int pendingCompanyRequests,
+    required final int studentsSelected,
+    required final int mockInterviewsTaken,
+    required final int studentsInMock,
     required final List<EnrollmentTrend> enrollmentTrends,
-    required final List<CoursePerformance> topCourses,
+    required final List<DeptPlacementStats> departmentStats,
+    required final List<CompanyPlacementInfo> topCompanies,
+    required final List<StudentPlacementInfo> recentPlacements,
+    final int activeAssignments,
+    final int totalCollegeCourses,
+    final List<EngagementMetric> engagementMetrics,
   }) = _$CollegeAnalyticsImpl;
 
   factory _CollegeAnalytics.fromJson(Map<String, dynamic> json) =
@@ -421,25 +495,29 @@ abstract class _CollegeAnalytics implements CollegeAnalytics {
   @override
   int get activeStudents; // Active in last 7 days
   @override
-  int get totalCourses;
+  int get connectedCompanies;
   @override
-  int get activeCourses; // Has enrollments
+  int get pendingCompanyRequests;
   @override
-  int get totalEnrollments;
+  int get studentsSelected;
   @override
-  int get completedCourses;
+  int get mockInterviewsTaken;
   @override
-  double get averageCompletionRate;
-  @override
-  double get averageProgress;
-  @override
-  int get assessmentsTaken;
-  @override
-  double get averageAssessmentScore;
+  int get studentsInMock;
   @override
   List<EnrollmentTrend> get enrollmentTrends;
   @override
-  List<CoursePerformance> get topCourses;
+  List<DeptPlacementStats> get departmentStats;
+  @override
+  List<CompanyPlacementInfo> get topCompanies;
+  @override
+  List<StudentPlacementInfo> get recentPlacements;
+  @override
+  int get activeAssignments;
+  @override
+  int get totalCollegeCourses;
+  @override
+  List<EngagementMetric> get engagementMetrics;
 
   /// Create a copy of CollegeAnalytics
   /// with the given fields replaced by the non-null parameter values.
@@ -447,6 +525,1052 @@ abstract class _CollegeAnalytics implements CollegeAnalytics {
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$CollegeAnalyticsImplCopyWith<_$CollegeAnalyticsImpl> get copyWith =>
       throw _privateConstructorUsedError;
+}
+
+EngagementMetric _$EngagementMetricFromJson(Map<String, dynamic> json) {
+  return _EngagementMetric.fromJson(json);
+}
+
+/// @nodoc
+mixin _$EngagementMetric {
+  String get label => throw _privateConstructorUsedError;
+  int get value => throw _privateConstructorUsedError;
+  double get percentage => throw _privateConstructorUsedError;
+
+  /// Serializes this EngagementMetric to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of EngagementMetric
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $EngagementMetricCopyWith<EngagementMetric> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $EngagementMetricCopyWith<$Res> {
+  factory $EngagementMetricCopyWith(
+    EngagementMetric value,
+    $Res Function(EngagementMetric) then,
+  ) = _$EngagementMetricCopyWithImpl<$Res, EngagementMetric>;
+  @useResult
+  $Res call({String label, int value, double percentage});
+}
+
+/// @nodoc
+class _$EngagementMetricCopyWithImpl<$Res, $Val extends EngagementMetric>
+    implements $EngagementMetricCopyWith<$Res> {
+  _$EngagementMetricCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of EngagementMetric
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? label = null,
+    Object? value = null,
+    Object? percentage = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            label: null == label
+                ? _value.label
+                : label // ignore: cast_nullable_to_non_nullable
+                      as String,
+            value: null == value
+                ? _value.value
+                : value // ignore: cast_nullable_to_non_nullable
+                      as int,
+            percentage: null == percentage
+                ? _value.percentage
+                : percentage // ignore: cast_nullable_to_non_nullable
+                      as double,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$EngagementMetricImplCopyWith<$Res>
+    implements $EngagementMetricCopyWith<$Res> {
+  factory _$$EngagementMetricImplCopyWith(
+    _$EngagementMetricImpl value,
+    $Res Function(_$EngagementMetricImpl) then,
+  ) = __$$EngagementMetricImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({String label, int value, double percentage});
+}
+
+/// @nodoc
+class __$$EngagementMetricImplCopyWithImpl<$Res>
+    extends _$EngagementMetricCopyWithImpl<$Res, _$EngagementMetricImpl>
+    implements _$$EngagementMetricImplCopyWith<$Res> {
+  __$$EngagementMetricImplCopyWithImpl(
+    _$EngagementMetricImpl _value,
+    $Res Function(_$EngagementMetricImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of EngagementMetric
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? label = null,
+    Object? value = null,
+    Object? percentage = null,
+  }) {
+    return _then(
+      _$EngagementMetricImpl(
+        label: null == label
+            ? _value.label
+            : label // ignore: cast_nullable_to_non_nullable
+                  as String,
+        value: null == value
+            ? _value.value
+            : value // ignore: cast_nullable_to_non_nullable
+                  as int,
+        percentage: null == percentage
+            ? _value.percentage
+            : percentage // ignore: cast_nullable_to_non_nullable
+                  as double,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+@JsonSerializable()
+class _$EngagementMetricImpl implements _EngagementMetric {
+  const _$EngagementMetricImpl({
+    required this.label,
+    required this.value,
+    required this.percentage,
+  });
+
+  factory _$EngagementMetricImpl.fromJson(Map<String, dynamic> json) =>
+      _$$EngagementMetricImplFromJson(json);
+
+  @override
+  final String label;
+  @override
+  final int value;
+  @override
+  final double percentage;
+
+  @override
+  String toString() {
+    return 'EngagementMetric(label: $label, value: $value, percentage: $percentage)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$EngagementMetricImpl &&
+            (identical(other.label, label) || other.label == label) &&
+            (identical(other.value, value) || other.value == value) &&
+            (identical(other.percentage, percentage) ||
+                other.percentage == percentage));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, label, value, percentage);
+
+  /// Create a copy of EngagementMetric
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$EngagementMetricImplCopyWith<_$EngagementMetricImpl> get copyWith =>
+      __$$EngagementMetricImplCopyWithImpl<_$EngagementMetricImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$EngagementMetricImplToJson(this);
+  }
+}
+
+abstract class _EngagementMetric implements EngagementMetric {
+  const factory _EngagementMetric({
+    required final String label,
+    required final int value,
+    required final double percentage,
+  }) = _$EngagementMetricImpl;
+
+  factory _EngagementMetric.fromJson(Map<String, dynamic> json) =
+      _$EngagementMetricImpl.fromJson;
+
+  @override
+  String get label;
+  @override
+  int get value;
+  @override
+  double get percentage;
+
+  /// Create a copy of EngagementMetric
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$EngagementMetricImplCopyWith<_$EngagementMetricImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+DeptPlacementStats _$DeptPlacementStatsFromJson(Map<String, dynamic> json) {
+  return _DeptPlacementStats.fromJson(json);
+}
+
+/// @nodoc
+mixin _$DeptPlacementStats {
+  String get department => throw _privateConstructorUsedError;
+  int get totalStudents => throw _privateConstructorUsedError;
+  int get placedStudents => throw _privateConstructorUsedError;
+  double get placementRate => throw _privateConstructorUsedError;
+
+  /// Serializes this DeptPlacementStats to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of DeptPlacementStats
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $DeptPlacementStatsCopyWith<DeptPlacementStats> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $DeptPlacementStatsCopyWith<$Res> {
+  factory $DeptPlacementStatsCopyWith(
+    DeptPlacementStats value,
+    $Res Function(DeptPlacementStats) then,
+  ) = _$DeptPlacementStatsCopyWithImpl<$Res, DeptPlacementStats>;
+  @useResult
+  $Res call({
+    String department,
+    int totalStudents,
+    int placedStudents,
+    double placementRate,
+  });
+}
+
+/// @nodoc
+class _$DeptPlacementStatsCopyWithImpl<$Res, $Val extends DeptPlacementStats>
+    implements $DeptPlacementStatsCopyWith<$Res> {
+  _$DeptPlacementStatsCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of DeptPlacementStats
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? department = null,
+    Object? totalStudents = null,
+    Object? placedStudents = null,
+    Object? placementRate = null,
+  }) {
+    return _then(
+      _value.copyWith(
+            department: null == department
+                ? _value.department
+                : department // ignore: cast_nullable_to_non_nullable
+                      as String,
+            totalStudents: null == totalStudents
+                ? _value.totalStudents
+                : totalStudents // ignore: cast_nullable_to_non_nullable
+                      as int,
+            placedStudents: null == placedStudents
+                ? _value.placedStudents
+                : placedStudents // ignore: cast_nullable_to_non_nullable
+                      as int,
+            placementRate: null == placementRate
+                ? _value.placementRate
+                : placementRate // ignore: cast_nullable_to_non_nullable
+                      as double,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$DeptPlacementStatsImplCopyWith<$Res>
+    implements $DeptPlacementStatsCopyWith<$Res> {
+  factory _$$DeptPlacementStatsImplCopyWith(
+    _$DeptPlacementStatsImpl value,
+    $Res Function(_$DeptPlacementStatsImpl) then,
+  ) = __$$DeptPlacementStatsImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String department,
+    int totalStudents,
+    int placedStudents,
+    double placementRate,
+  });
+}
+
+/// @nodoc
+class __$$DeptPlacementStatsImplCopyWithImpl<$Res>
+    extends _$DeptPlacementStatsCopyWithImpl<$Res, _$DeptPlacementStatsImpl>
+    implements _$$DeptPlacementStatsImplCopyWith<$Res> {
+  __$$DeptPlacementStatsImplCopyWithImpl(
+    _$DeptPlacementStatsImpl _value,
+    $Res Function(_$DeptPlacementStatsImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of DeptPlacementStats
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? department = null,
+    Object? totalStudents = null,
+    Object? placedStudents = null,
+    Object? placementRate = null,
+  }) {
+    return _then(
+      _$DeptPlacementStatsImpl(
+        department: null == department
+            ? _value.department
+            : department // ignore: cast_nullable_to_non_nullable
+                  as String,
+        totalStudents: null == totalStudents
+            ? _value.totalStudents
+            : totalStudents // ignore: cast_nullable_to_non_nullable
+                  as int,
+        placedStudents: null == placedStudents
+            ? _value.placedStudents
+            : placedStudents // ignore: cast_nullable_to_non_nullable
+                  as int,
+        placementRate: null == placementRate
+            ? _value.placementRate
+            : placementRate // ignore: cast_nullable_to_non_nullable
+                  as double,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+@JsonSerializable()
+class _$DeptPlacementStatsImpl implements _DeptPlacementStats {
+  const _$DeptPlacementStatsImpl({
+    required this.department,
+    required this.totalStudents,
+    required this.placedStudents,
+    required this.placementRate,
+  });
+
+  factory _$DeptPlacementStatsImpl.fromJson(Map<String, dynamic> json) =>
+      _$$DeptPlacementStatsImplFromJson(json);
+
+  @override
+  final String department;
+  @override
+  final int totalStudents;
+  @override
+  final int placedStudents;
+  @override
+  final double placementRate;
+
+  @override
+  String toString() {
+    return 'DeptPlacementStats(department: $department, totalStudents: $totalStudents, placedStudents: $placedStudents, placementRate: $placementRate)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$DeptPlacementStatsImpl &&
+            (identical(other.department, department) ||
+                other.department == department) &&
+            (identical(other.totalStudents, totalStudents) ||
+                other.totalStudents == totalStudents) &&
+            (identical(other.placedStudents, placedStudents) ||
+                other.placedStudents == placedStudents) &&
+            (identical(other.placementRate, placementRate) ||
+                other.placementRate == placementRate));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    department,
+    totalStudents,
+    placedStudents,
+    placementRate,
+  );
+
+  /// Create a copy of DeptPlacementStats
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$DeptPlacementStatsImplCopyWith<_$DeptPlacementStatsImpl> get copyWith =>
+      __$$DeptPlacementStatsImplCopyWithImpl<_$DeptPlacementStatsImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$DeptPlacementStatsImplToJson(this);
+  }
+}
+
+abstract class _DeptPlacementStats implements DeptPlacementStats {
+  const factory _DeptPlacementStats({
+    required final String department,
+    required final int totalStudents,
+    required final int placedStudents,
+    required final double placementRate,
+  }) = _$DeptPlacementStatsImpl;
+
+  factory _DeptPlacementStats.fromJson(Map<String, dynamic> json) =
+      _$DeptPlacementStatsImpl.fromJson;
+
+  @override
+  String get department;
+  @override
+  int get totalStudents;
+  @override
+  int get placedStudents;
+  @override
+  double get placementRate;
+
+  /// Create a copy of DeptPlacementStats
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$DeptPlacementStatsImplCopyWith<_$DeptPlacementStatsImpl> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+CompanyPlacementInfo _$CompanyPlacementInfoFromJson(Map<String, dynamic> json) {
+  return _CompanyPlacementInfo.fromJson(json);
+}
+
+/// @nodoc
+mixin _$CompanyPlacementInfo {
+  String get companyName => throw _privateConstructorUsedError;
+  String? get logoUrl => throw _privateConstructorUsedError;
+  int get applications => throw _privateConstructorUsedError;
+  int get selections => throw _privateConstructorUsedError;
+  double get selectionRate => throw _privateConstructorUsedError;
+  double? get averagePackage => throw _privateConstructorUsedError;
+
+  /// Serializes this CompanyPlacementInfo to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of CompanyPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $CompanyPlacementInfoCopyWith<CompanyPlacementInfo> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $CompanyPlacementInfoCopyWith<$Res> {
+  factory $CompanyPlacementInfoCopyWith(
+    CompanyPlacementInfo value,
+    $Res Function(CompanyPlacementInfo) then,
+  ) = _$CompanyPlacementInfoCopyWithImpl<$Res, CompanyPlacementInfo>;
+  @useResult
+  $Res call({
+    String companyName,
+    String? logoUrl,
+    int applications,
+    int selections,
+    double selectionRate,
+    double? averagePackage,
+  });
+}
+
+/// @nodoc
+class _$CompanyPlacementInfoCopyWithImpl<
+  $Res,
+  $Val extends CompanyPlacementInfo
+>
+    implements $CompanyPlacementInfoCopyWith<$Res> {
+  _$CompanyPlacementInfoCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of CompanyPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? companyName = null,
+    Object? logoUrl = freezed,
+    Object? applications = null,
+    Object? selections = null,
+    Object? selectionRate = null,
+    Object? averagePackage = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            companyName: null == companyName
+                ? _value.companyName
+                : companyName // ignore: cast_nullable_to_non_nullable
+                      as String,
+            logoUrl: freezed == logoUrl
+                ? _value.logoUrl
+                : logoUrl // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            applications: null == applications
+                ? _value.applications
+                : applications // ignore: cast_nullable_to_non_nullable
+                      as int,
+            selections: null == selections
+                ? _value.selections
+                : selections // ignore: cast_nullable_to_non_nullable
+                      as int,
+            selectionRate: null == selectionRate
+                ? _value.selectionRate
+                : selectionRate // ignore: cast_nullable_to_non_nullable
+                      as double,
+            averagePackage: freezed == averagePackage
+                ? _value.averagePackage
+                : averagePackage // ignore: cast_nullable_to_non_nullable
+                      as double?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$CompanyPlacementInfoImplCopyWith<$Res>
+    implements $CompanyPlacementInfoCopyWith<$Res> {
+  factory _$$CompanyPlacementInfoImplCopyWith(
+    _$CompanyPlacementInfoImpl value,
+    $Res Function(_$CompanyPlacementInfoImpl) then,
+  ) = __$$CompanyPlacementInfoImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String companyName,
+    String? logoUrl,
+    int applications,
+    int selections,
+    double selectionRate,
+    double? averagePackage,
+  });
+}
+
+/// @nodoc
+class __$$CompanyPlacementInfoImplCopyWithImpl<$Res>
+    extends _$CompanyPlacementInfoCopyWithImpl<$Res, _$CompanyPlacementInfoImpl>
+    implements _$$CompanyPlacementInfoImplCopyWith<$Res> {
+  __$$CompanyPlacementInfoImplCopyWithImpl(
+    _$CompanyPlacementInfoImpl _value,
+    $Res Function(_$CompanyPlacementInfoImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of CompanyPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? companyName = null,
+    Object? logoUrl = freezed,
+    Object? applications = null,
+    Object? selections = null,
+    Object? selectionRate = null,
+    Object? averagePackage = freezed,
+  }) {
+    return _then(
+      _$CompanyPlacementInfoImpl(
+        companyName: null == companyName
+            ? _value.companyName
+            : companyName // ignore: cast_nullable_to_non_nullable
+                  as String,
+        logoUrl: freezed == logoUrl
+            ? _value.logoUrl
+            : logoUrl // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        applications: null == applications
+            ? _value.applications
+            : applications // ignore: cast_nullable_to_non_nullable
+                  as int,
+        selections: null == selections
+            ? _value.selections
+            : selections // ignore: cast_nullable_to_non_nullable
+                  as int,
+        selectionRate: null == selectionRate
+            ? _value.selectionRate
+            : selectionRate // ignore: cast_nullable_to_non_nullable
+                  as double,
+        averagePackage: freezed == averagePackage
+            ? _value.averagePackage
+            : averagePackage // ignore: cast_nullable_to_non_nullable
+                  as double?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+@JsonSerializable()
+class _$CompanyPlacementInfoImpl implements _CompanyPlacementInfo {
+  const _$CompanyPlacementInfoImpl({
+    required this.companyName,
+    required this.logoUrl,
+    required this.applications,
+    required this.selections,
+    required this.selectionRate,
+    required this.averagePackage,
+  });
+
+  factory _$CompanyPlacementInfoImpl.fromJson(Map<String, dynamic> json) =>
+      _$$CompanyPlacementInfoImplFromJson(json);
+
+  @override
+  final String companyName;
+  @override
+  final String? logoUrl;
+  @override
+  final int applications;
+  @override
+  final int selections;
+  @override
+  final double selectionRate;
+  @override
+  final double? averagePackage;
+
+  @override
+  String toString() {
+    return 'CompanyPlacementInfo(companyName: $companyName, logoUrl: $logoUrl, applications: $applications, selections: $selections, selectionRate: $selectionRate, averagePackage: $averagePackage)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$CompanyPlacementInfoImpl &&
+            (identical(other.companyName, companyName) ||
+                other.companyName == companyName) &&
+            (identical(other.logoUrl, logoUrl) || other.logoUrl == logoUrl) &&
+            (identical(other.applications, applications) ||
+                other.applications == applications) &&
+            (identical(other.selections, selections) ||
+                other.selections == selections) &&
+            (identical(other.selectionRate, selectionRate) ||
+                other.selectionRate == selectionRate) &&
+            (identical(other.averagePackage, averagePackage) ||
+                other.averagePackage == averagePackage));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    companyName,
+    logoUrl,
+    applications,
+    selections,
+    selectionRate,
+    averagePackage,
+  );
+
+  /// Create a copy of CompanyPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$CompanyPlacementInfoImplCopyWith<_$CompanyPlacementInfoImpl>
+  get copyWith =>
+      __$$CompanyPlacementInfoImplCopyWithImpl<_$CompanyPlacementInfoImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$CompanyPlacementInfoImplToJson(this);
+  }
+}
+
+abstract class _CompanyPlacementInfo implements CompanyPlacementInfo {
+  const factory _CompanyPlacementInfo({
+    required final String companyName,
+    required final String? logoUrl,
+    required final int applications,
+    required final int selections,
+    required final double selectionRate,
+    required final double? averagePackage,
+  }) = _$CompanyPlacementInfoImpl;
+
+  factory _CompanyPlacementInfo.fromJson(Map<String, dynamic> json) =
+      _$CompanyPlacementInfoImpl.fromJson;
+
+  @override
+  String get companyName;
+  @override
+  String? get logoUrl;
+  @override
+  int get applications;
+  @override
+  int get selections;
+  @override
+  double get selectionRate;
+  @override
+  double? get averagePackage;
+
+  /// Create a copy of CompanyPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$CompanyPlacementInfoImplCopyWith<_$CompanyPlacementInfoImpl>
+  get copyWith => throw _privateConstructorUsedError;
+}
+
+StudentPlacementInfo _$StudentPlacementInfoFromJson(Map<String, dynamic> json) {
+  return _StudentPlacementInfo.fromJson(json);
+}
+
+/// @nodoc
+mixin _$StudentPlacementInfo {
+  String get studentId => throw _privateConstructorUsedError;
+  String get studentName => throw _privateConstructorUsedError;
+  String? get department => throw _privateConstructorUsedError;
+  String? get batch => throw _privateConstructorUsedError;
+  String get status =>
+      throw _privateConstructorUsedError; // placed, seeking, not_interested
+  int get mockAttempts => throw _privateConstructorUsedError;
+  String? get placedCompany => throw _privateConstructorUsedError;
+  double? get packageAmount => throw _privateConstructorUsedError;
+
+  /// Serializes this StudentPlacementInfo to a JSON map.
+  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+
+  /// Create a copy of StudentPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  $StudentPlacementInfoCopyWith<StudentPlacementInfo> get copyWith =>
+      throw _privateConstructorUsedError;
+}
+
+/// @nodoc
+abstract class $StudentPlacementInfoCopyWith<$Res> {
+  factory $StudentPlacementInfoCopyWith(
+    StudentPlacementInfo value,
+    $Res Function(StudentPlacementInfo) then,
+  ) = _$StudentPlacementInfoCopyWithImpl<$Res, StudentPlacementInfo>;
+  @useResult
+  $Res call({
+    String studentId,
+    String studentName,
+    String? department,
+    String? batch,
+    String status,
+    int mockAttempts,
+    String? placedCompany,
+    double? packageAmount,
+  });
+}
+
+/// @nodoc
+class _$StudentPlacementInfoCopyWithImpl<
+  $Res,
+  $Val extends StudentPlacementInfo
+>
+    implements $StudentPlacementInfoCopyWith<$Res> {
+  _$StudentPlacementInfoCopyWithImpl(this._value, this._then);
+
+  // ignore: unused_field
+  final $Val _value;
+  // ignore: unused_field
+  final $Res Function($Val) _then;
+
+  /// Create a copy of StudentPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? studentId = null,
+    Object? studentName = null,
+    Object? department = freezed,
+    Object? batch = freezed,
+    Object? status = null,
+    Object? mockAttempts = null,
+    Object? placedCompany = freezed,
+    Object? packageAmount = freezed,
+  }) {
+    return _then(
+      _value.copyWith(
+            studentId: null == studentId
+                ? _value.studentId
+                : studentId // ignore: cast_nullable_to_non_nullable
+                      as String,
+            studentName: null == studentName
+                ? _value.studentName
+                : studentName // ignore: cast_nullable_to_non_nullable
+                      as String,
+            department: freezed == department
+                ? _value.department
+                : department // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            batch: freezed == batch
+                ? _value.batch
+                : batch // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            status: null == status
+                ? _value.status
+                : status // ignore: cast_nullable_to_non_nullable
+                      as String,
+            mockAttempts: null == mockAttempts
+                ? _value.mockAttempts
+                : mockAttempts // ignore: cast_nullable_to_non_nullable
+                      as int,
+            placedCompany: freezed == placedCompany
+                ? _value.placedCompany
+                : placedCompany // ignore: cast_nullable_to_non_nullable
+                      as String?,
+            packageAmount: freezed == packageAmount
+                ? _value.packageAmount
+                : packageAmount // ignore: cast_nullable_to_non_nullable
+                      as double?,
+          )
+          as $Val,
+    );
+  }
+}
+
+/// @nodoc
+abstract class _$$StudentPlacementInfoImplCopyWith<$Res>
+    implements $StudentPlacementInfoCopyWith<$Res> {
+  factory _$$StudentPlacementInfoImplCopyWith(
+    _$StudentPlacementInfoImpl value,
+    $Res Function(_$StudentPlacementInfoImpl) then,
+  ) = __$$StudentPlacementInfoImplCopyWithImpl<$Res>;
+  @override
+  @useResult
+  $Res call({
+    String studentId,
+    String studentName,
+    String? department,
+    String? batch,
+    String status,
+    int mockAttempts,
+    String? placedCompany,
+    double? packageAmount,
+  });
+}
+
+/// @nodoc
+class __$$StudentPlacementInfoImplCopyWithImpl<$Res>
+    extends _$StudentPlacementInfoCopyWithImpl<$Res, _$StudentPlacementInfoImpl>
+    implements _$$StudentPlacementInfoImplCopyWith<$Res> {
+  __$$StudentPlacementInfoImplCopyWithImpl(
+    _$StudentPlacementInfoImpl _value,
+    $Res Function(_$StudentPlacementInfoImpl) _then,
+  ) : super(_value, _then);
+
+  /// Create a copy of StudentPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? studentId = null,
+    Object? studentName = null,
+    Object? department = freezed,
+    Object? batch = freezed,
+    Object? status = null,
+    Object? mockAttempts = null,
+    Object? placedCompany = freezed,
+    Object? packageAmount = freezed,
+  }) {
+    return _then(
+      _$StudentPlacementInfoImpl(
+        studentId: null == studentId
+            ? _value.studentId
+            : studentId // ignore: cast_nullable_to_non_nullable
+                  as String,
+        studentName: null == studentName
+            ? _value.studentName
+            : studentName // ignore: cast_nullable_to_non_nullable
+                  as String,
+        department: freezed == department
+            ? _value.department
+            : department // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        batch: freezed == batch
+            ? _value.batch
+            : batch // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        status: null == status
+            ? _value.status
+            : status // ignore: cast_nullable_to_non_nullable
+                  as String,
+        mockAttempts: null == mockAttempts
+            ? _value.mockAttempts
+            : mockAttempts // ignore: cast_nullable_to_non_nullable
+                  as int,
+        placedCompany: freezed == placedCompany
+            ? _value.placedCompany
+            : placedCompany // ignore: cast_nullable_to_non_nullable
+                  as String?,
+        packageAmount: freezed == packageAmount
+            ? _value.packageAmount
+            : packageAmount // ignore: cast_nullable_to_non_nullable
+                  as double?,
+      ),
+    );
+  }
+}
+
+/// @nodoc
+@JsonSerializable()
+class _$StudentPlacementInfoImpl implements _StudentPlacementInfo {
+  const _$StudentPlacementInfoImpl({
+    required this.studentId,
+    required this.studentName,
+    required this.department,
+    required this.batch,
+    required this.status,
+    required this.mockAttempts,
+    required this.placedCompany,
+    required this.packageAmount,
+  });
+
+  factory _$StudentPlacementInfoImpl.fromJson(Map<String, dynamic> json) =>
+      _$$StudentPlacementInfoImplFromJson(json);
+
+  @override
+  final String studentId;
+  @override
+  final String studentName;
+  @override
+  final String? department;
+  @override
+  final String? batch;
+  @override
+  final String status;
+  // placed, seeking, not_interested
+  @override
+  final int mockAttempts;
+  @override
+  final String? placedCompany;
+  @override
+  final double? packageAmount;
+
+  @override
+  String toString() {
+    return 'StudentPlacementInfo(studentId: $studentId, studentName: $studentName, department: $department, batch: $batch, status: $status, mockAttempts: $mockAttempts, placedCompany: $placedCompany, packageAmount: $packageAmount)';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _$StudentPlacementInfoImpl &&
+            (identical(other.studentId, studentId) ||
+                other.studentId == studentId) &&
+            (identical(other.studentName, studentName) ||
+                other.studentName == studentName) &&
+            (identical(other.department, department) ||
+                other.department == department) &&
+            (identical(other.batch, batch) || other.batch == batch) &&
+            (identical(other.status, status) || other.status == status) &&
+            (identical(other.mockAttempts, mockAttempts) ||
+                other.mockAttempts == mockAttempts) &&
+            (identical(other.placedCompany, placedCompany) ||
+                other.placedCompany == placedCompany) &&
+            (identical(other.packageAmount, packageAmount) ||
+                other.packageAmount == packageAmount));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(
+    runtimeType,
+    studentId,
+    studentName,
+    department,
+    batch,
+    status,
+    mockAttempts,
+    placedCompany,
+    packageAmount,
+  );
+
+  /// Create a copy of StudentPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  @pragma('vm:prefer-inline')
+  _$$StudentPlacementInfoImplCopyWith<_$StudentPlacementInfoImpl>
+  get copyWith =>
+      __$$StudentPlacementInfoImplCopyWithImpl<_$StudentPlacementInfoImpl>(
+        this,
+        _$identity,
+      );
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$$StudentPlacementInfoImplToJson(this);
+  }
+}
+
+abstract class _StudentPlacementInfo implements StudentPlacementInfo {
+  const factory _StudentPlacementInfo({
+    required final String studentId,
+    required final String studentName,
+    required final String? department,
+    required final String? batch,
+    required final String status,
+    required final int mockAttempts,
+    required final String? placedCompany,
+    required final double? packageAmount,
+  }) = _$StudentPlacementInfoImpl;
+
+  factory _StudentPlacementInfo.fromJson(Map<String, dynamic> json) =
+      _$StudentPlacementInfoImpl.fromJson;
+
+  @override
+  String get studentId;
+  @override
+  String get studentName;
+  @override
+  String? get department;
+  @override
+  String? get batch;
+  @override
+  String get status; // placed, seeking, not_interested
+  @override
+  int get mockAttempts;
+  @override
+  String? get placedCompany;
+  @override
+  double? get packageAmount;
+
+  /// Create a copy of StudentPlacementInfo
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  _$$StudentPlacementInfoImplCopyWith<_$StudentPlacementInfoImpl>
+  get copyWith => throw _privateConstructorUsedError;
 }
 
 EnrollmentTrend _$EnrollmentTrendFromJson(Map<String, dynamic> json) {
@@ -1346,337 +2470,5 @@ abstract class _StudentCoursePerformance implements StudentCoursePerformance {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   _$$StudentCoursePerformanceImplCopyWith<_$StudentCoursePerformanceImpl>
-  get copyWith => throw _privateConstructorUsedError;
-}
-
-ContentEffectiveness _$ContentEffectivenessFromJson(Map<String, dynamic> json) {
-  return _ContentEffectiveness.fromJson(json);
-}
-
-/// @nodoc
-mixin _$ContentEffectiveness {
-  String get lectureId => throw _privateConstructorUsedError;
-  String get lectureTitle => throw _privateConstructorUsedError;
-  String get sectionTitle => throw _privateConstructorUsedError;
-  int get totalViews => throw _privateConstructorUsedError;
-  double get averageCompletionRate => throw _privateConstructorUsedError;
-  double get averageTimeSpent =>
-      throw _privateConstructorUsedError; // in minutes
-  int get dropOffCount =>
-      throw _privateConstructorUsedError; // Students who didn't complete
-  double get engagementScore => throw _privateConstructorUsedError;
-
-  /// Serializes this ContentEffectiveness to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
-
-  /// Create a copy of ContentEffectiveness
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  $ContentEffectivenessCopyWith<ContentEffectiveness> get copyWith =>
-      throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class $ContentEffectivenessCopyWith<$Res> {
-  factory $ContentEffectivenessCopyWith(
-    ContentEffectiveness value,
-    $Res Function(ContentEffectiveness) then,
-  ) = _$ContentEffectivenessCopyWithImpl<$Res, ContentEffectiveness>;
-  @useResult
-  $Res call({
-    String lectureId,
-    String lectureTitle,
-    String sectionTitle,
-    int totalViews,
-    double averageCompletionRate,
-    double averageTimeSpent,
-    int dropOffCount,
-    double engagementScore,
-  });
-}
-
-/// @nodoc
-class _$ContentEffectivenessCopyWithImpl<
-  $Res,
-  $Val extends ContentEffectiveness
->
-    implements $ContentEffectivenessCopyWith<$Res> {
-  _$ContentEffectivenessCopyWithImpl(this._value, this._then);
-
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
-
-  /// Create a copy of ContentEffectiveness
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? lectureId = null,
-    Object? lectureTitle = null,
-    Object? sectionTitle = null,
-    Object? totalViews = null,
-    Object? averageCompletionRate = null,
-    Object? averageTimeSpent = null,
-    Object? dropOffCount = null,
-    Object? engagementScore = null,
-  }) {
-    return _then(
-      _value.copyWith(
-            lectureId: null == lectureId
-                ? _value.lectureId
-                : lectureId // ignore: cast_nullable_to_non_nullable
-                      as String,
-            lectureTitle: null == lectureTitle
-                ? _value.lectureTitle
-                : lectureTitle // ignore: cast_nullable_to_non_nullable
-                      as String,
-            sectionTitle: null == sectionTitle
-                ? _value.sectionTitle
-                : sectionTitle // ignore: cast_nullable_to_non_nullable
-                      as String,
-            totalViews: null == totalViews
-                ? _value.totalViews
-                : totalViews // ignore: cast_nullable_to_non_nullable
-                      as int,
-            averageCompletionRate: null == averageCompletionRate
-                ? _value.averageCompletionRate
-                : averageCompletionRate // ignore: cast_nullable_to_non_nullable
-                      as double,
-            averageTimeSpent: null == averageTimeSpent
-                ? _value.averageTimeSpent
-                : averageTimeSpent // ignore: cast_nullable_to_non_nullable
-                      as double,
-            dropOffCount: null == dropOffCount
-                ? _value.dropOffCount
-                : dropOffCount // ignore: cast_nullable_to_non_nullable
-                      as int,
-            engagementScore: null == engagementScore
-                ? _value.engagementScore
-                : engagementScore // ignore: cast_nullable_to_non_nullable
-                      as double,
-          )
-          as $Val,
-    );
-  }
-}
-
-/// @nodoc
-abstract class _$$ContentEffectivenessImplCopyWith<$Res>
-    implements $ContentEffectivenessCopyWith<$Res> {
-  factory _$$ContentEffectivenessImplCopyWith(
-    _$ContentEffectivenessImpl value,
-    $Res Function(_$ContentEffectivenessImpl) then,
-  ) = __$$ContentEffectivenessImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({
-    String lectureId,
-    String lectureTitle,
-    String sectionTitle,
-    int totalViews,
-    double averageCompletionRate,
-    double averageTimeSpent,
-    int dropOffCount,
-    double engagementScore,
-  });
-}
-
-/// @nodoc
-class __$$ContentEffectivenessImplCopyWithImpl<$Res>
-    extends _$ContentEffectivenessCopyWithImpl<$Res, _$ContentEffectivenessImpl>
-    implements _$$ContentEffectivenessImplCopyWith<$Res> {
-  __$$ContentEffectivenessImplCopyWithImpl(
-    _$ContentEffectivenessImpl _value,
-    $Res Function(_$ContentEffectivenessImpl) _then,
-  ) : super(_value, _then);
-
-  /// Create a copy of ContentEffectiveness
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? lectureId = null,
-    Object? lectureTitle = null,
-    Object? sectionTitle = null,
-    Object? totalViews = null,
-    Object? averageCompletionRate = null,
-    Object? averageTimeSpent = null,
-    Object? dropOffCount = null,
-    Object? engagementScore = null,
-  }) {
-    return _then(
-      _$ContentEffectivenessImpl(
-        lectureId: null == lectureId
-            ? _value.lectureId
-            : lectureId // ignore: cast_nullable_to_non_nullable
-                  as String,
-        lectureTitle: null == lectureTitle
-            ? _value.lectureTitle
-            : lectureTitle // ignore: cast_nullable_to_non_nullable
-                  as String,
-        sectionTitle: null == sectionTitle
-            ? _value.sectionTitle
-            : sectionTitle // ignore: cast_nullable_to_non_nullable
-                  as String,
-        totalViews: null == totalViews
-            ? _value.totalViews
-            : totalViews // ignore: cast_nullable_to_non_nullable
-                  as int,
-        averageCompletionRate: null == averageCompletionRate
-            ? _value.averageCompletionRate
-            : averageCompletionRate // ignore: cast_nullable_to_non_nullable
-                  as double,
-        averageTimeSpent: null == averageTimeSpent
-            ? _value.averageTimeSpent
-            : averageTimeSpent // ignore: cast_nullable_to_non_nullable
-                  as double,
-        dropOffCount: null == dropOffCount
-            ? _value.dropOffCount
-            : dropOffCount // ignore: cast_nullable_to_non_nullable
-                  as int,
-        engagementScore: null == engagementScore
-            ? _value.engagementScore
-            : engagementScore // ignore: cast_nullable_to_non_nullable
-                  as double,
-      ),
-    );
-  }
-}
-
-/// @nodoc
-@JsonSerializable()
-class _$ContentEffectivenessImpl implements _ContentEffectiveness {
-  const _$ContentEffectivenessImpl({
-    required this.lectureId,
-    required this.lectureTitle,
-    required this.sectionTitle,
-    required this.totalViews,
-    required this.averageCompletionRate,
-    required this.averageTimeSpent,
-    required this.dropOffCount,
-    required this.engagementScore,
-  });
-
-  factory _$ContentEffectivenessImpl.fromJson(Map<String, dynamic> json) =>
-      _$$ContentEffectivenessImplFromJson(json);
-
-  @override
-  final String lectureId;
-  @override
-  final String lectureTitle;
-  @override
-  final String sectionTitle;
-  @override
-  final int totalViews;
-  @override
-  final double averageCompletionRate;
-  @override
-  final double averageTimeSpent;
-  // in minutes
-  @override
-  final int dropOffCount;
-  // Students who didn't complete
-  @override
-  final double engagementScore;
-
-  @override
-  String toString() {
-    return 'ContentEffectiveness(lectureId: $lectureId, lectureTitle: $lectureTitle, sectionTitle: $sectionTitle, totalViews: $totalViews, averageCompletionRate: $averageCompletionRate, averageTimeSpent: $averageTimeSpent, dropOffCount: $dropOffCount, engagementScore: $engagementScore)';
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType &&
-            other is _$ContentEffectivenessImpl &&
-            (identical(other.lectureId, lectureId) ||
-                other.lectureId == lectureId) &&
-            (identical(other.lectureTitle, lectureTitle) ||
-                other.lectureTitle == lectureTitle) &&
-            (identical(other.sectionTitle, sectionTitle) ||
-                other.sectionTitle == sectionTitle) &&
-            (identical(other.totalViews, totalViews) ||
-                other.totalViews == totalViews) &&
-            (identical(other.averageCompletionRate, averageCompletionRate) ||
-                other.averageCompletionRate == averageCompletionRate) &&
-            (identical(other.averageTimeSpent, averageTimeSpent) ||
-                other.averageTimeSpent == averageTimeSpent) &&
-            (identical(other.dropOffCount, dropOffCount) ||
-                other.dropOffCount == dropOffCount) &&
-            (identical(other.engagementScore, engagementScore) ||
-                other.engagementScore == engagementScore));
-  }
-
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  int get hashCode => Object.hash(
-    runtimeType,
-    lectureId,
-    lectureTitle,
-    sectionTitle,
-    totalViews,
-    averageCompletionRate,
-    averageTimeSpent,
-    dropOffCount,
-    engagementScore,
-  );
-
-  /// Create a copy of ContentEffectiveness
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$ContentEffectivenessImplCopyWith<_$ContentEffectivenessImpl>
-  get copyWith =>
-      __$$ContentEffectivenessImplCopyWithImpl<_$ContentEffectivenessImpl>(
-        this,
-        _$identity,
-      );
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$ContentEffectivenessImplToJson(this);
-  }
-}
-
-abstract class _ContentEffectiveness implements ContentEffectiveness {
-  const factory _ContentEffectiveness({
-    required final String lectureId,
-    required final String lectureTitle,
-    required final String sectionTitle,
-    required final int totalViews,
-    required final double averageCompletionRate,
-    required final double averageTimeSpent,
-    required final int dropOffCount,
-    required final double engagementScore,
-  }) = _$ContentEffectivenessImpl;
-
-  factory _ContentEffectiveness.fromJson(Map<String, dynamic> json) =
-      _$ContentEffectivenessImpl.fromJson;
-
-  @override
-  String get lectureId;
-  @override
-  String get lectureTitle;
-  @override
-  String get sectionTitle;
-  @override
-  int get totalViews;
-  @override
-  double get averageCompletionRate;
-  @override
-  double get averageTimeSpent; // in minutes
-  @override
-  int get dropOffCount; // Students who didn't complete
-  @override
-  double get engagementScore;
-
-  /// Create a copy of ContentEffectiveness
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$ContentEffectivenessImplCopyWith<_$ContentEffectivenessImpl>
   get copyWith => throw _privateConstructorUsedError;
 }

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/identity_helper.dart';
+import '../../../../features/shared/presentation/widgets/org_identity_tile.dart';
 import '../../data/network_repository.dart';
 import 'chat_screen.dart';
 import 'network_profile_view.dart';
@@ -30,6 +31,8 @@ class _NetworkScreenState extends State<NetworkScreen>
   List<Map<String, dynamic>> _searchResults = [];
   bool _isSearching = false;
   String _searchError = '';
+  String _selectedRole =
+      'all'; // 'all', 'student', 'recruiter', 'college_admin'
 
   // Desktop Split View State
   String? _activeChatUserId;
@@ -39,6 +42,9 @@ class _NetworkScreenState extends State<NetworkScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
     _loadData();
   }
 
@@ -56,11 +62,10 @@ class _NetworkScreenState extends State<NetworkScreen>
       var connections = await _repository.getMyConnections();
       var requests = await _repository.getPendingRequests();
 
-      // Enhance with college identity logic
-      conversations = await _enhanceUsersWithCollegeIdentity(conversations);
-      connections = await _enhanceUsersWithCollegeIdentity(connections);
-      // Requests usually need this too if they are from colleges
-      requests = await _enhanceUsersWithCollegeIdentity(requests);
+      // Enhance with organizational identity logic (Recruiters & Colleges)
+      conversations = await IdentityHelper.enhanceUserList(conversations);
+      connections = await IdentityHelper.enhanceUserList(connections);
+      requests = await IdentityHelper.enhanceUserList(requests);
 
       if (mounted) {
         setState(() {
@@ -78,46 +83,6 @@ class _NetworkScreenState extends State<NetworkScreen>
     }
   }
 
-  Future<List<Map<String, dynamic>>> _enhanceUsersWithCollegeIdentity(
-    List<Map<String, dynamic>> users,
-  ) async {
-    if (users.isEmpty) return users;
-
-    final enhancedUsers = await Future.wait(
-      users.map((user) async {
-        final role = user['role'];
-        if (role == 'college' || role == 'college_admin') {
-          try {
-            final userId =
-                user['user_id'] ??
-                user['requester_id'] ??
-                user['id']; // Handle varied ID keys
-            final response = await Supabase.instance.client
-                .from('profiles')
-                .select('organization:organizations(name, logo_url)')
-                .eq('id', userId)
-                .maybeSingle();
-
-            if (response != null && response['organization'] != null) {
-              final org = response['organization'];
-              return {
-                ...user,
-                'full_name': org['name'] ?? user['full_name'],
-                'avatar_url': org['logo_url'] ?? user['avatar_url'],
-                'is_college_verified': true, // Optional marker
-              };
-            }
-          } catch (e) {
-            debugPrint('Error enhancing user $role: $e');
-          }
-        }
-        return user;
-      }),
-    );
-
-    return enhancedUsers;
-  }
-
   Future<void> _handleSearch() async {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
@@ -133,7 +98,7 @@ class _NetworkScreenState extends State<NetworkScreen>
     try {
       var results = await _repository.searchUsers(query);
       debugPrint('🔍 Got ${results.length} results from repository');
-      results = await _enhanceUsersWithCollegeIdentity(results);
+      results = await IdentityHelper.enhanceUserList(results);
       debugPrint('🔍 Enhanced results: ${results.length} items');
 
       if (mounted) {
@@ -256,13 +221,21 @@ class _NetworkScreenState extends State<NetworkScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          _buildConnectionsList(isMobile: true),
-          _buildConversationsList(isMobile: true),
-          _buildRequestsList(),
-          _buildSearchTab(),
+          if (_tabController.index != 2) // Don't show filters on Requests tab
+            _buildFilterChips(),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildConnectionsList(isMobile: true),
+                _buildConversationsList(isMobile: true),
+                _buildRequestsList(),
+                _buildSearchTab(),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -320,6 +293,8 @@ class _NetworkScreenState extends State<NetworkScreen>
                       ),
                       onSubmitted: (_) => _handleSearch(),
                     ),
+                    const SizedBox(height: 16),
+                    _buildFilterChips(isDesktop: true),
                   ],
                 ),
               ),
@@ -406,10 +381,68 @@ class _NetworkScreenState extends State<NetworkScreen>
 
   // --- Sub-Widgets ---
 
+  Widget _buildFilterChips({bool isDesktop = false}) {
+    final roles = [
+      {'id': 'all', 'label': 'All'},
+      {'id': 'student', 'label': 'Students'},
+      {'id': 'recruiter', 'label': 'Recruiters'},
+      {'id': 'college_admin', 'label': 'Colleges'},
+    ];
+
+    return Container(
+      height: 50,
+      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 0 : 16),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: roles.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final role = roles[index];
+          final isSelected = _selectedRole == role['id'];
+          return ChoiceChip(
+            label: Text(
+              role['label']!,
+              style: GoogleFonts.outfit(
+                color: isSelected ? Colors.white : Colors.grey[700],
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                fontSize: 13,
+              ),
+            ),
+            selected: isSelected,
+            onSelected: (selected) {
+              if (selected) {
+                setState(() => _selectedRole = role['id']!);
+              }
+            },
+            selectedColor: AppTheme.primaryColor,
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(
+                color: isSelected
+                    ? AppTheme.primaryColor
+                    : Colors.grey.shade300,
+              ),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          );
+        },
+      ),
+    );
+  }
+
+  List<Map<String, dynamic>> _getFilteredList(List<Map<String, dynamic>> list) {
+    if (_selectedRole == 'all') return list;
+    return list.where((user) => user['role'] == _selectedRole).toList();
+  }
+
   Widget _buildConnectionsGrid() {
-    if (_myConnections.isEmpty) {
+    final filtered = _getFilteredList(_myConnections);
+    if (filtered.isEmpty) {
       return _buildEmptyState(
-        'No connections yet',
+        _selectedRole == 'all'
+            ? 'No connections yet'
+            : 'No ${_selectedRole}s found',
         'Connect with others!',
         Icons.people_outline,
       );
@@ -424,17 +457,19 @@ class _NetworkScreenState extends State<NetworkScreen>
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
         ),
-        itemCount: _myConnections.length,
-        itemBuilder: (context, index) =>
-            _buildConnectionCard(_myConnections[index]),
+        itemCount: filtered.length,
+        itemBuilder: (context, index) => _buildConnectionCard(filtered[index]),
       ),
     );
   }
 
   Widget _buildConnectionsList({required bool isMobile}) {
-    if (_myConnections.isEmpty) {
+    final filtered = _getFilteredList(_myConnections);
+    if (filtered.isEmpty) {
       return _buildEmptyState(
-        'No connections yet',
+        _selectedRole == 'all'
+            ? 'No connections yet'
+            : 'No ${_selectedRole}s found',
         'Connect with others!',
         Icons.people_outline,
       );
@@ -443,10 +478,10 @@ class _NetworkScreenState extends State<NetworkScreen>
       onRefresh: _loadData,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: _myConnections.length,
+        itemCount: filtered.length,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) =>
-            _buildConnectionCard(_myConnections[index], isList: true),
+            _buildConnectionCard(filtered[index], isList: true),
       ),
     );
   }
@@ -455,9 +490,10 @@ class _NetworkScreenState extends State<NetworkScreen>
     Map<String, dynamic> user, {
     bool isList = false,
   }) {
-    final name = user['full_name'] ?? 'Unknown Member';
-    final avatar = user['avatar_url'];
-    final role = user['role'] ?? 'Member';
+    final identity = IdentityHelper.getOrganizationalIdentity(user);
+    final name = identity['display_name'] ?? 'Unknown Member';
+    final avatar = identity['avatar_url'];
+    final role = identity['role_label'] ?? 'Member';
 
     if (isList) {
       return ListTile(
@@ -568,47 +604,66 @@ class _NetworkScreenState extends State<NetworkScreen>
         Expanded(
           child: RefreshIndicator(
             onRefresh: _loadData,
-            child: ListView.separated(
-              padding: isMobile ? const EdgeInsets.all(16) : EdgeInsets.zero,
-              itemCount: _myConversations.length,
-              separatorBuilder: (_, __) =>
-                  Divider(height: 1, color: Colors.grey.shade100),
-              itemBuilder: (context, index) {
-                final conversation = _myConversations[index];
-                final name = conversation['full_name'] ?? 'Unknown';
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundImage: conversation['avatar_url'] != null
-                        ? NetworkImage(conversation['avatar_url'])
-                        : null,
-                    child: conversation['avatar_url'] == null
-                        ? Text(name[0])
-                        : null,
-                  ),
-                  title: Text(
-                    name,
-                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    'Click to chat...',
-                    style: GoogleFonts.outfit(fontSize: 12),
-                  ),
-                  onTap: () {
-                    if (isMobile) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ChatScreen(
-                            targetUserId:
-                                conversation['user_id'] ?? conversation['id'],
-                            targetUserName: name,
-                            targetUserAvatar: conversation['avatar_url'],
-                          ),
-                        ),
-                      );
-                    } else {
-                      _openChat(conversation);
-                    }
+            child: Builder(
+              builder: (context) {
+                final filtered = _getFilteredList(_myConversations);
+                if (filtered.isEmpty) {
+                  return _buildEmptyState(
+                    _selectedRole == 'all'
+                        ? 'No messages'
+                        : 'No ${_selectedRole}s found',
+                    'Start a chat!',
+                    Icons.chat_bubble_outline,
+                  );
+                }
+                return ListView.separated(
+                  padding: isMobile
+                      ? const EdgeInsets.all(16)
+                      : EdgeInsets.zero,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) =>
+                      Divider(height: 1, color: Colors.grey.shade100),
+                  itemBuilder: (context, index) {
+                    final conversation = filtered[index];
+                    final identity = IdentityHelper.getOrganizationalIdentity(
+                      conversation,
+                    );
+                    final name = identity['display_name'] ?? 'Unknown';
+                    final avatar = identity['avatar_url'];
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundImage: avatar != null
+                            ? NetworkImage(avatar)
+                            : null,
+                        child: avatar == null ? Text(name[0]) : null,
+                      ),
+                      title: Text(
+                        name,
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        'Click to chat...',
+                        style: GoogleFonts.outfit(fontSize: 12),
+                      ),
+                      onTap: () {
+                        if (isMobile) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ChatScreen(
+                                targetUserId:
+                                    conversation['user_id'] ??
+                                    conversation['id'],
+                                targetUserName: name,
+                                targetUserAvatar: avatar,
+                              ),
+                            ),
+                          );
+                        } else {
+                          _openChat(conversation);
+                        }
+                      },
+                    );
                   },
                 );
               },
@@ -635,7 +690,9 @@ class _NetworkScreenState extends State<NetworkScreen>
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final request = _pendingRequests[index];
-          final name = request['full_name'] ?? 'Unknown User';
+          final identity = IdentityHelper.getOrganizationalIdentity(request);
+          final name = identity['display_name'] ?? 'Unknown User';
+          final avatar = identity['avatar_url'];
           return Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -646,10 +703,8 @@ class _NetworkScreenState extends State<NetworkScreen>
             child: Row(
               children: [
                 CircleAvatar(
-                  backgroundImage: request['avatar_url'] != null
-                      ? NetworkImage(request['avatar_url'])
-                      : null,
-                  child: request['avatar_url'] == null ? Text(name[0]) : null,
+                  backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+                  child: avatar == null ? Text(name[0]) : null,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -661,7 +716,7 @@ class _NetworkScreenState extends State<NetworkScreen>
                         style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        request['role'] ?? 'Student',
+                        identity['role_label'] ?? 'Student',
                         style: GoogleFonts.outfit(
                           fontSize: 12,
                           color: Colors.grey,
@@ -697,38 +752,32 @@ class _NetworkScreenState extends State<NetworkScreen>
         child: Text(_searchError, style: const TextStyle(color: Colors.red)),
       );
     }
-    return _searchResults.isEmpty
+    final filtered = _getFilteredList(_searchResults);
+    return filtered.isEmpty
         ? _buildEmptyState(
             'No results',
-            'Try searching for someone else.',
+            _selectedRole == 'all'
+                ? 'Try searching for someone else.'
+                : 'No ${_selectedRole}s found for this search.',
             Icons.search_off,
           )
         : ListView.separated(
             padding: const EdgeInsets.all(16),
-            itemCount: _searchResults.length,
+            itemCount: filtered.length,
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
-              final user = _searchResults[index];
+              final user = filtered[index];
               return _buildSearchResultCard(user);
             },
           );
   }
 
   Widget _buildSearchResultCard(Map<String, dynamic> user) {
-    final name = user['full_name'] ?? 'Unknown';
     final status = user['connection_status'] ?? 'none';
 
-    return ListTile(
-      tileColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      leading: CircleAvatar(
-        backgroundImage: user['avatar_url'] != null
-            ? NetworkImage(user['avatar_url'])
-            : null,
-        child: user['avatar_url'] == null ? Text(name[0]) : null,
-      ),
-      title: Text(name, style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-      subtitle: Text(user['role'] ?? 'User'),
+    return OrgIdentityTile(
+      userData: user,
+      onTap: () => _openProfile(user),
       trailing: status == 'connected'
           ? const Icon(Icons.check_circle, color: Colors.green)
           : status == 'pending'
@@ -739,10 +788,10 @@ class _NetworkScreenState extends State<NetworkScreen>
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primaryColor,
                 foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
               child: const Text('Connect'),
             ),
-      onTap: () => _openProfile(user),
     );
   }
 

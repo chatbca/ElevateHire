@@ -11,20 +11,30 @@ _$CollegeAnalyticsImpl _$$CollegeAnalyticsImplFromJson(
 ) => _$CollegeAnalyticsImpl(
   totalStudents: (json['totalStudents'] as num).toInt(),
   activeStudents: (json['activeStudents'] as num).toInt(),
-  totalCourses: (json['totalCourses'] as num).toInt(),
-  activeCourses: (json['activeCourses'] as num).toInt(),
-  totalEnrollments: (json['totalEnrollments'] as num).toInt(),
-  completedCourses: (json['completedCourses'] as num).toInt(),
-  averageCompletionRate: (json['averageCompletionRate'] as num).toDouble(),
-  averageProgress: (json['averageProgress'] as num).toDouble(),
-  assessmentsTaken: (json['assessmentsTaken'] as num).toInt(),
-  averageAssessmentScore: (json['averageAssessmentScore'] as num).toDouble(),
+  connectedCompanies: (json['connectedCompanies'] as num).toInt(),
+  pendingCompanyRequests: (json['pendingCompanyRequests'] as num).toInt(),
+  studentsSelected: (json['studentsSelected'] as num).toInt(),
+  mockInterviewsTaken: (json['mockInterviewsTaken'] as num).toInt(),
+  studentsInMock: (json['studentsInMock'] as num).toInt(),
   enrollmentTrends: (json['enrollmentTrends'] as List<dynamic>)
       .map((e) => EnrollmentTrend.fromJson(e as Map<String, dynamic>))
       .toList(),
-  topCourses: (json['topCourses'] as List<dynamic>)
-      .map((e) => CoursePerformance.fromJson(e as Map<String, dynamic>))
+  departmentStats: (json['departmentStats'] as List<dynamic>)
+      .map((e) => DeptPlacementStats.fromJson(e as Map<String, dynamic>))
       .toList(),
+  topCompanies: (json['topCompanies'] as List<dynamic>)
+      .map((e) => CompanyPlacementInfo.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  recentPlacements: (json['recentPlacements'] as List<dynamic>)
+      .map((e) => StudentPlacementInfo.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  activeAssignments: (json['activeAssignments'] as num?)?.toInt() ?? 0,
+  totalCollegeCourses: (json['totalCollegeCourses'] as num?)?.toInt() ?? 0,
+  engagementMetrics:
+      (json['engagementMetrics'] as List<dynamic>?)
+          ?.map((e) => EngagementMetric.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
 );
 
 Map<String, dynamic> _$$CollegeAnalyticsImplToJson(
@@ -32,16 +42,100 @@ Map<String, dynamic> _$$CollegeAnalyticsImplToJson(
 ) => <String, dynamic>{
   'totalStudents': instance.totalStudents,
   'activeStudents': instance.activeStudents,
-  'totalCourses': instance.totalCourses,
-  'activeCourses': instance.activeCourses,
-  'totalEnrollments': instance.totalEnrollments,
-  'completedCourses': instance.completedCourses,
-  'averageCompletionRate': instance.averageCompletionRate,
-  'averageProgress': instance.averageProgress,
-  'assessmentsTaken': instance.assessmentsTaken,
-  'averageAssessmentScore': instance.averageAssessmentScore,
+  'connectedCompanies': instance.connectedCompanies,
+  'pendingCompanyRequests': instance.pendingCompanyRequests,
+  'studentsSelected': instance.studentsSelected,
+  'mockInterviewsTaken': instance.mockInterviewsTaken,
+  'studentsInMock': instance.studentsInMock,
   'enrollmentTrends': instance.enrollmentTrends,
-  'topCourses': instance.topCourses,
+  'departmentStats': instance.departmentStats,
+  'topCompanies': instance.topCompanies,
+  'recentPlacements': instance.recentPlacements,
+  'activeAssignments': instance.activeAssignments,
+  'totalCollegeCourses': instance.totalCollegeCourses,
+  'engagementMetrics': instance.engagementMetrics,
+};
+
+_$EngagementMetricImpl _$$EngagementMetricImplFromJson(
+  Map<String, dynamic> json,
+) => _$EngagementMetricImpl(
+  label: json['label'] as String,
+  value: (json['value'] as num).toInt(),
+  percentage: (json['percentage'] as num).toDouble(),
+);
+
+Map<String, dynamic> _$$EngagementMetricImplToJson(
+  _$EngagementMetricImpl instance,
+) => <String, dynamic>{
+  'label': instance.label,
+  'value': instance.value,
+  'percentage': instance.percentage,
+};
+
+_$DeptPlacementStatsImpl _$$DeptPlacementStatsImplFromJson(
+  Map<String, dynamic> json,
+) => _$DeptPlacementStatsImpl(
+  department: json['department'] as String,
+  totalStudents: (json['totalStudents'] as num).toInt(),
+  placedStudents: (json['placedStudents'] as num).toInt(),
+  placementRate: (json['placementRate'] as num).toDouble(),
+);
+
+Map<String, dynamic> _$$DeptPlacementStatsImplToJson(
+  _$DeptPlacementStatsImpl instance,
+) => <String, dynamic>{
+  'department': instance.department,
+  'totalStudents': instance.totalStudents,
+  'placedStudents': instance.placedStudents,
+  'placementRate': instance.placementRate,
+};
+
+_$CompanyPlacementInfoImpl _$$CompanyPlacementInfoImplFromJson(
+  Map<String, dynamic> json,
+) => _$CompanyPlacementInfoImpl(
+  companyName: json['companyName'] as String,
+  logoUrl: json['logoUrl'] as String?,
+  applications: (json['applications'] as num).toInt(),
+  selections: (json['selections'] as num).toInt(),
+  selectionRate: (json['selectionRate'] as num).toDouble(),
+  averagePackage: (json['averagePackage'] as num?)?.toDouble(),
+);
+
+Map<String, dynamic> _$$CompanyPlacementInfoImplToJson(
+  _$CompanyPlacementInfoImpl instance,
+) => <String, dynamic>{
+  'companyName': instance.companyName,
+  'logoUrl': instance.logoUrl,
+  'applications': instance.applications,
+  'selections': instance.selections,
+  'selectionRate': instance.selectionRate,
+  'averagePackage': instance.averagePackage,
+};
+
+_$StudentPlacementInfoImpl _$$StudentPlacementInfoImplFromJson(
+  Map<String, dynamic> json,
+) => _$StudentPlacementInfoImpl(
+  studentId: json['studentId'] as String,
+  studentName: json['studentName'] as String,
+  department: json['department'] as String?,
+  batch: json['batch'] as String?,
+  status: json['status'] as String,
+  mockAttempts: (json['mockAttempts'] as num).toInt(),
+  placedCompany: json['placedCompany'] as String?,
+  packageAmount: (json['packageAmount'] as num?)?.toDouble(),
+);
+
+Map<String, dynamic> _$$StudentPlacementInfoImplToJson(
+  _$StudentPlacementInfoImpl instance,
+) => <String, dynamic>{
+  'studentId': instance.studentId,
+  'studentName': instance.studentName,
+  'department': instance.department,
+  'batch': instance.batch,
+  'status': instance.status,
+  'mockAttempts': instance.mockAttempts,
+  'placedCompany': instance.placedCompany,
+  'packageAmount': instance.packageAmount,
 };
 
 _$EnrollmentTrendImpl _$$EnrollmentTrendImplFromJson(
@@ -116,30 +210,4 @@ Map<String, dynamic> _$$StudentCoursePerformanceImplToJson(
   'averageScore': instance.averageScore,
   'isAtRisk': instance.isAtRisk,
   'status': instance.status,
-};
-
-_$ContentEffectivenessImpl _$$ContentEffectivenessImplFromJson(
-  Map<String, dynamic> json,
-) => _$ContentEffectivenessImpl(
-  lectureId: json['lectureId'] as String,
-  lectureTitle: json['lectureTitle'] as String,
-  sectionTitle: json['sectionTitle'] as String,
-  totalViews: (json['totalViews'] as num).toInt(),
-  averageCompletionRate: (json['averageCompletionRate'] as num).toDouble(),
-  averageTimeSpent: (json['averageTimeSpent'] as num).toDouble(),
-  dropOffCount: (json['dropOffCount'] as num).toInt(),
-  engagementScore: (json['engagementScore'] as num).toDouble(),
-);
-
-Map<String, dynamic> _$$ContentEffectivenessImplToJson(
-  _$ContentEffectivenessImpl instance,
-) => <String, dynamic>{
-  'lectureId': instance.lectureId,
-  'lectureTitle': instance.lectureTitle,
-  'sectionTitle': instance.sectionTitle,
-  'totalViews': instance.totalViews,
-  'averageCompletionRate': instance.averageCompletionRate,
-  'averageTimeSpent': instance.averageTimeSpent,
-  'dropOffCount': instance.dropOffCount,
-  'engagementScore': instance.engagementScore,
 };

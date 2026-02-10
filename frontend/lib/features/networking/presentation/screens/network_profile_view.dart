@@ -10,6 +10,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../features/student/data/student_analytics_repository.dart';
 import '../../data/network_repository.dart';
 import 'chat_screen.dart';
+import 'recruiter_profile_view.dart';
+import '../../../college/presentation/profile/college_public_profile_screen.dart';
 
 class NetworkProfileView extends ConsumerStatefulWidget {
   final String userId;
@@ -149,11 +151,14 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         });
       }
 
-      // 2. Organization Details (if College)
+      // 2. Organization Details (if College or Recruiter)
       final role = _profileData?['role'] ?? widget.userRole;
       final orgId = _profileData?['organization_id'];
 
-      if ((role == 'college' || role == 'college_admin') && orgId != null) {
+      if ((role == 'college' ||
+              role == 'college_admin' ||
+              role == 'recruiter') &&
+          orgId != null) {
         try {
           final orgResponse = await _supabase
               .from('organizations')
@@ -162,12 +167,29 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               .maybeSingle();
 
           if (orgResponse != null && mounted) {
+            // Redirect recruiters to RecruiterProfileView
+            if (role == 'recruiter') {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => RecruiterProfileView(
+                    userId: widget.userId,
+                    userName: widget.userName,
+                    userAvatar: widget.userAvatar,
+                  ),
+                ),
+              );
+              return;
+            }
+
             setState(() {
               _organizationId = orgResponse['id'];
               _displayName = orgResponse['name'] ?? _displayName;
-              _organizationLogo = orgResponse['logo_url']; // Fixed: Re-enabled
+              _organizationLogo = orgResponse['logo_url'];
               _displayAvatar = orgResponse['logo_url'] ?? _displayAvatar;
-              _displayHeadline = orgResponse['description'] ?? _displayHeadline;
+              _displayHeadline = role == 'recruiter'
+                  ? 'Recruiter at ${orgResponse['name']}'
+                  : (orgResponse['description'] ?? _displayHeadline);
             });
           }
         } catch (e) {
@@ -175,7 +197,6 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         }
       }
 
-      // 3. Fetch Connection Count (Safe - avoids HEAD 400)
       try {
         final connectionsResponse = await _supabase
             .from('connections')
@@ -191,6 +212,23 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           );
       } catch (e) {
         debugPrint('Error fetching connection count: $e');
+      }
+
+      // Redirect Colleges to CollegePublicProfileScreen
+      if ((role == 'college' || role == 'college_admin') && mounted) {
+        // Import handled dynamically or at top
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => CollegePublicProfileScreen(
+              userId: widget.userId,
+              organizationId: _organizationId,
+              userName: widget.userName,
+              userAvatar: widget.userAvatar,
+            ),
+          ),
+        );
+        return;
       }
 
       // 4. Fetch Posts

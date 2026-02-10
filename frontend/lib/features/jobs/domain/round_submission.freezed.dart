@@ -34,7 +34,7 @@ mixin _$RoundSubmission {
   String? get videoUrl => throw _privateConstructorUsedError;
   @JsonKey(name: 'file_urls')
   List<String>? get fileUrls => throw _privateConstructorUsedError;
-  @JsonKey(name: 'code_submission')
+  @JsonKey(name: 'coding_response')
   Map<String, dynamic>? get codingResponse =>
       throw _privateConstructorUsedError;
   @JsonKey(name: 'submitted_at')
@@ -67,7 +67,7 @@ abstract class $RoundSubmissionCopyWith<$Res> {
     @JsonKey(name: 'text_response') String? textResponse,
     @JsonKey(name: 'video_url') String? videoUrl,
     @JsonKey(name: 'file_urls') List<String>? fileUrls,
-    @JsonKey(name: 'code_submission') Map<String, dynamic>? codingResponse,
+    @JsonKey(name: 'coding_response') Map<String, dynamic>? codingResponse,
     @JsonKey(name: 'submitted_at') DateTime submittedAt,
     String status,
     RoundEvaluation? evaluation,
@@ -186,7 +186,7 @@ abstract class _$$RoundSubmissionImplCopyWith<$Res>
     @JsonKey(name: 'text_response') String? textResponse,
     @JsonKey(name: 'video_url') String? videoUrl,
     @JsonKey(name: 'file_urls') List<String>? fileUrls,
-    @JsonKey(name: 'code_submission') Map<String, dynamic>? codingResponse,
+    @JsonKey(name: 'coding_response') Map<String, dynamic>? codingResponse,
     @JsonKey(name: 'submitted_at') DateTime submittedAt,
     String status,
     RoundEvaluation? evaluation,
@@ -284,7 +284,7 @@ class _$RoundSubmissionImpl implements _RoundSubmission {
     @JsonKey(name: 'text_response') this.textResponse,
     @JsonKey(name: 'video_url') this.videoUrl,
     @JsonKey(name: 'file_urls') final List<String>? fileUrls,
-    @JsonKey(name: 'code_submission')
+    @JsonKey(name: 'coding_response')
     final Map<String, dynamic>? codingResponse,
     @JsonKey(name: 'submitted_at') required this.submittedAt,
     this.status = 'pending',
@@ -325,7 +325,7 @@ class _$RoundSubmissionImpl implements _RoundSubmission {
 
   final Map<String, dynamic>? _codingResponse;
   @override
-  @JsonKey(name: 'code_submission')
+  @JsonKey(name: 'coding_response')
   Map<String, dynamic>? get codingResponse {
     final value = _codingResponse;
     if (value == null) return null;
@@ -419,7 +419,7 @@ abstract class _RoundSubmission implements RoundSubmission {
     @JsonKey(name: 'text_response') final String? textResponse,
     @JsonKey(name: 'video_url') final String? videoUrl,
     @JsonKey(name: 'file_urls') final List<String>? fileUrls,
-    @JsonKey(name: 'code_submission')
+    @JsonKey(name: 'coding_response')
     final Map<String, dynamic>? codingResponse,
     @JsonKey(name: 'submitted_at') required final DateTime submittedAt,
     final String status,
@@ -450,7 +450,7 @@ abstract class _RoundSubmission implements RoundSubmission {
   @JsonKey(name: 'file_urls')
   List<String>? get fileUrls;
   @override
-  @JsonKey(name: 'code_submission')
+  @JsonKey(name: 'coding_response')
   Map<String, dynamic>? get codingResponse;
   @override
   @JsonKey(name: 'submitted_at')

@@ -183,10 +183,6 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                 _buildSectionHeader('Events & Engagement'),
                 _buildNavItem(10, 'Events Manager', Icons.event_rounded),
 
-                const SizedBox(height: 24),
-                _buildSectionHeader('Network & Alumni'),
-                _buildNavItem(11, 'Company Network', Icons.business_rounded),
-
                 // _buildNavItem(12, 'Alumni Connect', Icons.connect_without_contact_rounded), // REMOVED
                 // _buildNavItem(13, 'Mentorship', Icons.psychology_rounded), // REMOVED
                 const SizedBox(height: 24),
@@ -201,11 +197,6 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                   17,
                   'Analytics Dashboard',
                   Icons.bar_chart_rounded,
-                ),
-                _buildNavItem(
-                  18,
-                  'Placement Reports',
-                  Icons.assessment_rounded,
                 ),
 
                 // _buildNavItem(19, 'Skill Analytics', Icons.trending_up_rounded), // REMOVED

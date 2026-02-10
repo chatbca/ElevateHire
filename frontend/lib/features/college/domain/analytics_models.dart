@@ -9,20 +9,84 @@ class CollegeAnalytics with _$CollegeAnalytics {
   const factory CollegeAnalytics({
     required int totalStudents,
     required int activeStudents, // Active in last 7 days
-    required int totalCourses,
-    required int activeCourses, // Has enrollments
-    required int totalEnrollments,
-    required int completedCourses,
-    required double averageCompletionRate,
-    required double averageProgress,
-    required int assessmentsTaken,
-    required double averageAssessmentScore,
+    required int connectedCompanies,
+    required int pendingCompanyRequests,
+    required int studentsSelected,
+    required int mockInterviewsTaken,
+    required int studentsInMock,
     required List<EnrollmentTrend> enrollmentTrends,
-    required List<CoursePerformance> topCourses,
+    required List<DeptPlacementStats> departmentStats,
+    required List<CompanyPlacementInfo> topCompanies,
+    required List<StudentPlacementInfo> recentPlacements,
+    @Default(0) int activeAssignments,
+    @Default(0) int totalCollegeCourses,
+    @Default([]) List<EngagementMetric> engagementMetrics,
   }) = _CollegeAnalytics;
 
   factory CollegeAnalytics.fromJson(Map<String, dynamic> json) =>
       _$CollegeAnalyticsFromJson(json);
+}
+
+/// Categorical engagement metrics (e.g., Tests, Assignments, Mocks)
+@freezed
+class EngagementMetric with _$EngagementMetric {
+  const factory EngagementMetric({
+    required String label,
+    required int value,
+    required double
+    percentage, // 0.0 to 1.0 (relative to total students or max)
+  }) = _EngagementMetric;
+
+  factory EngagementMetric.fromJson(Map<String, dynamic> json) =>
+      _$EngagementMetricFromJson(json);
+}
+
+/// Placement stats by department
+@freezed
+class DeptPlacementStats with _$DeptPlacementStats {
+  const factory DeptPlacementStats({
+    required String department,
+    required int totalStudents,
+    required int placedStudents,
+    required double placementRate,
+  }) = _DeptPlacementStats;
+
+  factory DeptPlacementStats.fromJson(Map<String, dynamic> json) =>
+      _$DeptPlacementStatsFromJson(json);
+}
+
+/// Company-wise recruitment information
+@freezed
+class CompanyPlacementInfo with _$CompanyPlacementInfo {
+  const factory CompanyPlacementInfo({
+    required String companyName,
+    required String? logoUrl,
+    required int applications,
+    required int selections,
+    required double selectionRate,
+    required double? averagePackage,
+  }) = _CompanyPlacementInfo;
+
+  factory CompanyPlacementInfo.fromJson(Map<String, dynamic> json) =>
+      _$CompanyPlacementInfoFromJson(json);
+}
+
+/// Student-wise placement details
+@freezed
+class StudentPlacementInfo with _$StudentPlacementInfo {
+  const factory StudentPlacementInfo({
+    required String studentId,
+    required String studentName,
+    required String? department,
+    required String? batch,
+    required String status, // placed, seeking, not_interested
+    required int mockAttempts,
+    required String? placedCompany,
+    required double? packageAmount,
+  }) = _StudentPlacementInfo;
+
+  factory StudentPlacementInfo.fromJson(Map<String, dynamic> json) =>
+      _$StudentPlacementInfoFromJson(json);
 }
 
 /// Enrollment trend data point
@@ -38,7 +102,7 @@ class EnrollmentTrend with _$EnrollmentTrend {
       _$EnrollmentTrendFromJson(json);
 }
 
-/// Course performance metrics
+/// Course performance metrics (Retained for detailed views if needed)
 @freezed
 class CoursePerformance with _$CoursePerformance {
   const factory CoursePerformance({
@@ -49,7 +113,7 @@ class CoursePerformance with _$CoursePerformance {
     required double completionRate,
     required double averageProgress,
     required double averageScore,
-    required int atRiskStudents, // < 50% progress or no activity in 7 days
+    required int atRiskStudents,
   }) = _CoursePerformance;
 
   factory CoursePerformance.fromJson(Map<String, dynamic> json) =>
@@ -74,22 +138,4 @@ class StudentCoursePerformance with _$StudentCoursePerformance {
 
   factory StudentCoursePerformance.fromJson(Map<String, dynamic> json) =>
       _$StudentCoursePerformanceFromJson(json);
-}
-
-/// Content effectiveness metrics
-@freezed
-class ContentEffectiveness with _$ContentEffectiveness {
-  const factory ContentEffectiveness({
-    required String lectureId,
-    required String lectureTitle,
-    required String sectionTitle,
-    required int totalViews,
-    required double averageCompletionRate,
-    required double averageTimeSpent, // in minutes
-    required int dropOffCount, // Students who didn't complete
-    required double engagementScore, // 0-100
-  }) = _ContentEffectiveness;
-
-  factory ContentEffectiveness.fromJson(Map<String, dynamic> json) =>
-      _$ContentEffectivenessFromJson(json);
 }

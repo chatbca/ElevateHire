@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/utils/identity_helper.dart';
 import '../../../networking/data/network_repository.dart';
 
 class ConnectionRequestsWidget extends ConsumerStatefulWidget {
@@ -25,7 +26,8 @@ class _ConnectionRequestsWidgetState
 
   Future<void> _loadRequests() async {
     try {
-      final data = await _repository.getPendingRequests();
+      var data = await _repository.getPendingRequests();
+      data = await IdentityHelper.enhanceUserList(data);
       if (mounted) {
         setState(() {
           _requests = data.take(2).toList(); // Limit to 2
@@ -128,10 +130,11 @@ class _ConnectionRequestsWidgetState
   }
 
   Widget _buildRequestItem(Map<String, dynamic> request) {
-    final String name = request['full_name'] ?? 'Unknown';
-    final String? avatarUrl = request['avatar_url'];
+    final identity = IdentityHelper.getOrganizationalIdentity(request);
+    final String name = identity['display_name'] ?? 'Unknown';
+    final String? avatarUrl = identity['avatar_url'];
     final String connectionId = request['connection_id'];
-    final String role = request['role'] ?? 'Student';
+    final String role = identity['role_label'] ?? 'Member';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/utils/identity_helper.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'chat_screen.dart';
+import 'recruiter_profile_view.dart';
 
 class UserProfilePreviewScreen extends StatefulWidget {
   final String userId;
@@ -26,6 +28,7 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
   bool _isLoading = true;
   Map<String, dynamic>? _userProfile;
   List<Map<String, dynamic>> _userPosts = [];
+  String _displayName = '';
 
   @override
   void initState() {
@@ -39,9 +42,26 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
       // Fetch user profile
       final profileData = await _client
           .from('profiles')
-          .select('*, organizations(name)')
+          .select('*, organizations(name, logo_url)')
           .eq('id', widget.userId)
           .single();
+
+      // Check if recruiter role - redirect to recruiter profile view
+      if (profileData['role'] == 'recruiter') {
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => RecruiterProfileView(
+                userId: widget.userId,
+                userName: widget.userName,
+                userAvatar: widget.userAvatar,
+              ),
+            ),
+          );
+        }
+        return;
+      }
 
       // Fetch user's recent posts
       final postsData = await _client
@@ -52,9 +72,11 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
           .limit(5);
 
       if (mounted) {
+        final identity = IdentityHelper.getOrganizationalIdentity(profileData);
         setState(() {
           _userProfile = profileData;
-          _userPosts = List<Map<String, dynamic>>.from(postsData as List);
+          _userPosts = List<Map<String, dynamic>>.from(postsData);
+          _displayName = identity['display_name'] ?? widget.userName;
           _isLoading = false;
         });
       }
@@ -74,7 +96,7 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
         title: Text(
-          widget.userName,
+          _displayName.isNotEmpty ? _displayName : widget.userName,
           style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.white,
@@ -97,8 +119,11 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
   }
 
   Widget _buildProfileHeader() {
-    final role = _userProfile?['role'] ?? 'User';
+    final identity = IdentityHelper.getOrganizationalIdentity(_userProfile!);
+    final role = identity['role_label'] ?? 'User';
     final college = _userProfile?['organizations']?['name'] ?? '';
+    final String displayName = identity['display_name'] ?? widget.userName;
+    final String? displayAvatar = identity['avatar_url'] ?? widget.userAvatar;
     final bio = _userProfile?['bio'] ?? '';
 
     return Container(
@@ -109,12 +134,12 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
         children: [
           CircleAvatar(
             radius: 50,
-            backgroundImage: widget.userAvatar != null
-                ? NetworkImage(widget.userAvatar!)
+            backgroundImage: displayAvatar != null
+                ? NetworkImage(displayAvatar)
                 : null,
-            child: widget.userAvatar == null
+            child: displayAvatar == null
                 ? Text(
-                    widget.userName.isNotEmpty ? widget.userName[0] : '?',
+                    displayName.isNotEmpty ? displayName[0] : '?',
                     style: GoogleFonts.outfit(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
@@ -124,7 +149,7 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            widget.userName,
+            displayName,
             style: GoogleFonts.outfit(
               fontSize: 24,
               fontWeight: FontWeight.bold,
