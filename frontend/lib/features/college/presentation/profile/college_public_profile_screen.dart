@@ -4,10 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart'; // For Analytics Charts
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
+import 'package:url_launcher/url_launcher.dart'; // For social links
 import '../../../../core/theme/app_theme.dart';
-// Import Providers and Models
+import '../../../../features/networking/presentation/screens/network_profile_view.dart';
 import '../../data/college_providers.dart';
 import '../../domain/analytics_models.dart';
+
+// ... (previous code)
 
 /// Public College Profile View - Displays college-focused profile for external users
 class CollegePublicProfileScreen extends ConsumerStatefulWidget {
@@ -134,13 +137,12 @@ class _CollegePublicProfileScreenState
       try {
         final studentsData = await _client
             .from('profiles')
-            .select('*')
+            .select(
+              'id, full_name, headline, avatar_url, profile_photo_url, role, email, linkedin_url, github_url, portfolio_url',
+            ) // Explicitly fetch contact info
             .eq('organization_id', orgId)
             .eq('role', 'student')
-            .order(
-              'updated_at',
-              ascending: false,
-            ) // Latest updated first (likely usually active)
+            .order('updated_at', ascending: false)
             .limit(50);
         _students = List<Map<String, dynamic>>.from(studentsData);
       } catch (e) {
@@ -256,7 +258,7 @@ class _CollegePublicProfileScreenState
               children: [
                 _buildPostsTab(), // Compact 4-Column
                 _buildCoursesTab(), // Colorful 4-Column
-                _buildStudentsTab(), // Compact 5-Column
+                _buildStudentsTab(), // Refined Student Cards
                 _buildNetworkTab(
                   analyticsAsync.asData?.value,
                 ), // Compact 3-Column
@@ -681,72 +683,274 @@ class _CollegePublicProfileScreenState
     );
   }
 
+  Future<void> _launchURL(String urlString) async {
+    final Uri url = Uri.parse(urlString);
+    if (!await launchUrl(url)) {
+      debugPrint('Could not launch \$url');
+    }
+  }
+
   Widget _buildStudentsTab() {
     // ignore: unnecessary_null_comparison
     if (_students == null || _students.isEmpty)
       return _buildEmptyState('No public students.');
 
-    // Super Compact: 5 columns
+    // Stylish Two-Tone Card (6 Columns)
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 5,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 0.65, // Tall and narrow
+        crossAxisCount: 6,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        childAspectRatio: 0.8, // Reverted to Compact/Square-ish
       ),
       itemCount: _students.length,
       itemBuilder: (context, index) {
         final student = _students[index];
-        final avatar = student['avatar_url'];
+        final avatar =
+            student['profile_photo_url'] ?? student['avatar_url']; // Use latest
+        final name = student['full_name'] ?? 'Student';
+        final headline = student['headline'] ?? 'Student';
+        final userId = student['id'];
+        final email = student['email'];
+        final linkedin = student['linkedin_url'];
+        final github = student['github_url'];
+        final portfolio = student['portfolio_url'];
 
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade100),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4),
-            ],
-          ),
-          padding: const EdgeInsets.all(6),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: Colors.grey[200],
-                backgroundImage: avatar != null ? NetworkImage(avatar) : null,
-                child: avatar == null
-                    ? Text(
-                        (student['full_name'] ?? 'U')[0],
-                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
-                      )
-                    : null,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                student['full_name'] ?? 'Student',
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 10,
+        return GestureDetector(
+          onTap: () {
+            if (userId != null) {
+              _navigateToNetworkProfile(context, userId, name, avatar);
+            }
+          },
+          child: Container(
+            clipBehavior: Clip.antiAlias, // Clip for clean rounded corners
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                student['headline'] ?? 'Student',
-                style: GoogleFonts.outfit(fontSize: 8, color: Colors.grey),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+              ],
+            ),
+            child: Column(
+              children: [
+                // 1. Top Zone (Avatar & Background)
+                Expanded(
+                  flex: 3, // Allocating MORE space for the image
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0F7FF), // Fresh Blueish Tint
+                      border: Border(
+                        bottom: BorderSide(color: Colors.blue.withOpacity(0.1)),
+                      ),
+                    ),
+                    child: Center(
+                      child: CircleAvatar(
+                        radius: 54, // INCREASED SIZE per user request
+                        backgroundColor: Colors.white,
+                        child: CircleAvatar(
+                          radius: 51,
+                          backgroundColor: const Color(0xFFF0F7FF), // Match BG
+                          backgroundImage: avatar != null
+                              ? NetworkImage(avatar)
+                              : null,
+                          child: avatar == null
+                              ? Text(
+                                  name.isNotEmpty ? name[0] : 'U',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 34,
+                                    color: AppTheme.primaryColor,
+                                  ),
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 2. Bottom Zone (Info & Action)
+                Expanded(
+                  flex: 4, // More space for content
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ), // Tighter padding
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        // Name & Headline
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              name,
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: Colors.black87,
+                              ),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              headline,
+                              style: GoogleFonts.outfit(
+                                fontSize: 10,
+                                color: Colors.grey[600],
+                                height: 1.1,
+                              ),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+
+                        // Contact & Socials (Ultra Compact)
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (email != null && email.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.email_outlined,
+                                      size: 14, // Increased
+                                      color: AppTheme.primaryColor.withOpacity(
+                                        0.8,
+                                      ), // Blueish
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        email,
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 11.5, // Increased Font
+                                          color:
+                                              AppTheme.primaryColor, // Blueish
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                            // Social Icons Row
+                            if ((linkedin != null && linkedin.isNotEmpty) ||
+                                (github != null && github.isNotEmpty) ||
+                                (portfolio != null && portfolio.isNotEmpty))
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (linkedin != null && linkedin.isNotEmpty)
+                                    _buildSocialIcon(Icons.link, linkedin),
+                                  if (github != null && github.isNotEmpty)
+                                    _buildSocialIcon(Icons.code, github),
+                                  if (portfolio != null && portfolio.isNotEmpty)
+                                    _buildSocialIcon(Icons.language, portfolio),
+                                ],
+                              ),
+                          ],
+                        ),
+
+                        // View Profile Button
+                        if (userId != null)
+                          SizedBox(
+                            width: double.infinity,
+                            height: 26, // Compact Button
+                            child: ElevatedButton(
+                              onPressed: () => _navigateToNetworkProfile(
+                                context,
+                                userId,
+                                name,
+                                avatar,
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryColor,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: EdgeInsets.zero,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ),
+                              child: Text(
+                                'View',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSocialIcon(IconData icon, String url) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: InkWell(
+        onTap: () => _launchURL(url),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(8), // More pudding
+          decoration: BoxDecoration(
+            color: AppTheme.primaryColor.withOpacity(
+              0.1,
+            ), // Light Blue Background
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            icon,
+            size: 18, // Bigger Icon
+            color: AppTheme.primaryColor, // Blue Icon
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _navigateToNetworkProfile(
+    BuildContext context,
+    String userId,
+    String name,
+    String? avatar,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NetworkProfileView(
+          userId: userId,
+          userName: name,
+          userAvatar: avatar,
+          userRole: 'student',
+        ),
+      ),
     );
   }
 
@@ -761,22 +965,33 @@ class _CollegePublicProfileScreenState
       }
     }
 
-    // Condensed: 3 columns for Network
+    // Modern Analytics Cards (6 Columns) - Exact Match to Students
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.9,
+        crossAxisCount: 6,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+        childAspectRatio: 0.8, // MATCHING Student Card
       ),
       itemCount: _network.length,
       itemBuilder: (context, index) {
         final recruiter = _network[index];
         final organizations = recruiter['organizations'];
-
-        String companyName = 'Unknown Company';
+        String companyName = 'Unknown';
         String? companyLogo;
+        String recruiterName = recruiter['full_name'] ?? 'Recruiter';
+
+        // Robust Avatar Logic
+        String? recruiterAvatar = recruiter['profile_photo_url'];
+        if (recruiterAvatar == null || recruiterAvatar.isEmpty) {
+          recruiterAvatar = recruiter['avatar_url'];
+        }
+
+        // Social Links
+        final email = recruiter['email'];
+        final linkedin = recruiter['linkedin_url'];
+        final userId = recruiter['id'];
 
         if (organizations != null && organizations is Map) {
           companyName = organizations['name'] ?? 'Company';
@@ -784,64 +999,232 @@ class _CollegePublicProfileScreenState
         }
 
         final int hiredCount = companyHires[companyName.toLowerCase()] ?? 0;
+        final double activityProgress = (hiredCount / 10).clamp(0.0, 1.0);
+
+        // Smart Avatar Logic: Recruiter Photo -> Company Logo -> Initials
+        ImageProvider? avatarImage;
+        if (recruiterAvatar != null && recruiterAvatar.isNotEmpty) {
+          avatarImage = NetworkImage(recruiterAvatar);
+        } else if (companyLogo != null && companyLogo.isNotEmpty) {
+          avatarImage = NetworkImage(companyLogo);
+        }
 
         return Container(
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade200),
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 4),
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
             ],
           ),
-          padding: const EdgeInsets.all(10),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // 1. Top Zone (Avatar & Background) - Identical to Student
               Expanded(
-                child: companyLogo != null
-                    ? Image.network(companyLogo, fit: BoxFit.contain)
-                    : const Icon(Icons.business, size: 30, color: Colors.grey),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                companyName,
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 4),
-              if (hiredCount > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
+                flex: 3,
+                child: Container(
+                  width: double.infinity,
                   decoration: BoxDecoration(
-                    color: Colors.green[50],
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '$hiredCount Hires',
-                    style: GoogleFonts.outfit(
-                      fontSize: 8,
-                      color: Colors.green[700],
-                      fontWeight: FontWeight.bold,
+                    color: const Color(0xFFF0F7FF), // Fresh Blueish Tint
+                    border: Border(
+                      bottom: BorderSide(color: Colors.blue.withOpacity(0.1)),
                     ),
                   ),
-                )
-              else
-                Text(
-                  'Partner',
-                  style: GoogleFonts.outfit(
-                    fontSize: 9,
-                    color: Colors.grey[500],
+                  child: Center(
+                    child: CircleAvatar(
+                      radius: 54, // MATCHING Student Size
+                      backgroundColor: Colors.white,
+                      child: CircleAvatar(
+                        radius: 51,
+                        backgroundColor: const Color(0xFFF0F7FF), // Match BG
+                        backgroundImage: avatarImage,
+                        child: avatarImage == null
+                            ? Text(
+                                recruiterName.isNotEmpty
+                                    ? recruiterName[0]
+                                    : 'R',
+                                style: GoogleFonts.outfit(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 34,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              )
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
+              ),
+
+              // 2. Bottom Zone (Info, Socials, Progress, Action)
+              Expanded(
+                flex: 4,
+                child: Padding(
+                  padding: const EdgeInsets.all(8), // Compact Padding
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Header Info
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            companyName, // Main Focus
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: Colors.black87,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Recruiter',
+                            style: GoogleFonts.outfit(
+                              fontSize: 10,
+                              color: Colors.grey[600],
+                              height: 1.1,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+
+                      // Social Icons (Compact Row)
+                      if ((linkedin != null && linkedin.isNotEmpty) ||
+                          (email != null && email.isNotEmpty))
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (email != null && email.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: InkWell(
+                                  onTap: () => _launchURL('mailto:$email'),
+                                  child: Icon(
+                                    Icons.email_outlined,
+                                    size: 16, // Slightly larger for visibility
+                                    color: AppTheme.primaryColor,
+                                  ),
+                                ),
+                              ),
+                            if (linkedin != null && linkedin.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: InkWell(
+                                  onTap: () => _launchURL(linkedin),
+                                  child: Image.asset(
+                                    'assets/icons/linkedin.png',
+                                    width: 16,
+                                    height: 16,
+                                    color:
+                                        AppTheme.primaryColor, // Tint it blue
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+
+                      if ((linkedin == null || linkedin.isEmpty) &&
+                          (email == null || email.isEmpty))
+                        const SizedBox(height: 16), // Spacer if no socials
+                      // Activity Progress Bar
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Activity',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 9,
+                                  color: Colors.grey[500],
+                                ),
+                              ),
+                              Text(
+                                '$hiredCount Hires',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Container(
+                            height: 4, // Thinner
+                            width: double.infinity,
+                            clipBehavior: Clip.antiAlias,
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.05),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            child: FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: activityProgress > 0
+                                  ? activityProgress
+                                  : 0.05,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primaryColor,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // View Profile Button (Compact)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 26, // Compact Match
+                        child: ElevatedButton(
+                          onPressed: () {
+                            if (userId != null) {
+                              _navigateToNetworkProfile(
+                                context,
+                                userId,
+                                recruiterName,
+                                recruiterAvatar ?? companyLogo,
+                              );
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryColor,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: EdgeInsets.zero,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                          child: Text(
+                            'View',
+                            style: GoogleFonts.outfit(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         );
