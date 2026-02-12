@@ -22,272 +22,289 @@ class AptitudeHomeScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Row(
-              children: [
-                if (Navigator.canPop(context))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        padding: const EdgeInsets.all(8),
-                      ),
-                    ),
-                  ),
-                Expanded(
-                  child: Text(
-                    'Aptitude & Mock Test Center',
-                    style: GoogleFonts.outfit(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textColor,
-                    ),
-                  ),
-                ),
-              ],
-            ).animate().fadeIn().slideX(begin: -0.1, end: 0),
-            const SizedBox(height: 8),
-            Text(
-              'Master your skills with practice tests and assignments',
-              style: GoogleFonts.outfit(fontSize: 16, color: Colors.grey[600]),
-            ).animate().fadeIn(delay: 100.ms),
-            const SizedBox(height: 32),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.grey[50]!,
+              Colors.blue.withOpacity(0.05),
+              Colors.purple.withOpacity(0.05),
+            ],
+          ),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header section (Practice Arena Style)
+              _buildHeader(context).animate().fadeIn().slideX(begin: -0.1),
 
-            // Stats Row
-            statsAsync.when(
-              data: (stats) => Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      'Tests Taken',
-                      stats['total_tests']?.toString() ?? '0',
-                      Icons.assignment_turned_in_rounded,
-                      Colors.blue,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Avg Score',
-                      '${(stats['average_score'] as num? ?? 0).toStringAsFixed(1)}%',
-                      Icons.analytics_rounded,
-                      Colors.orange,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Highest Score',
-                      '${(stats['highest_score'] as num? ?? 0).toStringAsFixed(1)}%',
-                      Icons.emoji_events_rounded,
-                      Colors.purple,
-                    ),
-                  ),
-                ],
-              ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
-              loading: () => const SizedBox(
-                height: 100,
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (_, __) => const SizedBox(),
-            ),
+              const SizedBox(height: 32),
 
-            const SizedBox(height: 40),
-
-            // Async Assignments Content
-            assignmentsAsync.when(
-              data: (assignments) {
-                // Filter Assignments
-                final activeAssignments = assignments
-                    .where((a) => !a.isExpired && a.completionRate < 1)
-                    .toList();
-
-                final recruiterTests = activeAssignments
-                    .where(
-                      (a) =>
-                          a.assignedByRole.toLowerCase().contains('recruiter'),
-                    )
-                    .toList();
-
-                final collegeTests = activeAssignments
-                    .where(
-                      (a) => a.assignedByRole.toLowerCase().contains('college'),
-                    )
-                    .toList();
-
-                if (activeAssignments.isEmpty) {
-                  return Container(
-                    padding: const EdgeInsets.all(20),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'No active assignments found.\nCheck console logs for details.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.outfit(color: Colors.grey),
-                    ),
-                  );
-                }
-
-                return Column(
+              // Stats Row
+              statsAsync.when(
+                data: (stats) => Row(
                   children: [
-                    // 1. Recruiter Section (Gold/Premium)
-                    if (recruiterTests.isNotEmpty) ...[
-                      SectionHeaderWidget(
-                        title: 'Recruiter Challenges',
-                        onViewAll: () => _navigateToViewAll(context),
+                    Expanded(
+                      child: _buildStatCard(
+                        'Tests Taken',
+                        stats['total_tests']?.toString() ?? '0',
+                        Icons.assignment_turned_in_rounded,
+                        Colors.blue,
                       ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 220, // Increased height for premium cards
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: recruiterTests.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(width: 16),
-                          itemBuilder: (context, index) {
-                            return PremiumTestCard(
-                              assignment: recruiterTests[index],
-                              isRecruiter: true,
-                              onStart: () => _startAssignmentTest(
-                                context,
-                                ref,
-                                recruiterTests[index].id,
-                                recruiterTests[index].testId,
-                              ),
-                            );
-                          },
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildStatCard(
+                        'Avg Score',
+                        '${(stats['average_score'] as num? ?? 0).toStringAsFixed(1)}%',
+                        Icons.analytics_rounded,
+                        Colors.orange,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildStatCard(
+                        'Highest Score',
+                        '${(stats['highest_score'] as num? ?? 0).toStringAsFixed(1)}%',
+                        Icons.emoji_events_rounded,
+                        Colors.purple,
+                      ),
+                    ),
+                  ],
+                ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
+                loading: () => const SizedBox(
+                  height: 100,
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (_, __) => const SizedBox(),
+              ),
+
+              const SizedBox(height: 40),
+
+              // Async Assignments Content
+              assignmentsAsync.when(
+                data: (assignments) {
+                  // Filter Assignments
+                  final activeAssignments = assignments
+                      .where((a) => !a.isExpired && a.completionRate < 1)
+                      .toList();
+
+                  final recruiterTests = activeAssignments
+                      .where(
+                        (a) => a.assignedByRole.toLowerCase().contains(
+                          'recruiter',
                         ),
-                      ),
-                      const SizedBox(height: 40),
-                    ],
+                      )
+                      .toList();
 
-                    // 2. College Section (Clean/Standard)
-                    if (collegeTests.isNotEmpty) ...[
-                      SectionHeaderWidget(
-                        title: 'College Assessments',
-                        onViewAll: () => _navigateToViewAll(context),
+                  final collegeTests = activeAssignments
+                      .where(
+                        (a) =>
+                            a.assignedByRole.toLowerCase().contains('college'),
+                      )
+                      .toList();
+
+                  if (activeAssignments.isEmpty) {
+                    return Container(
+                      padding: const EdgeInsets.all(20),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'No active assignments found.\nCheck console logs for details.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.outfit(color: Colors.grey),
                       ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 220,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: collegeTests.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(width: 16),
-                          itemBuilder: (context, index) {
-                            return PremiumTestCard(
-                              assignment: collegeTests[index],
-                              isRecruiter: false,
-                              onStart: () => _startAssignmentTest(
-                                context,
-                                ref,
-                                collegeTests[index].id,
-                                collegeTests[index].testId,
-                              ),
-                            );
-                          },
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      // 1. Recruiter Section (Gold/Premium)
+                      if (recruiterTests.isNotEmpty) ...[
+                        SectionHeaderWidget(
+                          title: 'Recruiter Challenges',
+                          onViewAll: () => _navigateToViewAll(context),
                         ),
-                      ),
-                      const SizedBox(height: 40),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 220, // Increased height for premium cards
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: recruiterTests.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 16),
+                            itemBuilder: (context, index) {
+                              return PremiumTestCard(
+                                assignment: recruiterTests[index],
+                                isRecruiter: true,
+                                onStart: () => _startAssignmentTest(
+                                  context,
+                                  ref,
+                                  recruiterTests[index].id,
+                                  recruiterTests[index].testId,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 40),
+                      ],
+
+                      // 2. College Section (Clean/Standard)
+                      if (collegeTests.isNotEmpty) ...[
+                        SectionHeaderWidget(
+                          title: 'College Assessments',
+                          onViewAll: () => _navigateToViewAll(context),
+                        ),
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          height: 220,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: collegeTests.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 16),
+                            itemBuilder: (context, index) {
+                              return PremiumTestCard(
+                                assignment: collegeTests[index],
+                                isRecruiter: false,
+                                onStart: () => _startAssignmentTest(
+                                  context,
+                                  ref,
+                                  collegeTests[index].id,
+                                  collegeTests[index].testId,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 40),
+                      ],
                     ],
-                  ],
-                ).animate().fadeIn(delay: 300.ms);
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Container(
-                padding: const EdgeInsets.all(16),
-                color: Colors.red.withOpacity(0.1),
-                child: Column(
-                  children: [
-                    const Icon(Icons.error_outline, color: Colors.red),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Error loading assignments: $err',
-                      style: const TextStyle(color: Colors.red),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // DEBUG: Show ALL fetched assignments
-            if (assignmentsAsync.asData?.value.isNotEmpty ?? false)
-              Container(
-                margin: const EdgeInsets.only(bottom: 20),
-                padding: const EdgeInsets.all(8),
-                color: Colors.yellow[50],
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'DEBUG DATA (All Fetched):',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    ...?assignmentsAsync.asData?.value.map(
-                      (a) => Text(
-                        '• ${a.testTitle} | Role: ${a.assignedByRole} | Dl: ${a.deadline} | Rate: ${a.completionRate} | Exp: ${a.isExpired}',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-            // 3. Practice Modules (Existing)
-            SectionHeaderWidget(title: 'Practice Modules'),
-            const SizedBox(height: 16),
-
-            modulesAsync.when(
-              data: (modules) => LayoutBuilder(
-                builder: (context, constraints) {
-                  int crossAxisCount = constraints.maxWidth > 900
-                      ? 4
-                      : (constraints.maxWidth > 600 ? 3 : 2);
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      childAspectRatio: 1.1,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                    ),
-                    itemCount: modules.length,
-                    itemBuilder: (context, index) {
-                      final module = modules[index];
-                      return _buildModuleCard(context, module, index);
-                    },
-                  );
+                  ).animate().fadeIn(delay: 300.ms);
                 },
-              ),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(
-                child: Text(
-                  'Error loading modules',
-                  style: TextStyle(color: Colors.red[300]),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, stack) => Container(
+                  padding: const EdgeInsets.all(16),
+                  color: Colors.red.withOpacity(0.1),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.error_outline, color: Colors.red),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Error loading assignments: $err',
+                        style: const TextStyle(color: Colors.red),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
 
-            const SizedBox(height: 40),
-          ],
+              const SizedBox(height: 16),
+
+              // 3. Practice Modules (Existing)
+              SectionHeaderWidget(title: 'Practice Modules'),
+              const SizedBox(height: 16),
+
+              modulesAsync.when(
+                data: (modules) => LayoutBuilder(
+                  builder: (context, constraints) {
+                    int crossAxisCount = constraints.maxWidth > 900
+                        ? 4
+                        : (constraints.maxWidth > 600 ? 3 : 2);
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount,
+                        childAspectRatio: 1.1,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                      ),
+                      itemCount: modules.length,
+                      itemBuilder: (context, index) {
+                        final module = modules[index];
+                        return _buildModuleCard(context, module, index);
+                      },
+                    );
+                  },
+                ),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, stack) => Center(
+                  child: Text(
+                    'Error loading modules',
+                    style: TextStyle(color: Colors.red[300]),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 40),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _navigateToViewAll(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const AssignmentsListScreen()),
+  Widget _buildHeader(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (Navigator.canPop(context))
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    padding: const EdgeInsets.all(8),
+                  ),
+                ),
+              ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: AppTheme.primaryColor.withOpacity(0.2),
+                ),
+              ),
+              child: Text(
+                'ELEVATE YOUR SKILLS',
+                style: GoogleFonts.outfit(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primaryColor,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Aptitude Arena',
+          style: GoogleFonts.outfit(
+            fontSize: 42,
+            fontWeight: FontWeight.bold,
+            color: AppTheme.textColor,
+            height: 1.1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Master quantitative and logical reasoning tests.',
+          style: GoogleFonts.outfit(fontSize: 18, color: Colors.grey[600]),
+        ),
+      ],
     );
   }
 
@@ -299,33 +316,44 @@ class AptitudeHomeScreen extends ConsumerWidget {
   ) {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: AppTheme.clayDecoration.copyWith(
+      decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.1),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(icon, color: color, size: 28),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
             value,
             style: GoogleFonts.outfit(
-              fontSize: 24,
+              fontSize: 28,
               fontWeight: FontWeight.bold,
               color: AppTheme.textColor,
             ),
           ),
           Text(
             title,
-            style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[600]),
+            style: GoogleFonts.outfit(
+              fontSize: 15,
+              color: Colors.grey[600],
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -391,68 +419,115 @@ class AptitudeHomeScreen extends ConsumerWidget {
       cardColor = Colors.blueAccent;
     }
 
-    return Card(
-          elevation: 0,
-          color: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ModuleDetailScreen(module: module),
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              decoration: AppTheme.clayDecoration.copyWith(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ModuleDetailScreen(module: module),
+            ),
+          );
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: cardColor.withOpacity(0.2),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
               ),
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: cardColor.withOpacity(0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      module.icon ?? '📝',
-                      style: const TextStyle(fontSize: 32),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    module.name,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textColor,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Practice Now',
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      color: cardColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+            ],
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [cardColor, cardColor.withOpacity(0.8)],
             ),
           ),
-        )
-        .animate()
-        .fadeIn(delay: (400 + (index * 50)).ms)
-        .scale(begin: const Offset(0.9, 0.9));
+          child: Stack(
+            children: [
+              // Decorative Circles
+              Positioned(
+                right: -15,
+                top: -15,
+                child: CircleAvatar(
+                  radius: 40,
+                  backgroundColor: Colors.white.withOpacity(0.1),
+                ),
+              ),
+              Positioned(
+                left: -20,
+                bottom: -20,
+                child: CircleAvatar(
+                  radius: 50,
+                  backgroundColor: Colors.white.withOpacity(0.1),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        module.icon ?? '📝',
+                        style: const TextStyle(fontSize: 24),
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          module.name,
+                          style: GoogleFonts.outfit(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(
+                              'Practice Now',
+                              style: GoogleFonts.outfit(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white.withOpacity(0.9),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              color: Colors.white,
+                              size: 14,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).animate().fadeIn(delay: (400 + (index * 50)).ms).slideY(begin: 0.2);
+  }
+
+  void _navigateToViewAll(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AssignmentsListScreen()),
+    );
   }
 }

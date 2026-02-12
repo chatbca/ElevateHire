@@ -62,23 +62,38 @@ serve(async (req) => {
             throw new Error('Module not found');
         }
 
-        // Check if questions already exist
-        const { data: existingQuestions } = await supabaseClient
+        // Check if enough questions already exist for this module and difficulty
+        const { data: existingQuestions, count: existingCount } = await supabaseClient
             .from('aptitude_questions')
-            .select('id')
+            .select('id', { count: 'exact' })
             .eq('module_id', module_id)
-            .limit(1);
+            .eq('difficulty', difficulty)
+            .eq('is_active', true);
 
-        if (existingQuestions && existingQuestions.length > 0) {
+        if (existingCount && existingCount >= count) {
+            console.log(`Found ${existingCount} existing questions for module ${module_id} and difficulty ${difficulty}. Skipping generation.`);
+
+            // Return existing questions instead of just a message
+            const { data: questions } = await supabaseClient
+                .from('aptitude_questions')
+                .select('*')
+                .eq('module_id', module_id)
+                .eq('difficulty', difficulty)
+                .eq('is_active', true)
+                .limit(count);
+
             return new Response(
                 JSON.stringify({
                     success: true,
-                    message: 'Questions already exist for this module',
-                    generated: false
+                    message: 'Questions already exist for this module and difficulty',
+                    generated: false,
+                    questions: questions
                 }),
                 { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
             );
         }
+
+        console.log(`Only found ${existingCount || 0} questions. Generating ${count} new ones...`);
 
         // Get Gemini API key
         const geminiApiKey = Deno.env.get('GEMINI_API_KEY')?.trim()

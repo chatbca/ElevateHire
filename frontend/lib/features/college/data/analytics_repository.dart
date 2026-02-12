@@ -106,14 +106,57 @@ class CollegeAnalyticsRepository {
 
       // 3. Selection & Mock Interview stats
       print('AnalyticsRepo: Step 3 - Selections/Mock stats');
-      final selectionsResp = await _client
-          .from('job_applications')
-          .select('id, student:profiles!inner(organization_id)')
-          .eq('student.organization_id', organizationId)
-          .filter('status', 'in', ['selected', 'hired'])
-          .timeout(const Duration(seconds: 10));
-      final studentsSelected = (selectionsResp as List).length;
-      print('AnalyticsRepo: Step 3a complete. Selected: $studentsSelected');
+      int studentsSelected = 0;
+      List<EnrollmentTrend> enrollmentTrends = [];
+
+      try {
+        final selectionsResp = await _client
+            .from('job_applications')
+            .select('id, created_at, student:profiles!inner(organization_id)')
+            .eq('student.organization_id', organizationId)
+            .filter('status', 'in', ['selected', 'hired', 'placed'])
+            .timeout(const Duration(seconds: 5)); // Reduced timeout
+
+        final selectionsList = selectionsResp as List;
+        studentsSelected = selectionsList.length;
+        print('AnalyticsRepo: Step 3a complete. Selected: $studentsSelected');
+
+        // Generate Trends (Last 6 Months)
+        final Map<int, int> monthlySelections = {};
+        for (var s in selectionsList) {
+          final createdAt = DateTime.tryParse(s['created_at'] ?? '');
+          if (createdAt != null) {
+            final key = createdAt.year * 100 + createdAt.month;
+            monthlySelections[key] = (monthlySelections[key] ?? 0) + 1;
+          }
+        }
+
+        final now = DateTime.now();
+        for (int i = 5; i >= 0; i--) {
+          final d = DateTime(now.year, now.month - i, 1);
+          final key = d.year * 100 + d.month;
+          enrollmentTrends.add(
+            EnrollmentTrend(
+              date: d,
+              enrollments: monthlySelections[key] ?? 0,
+              completions: 0,
+            ),
+          );
+        }
+      } catch (e) {
+        print('AnalyticsRepo: Step 3a (Selections) Failed: $e');
+        // Fallback: Generate empty trends
+        final now = DateTime.now();
+        for (int i = 5; i >= 0; i--) {
+          enrollmentTrends.add(
+            EnrollmentTrend(
+              date: DateTime(now.year, now.month - i, 1),
+              enrollments: 0,
+              completions: 0,
+            ),
+          );
+        }
+      }
 
       final mockAttemptsResp = await _client
           .from('mock_attempts')
@@ -362,7 +405,7 @@ class CollegeAnalyticsRepository {
           studentsInMock: studentsInMock,
           mockInterviewsTaken: mockInterviewsTaken,
           studentsSelected: studentsSelected,
-          enrollmentTrends: [],
+          enrollmentTrends: enrollmentTrends,
           departmentStats: departmentStats,
           topCompanies: topCompanies,
           recentPlacements: recentPlacements,
@@ -383,7 +426,7 @@ class CollegeAnalyticsRepository {
           studentsInMock: studentsInMock,
           mockInterviewsTaken: mockInterviewsTaken,
           studentsSelected: studentsSelected,
-          enrollmentTrends: [],
+          enrollmentTrends: enrollmentTrends,
           departmentStats: departmentStats,
           topCompanies: topCompanies,
           recentPlacements: [],

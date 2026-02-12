@@ -117,54 +117,31 @@ serve(async (req) => {
             }
         }
 
-        // Get or generate questions
-        const { data: existingQuestions } = await supabaseClient
+        // Fetch available questions for this module and difficulty
+        const { data: availableQuestions } = await supabaseClient
             .from('aptitude_questions')
             .select('id, question_text, options, difficulty')
             .eq('module_id', test.module_id)
             .eq('difficulty', test.difficulty)
-            .eq('is_active', true)
-            .limit(test.total_questions);
+            .eq('is_active', true);
 
-        let questionIds: string[];
-
-        if (existingQuestions && existingQuestions.length >= test.total_questions) {
-            // Use existing questions
-            questionIds = existingQuestions
-                .slice(0, test.total_questions)
-                .map(q => q.id);
-        } else {
-            // Generate new questions via generate-questions function
-            const generateResponse = await fetch(
-                `${Deno.env.get('SUPABASE_URL')}/functions/v1/generate-questions`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': authHeader,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        module_id: test.module_id,
-                        difficulty: test.difficulty,
-                        count: test.total_questions
-                    })
-                }
+        if (!availableQuestions || availableQuestions.length === 0) {
+            console.error(`No questions found for module ${test.module_id} and difficulty ${test.difficulty}`);
+            return new Response(
+                JSON.stringify({ error: 'No questions available for this module yet. Please contact administrator.' }),
+                { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
             );
-
-            if (!generateResponse.ok) {
-                const errorText = await generateResponse.text();
-                console.error('Generate questions failed:', errorText);
-                try {
-                    const errorJson = JSON.parse(errorText);
-                    throw new Error(`Failed to generate questions: ${errorJson.error || generateResponse.statusText}`);
-                } catch (_) {
-                    throw new Error(`Failed to generate questions: ${errorText || generateResponse.statusText}`);
-                }
-            }
-
-            const { questions } = await generateResponse.json();
-            questionIds = questions.map((q: any) => q.id);
         }
+
+        // Use available questions (pick random subsets)
+        // If we have fewer than requested, we just use all of them (as requested)
+        const countToPick = Math.min(test.total_questions, availableQuestions.length);
+        console.log(`Available: ${availableQuestions.length}, Requested: ${test.total_questions}, Picking: ${countToPick}`);
+
+        let questionIds = availableQuestions
+            .sort(() => Math.random() - 0.5) // Randomize selection
+            .slice(0, countToPick)
+            .map(q => q.id);
 
         // Calculate attempt number
         const { data: previousAttempts } = await supabaseClient
@@ -196,7 +173,7 @@ serve(async (req) => {
                 difficulty: test.difficulty,
                 attempt_number: attemptNumber,
                 questions: questionIds,
-                total_questions: test.total_questions,
+                total_questions: questionIds.length,
                 status: 'in_progress',
                 start_time: new Date().toISOString()
             })
@@ -204,25 +181,33 @@ serve(async (req) => {
             .single();
 
         if (attemptError) {
+            console.error('Error creating attempt:', attemptError);
             throw attemptError;
         }
 
         // Fetch question details (without correct answers)
-        const { data: questions } = await supabaseClient
+        const { data: questions, error: questionsError } = await supabaseClient
             .from('aptitude_questions')
             .select('id, question_text, options, difficulty')
             .in('id', questionIds);
 
-        // Preserve question order as stored in attempt
+        if (questionsError || !questions) {
+            console.error('Error fetching questions:', questionsError);
+            throw new Error(questionsError?.message || 'Failed to fetch question details');
+        }
+
+        // Preserve question order as stored in attempt and filter out any missing ones
         const orderedQuestions = questionIds
-            .map(id => questions?.find(q => q.id === id))
+            .map((id: string) => questions.find((q: any) => q.id === id))
             .filter(Boolean);
 
         // Shuffle options if enabled
         if (test.shuffle_options) {
             orderedQuestions.forEach((q: any) => {
-                q.shuffled_indices = [...Array(q.options.length).keys()].sort(() => Math.random() - 0.5);
-                q.options = q.shuffled_indices.map((i: number) => q.options[i]);
+                if (q && q.options && Array.isArray(q.options)) {
+                    q.shuffled_indices = [...Array(q.options.length).keys()].sort(() => Math.random() - 0.5);
+                    q.options = q.shuffled_indices.map((i: number) => q.options[i]);
+                }
             });
         }
 
@@ -233,7 +218,7 @@ serve(async (req) => {
                     test_id: test.id,
                     test_title: test.title,
                     duration_minutes: test.duration_minutes,
-                    total_questions: test.total_questions,
+                    total_questions: questionIds.length,
                     status: 'in_progress',
                     start_time: attempt.start_time
                 },

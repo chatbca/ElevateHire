@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class RecruiterSidebar extends StatefulWidget {
   final int selectedIndex;
@@ -86,7 +87,7 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
                 // _buildNavItem(4, 'Resume Screening', Icons.document_scanner_rounded),
                 const SizedBox(height: 24),
                 _buildSectionHeader('Learning', 2),
-                _buildNavItem(5, 'Courses', Icons.school_rounded),
+                _buildNavItem(5, 'Learning Content', Icons.school_rounded),
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('Connect', 3),
@@ -95,6 +96,14 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
                 const SizedBox(height: 24),
                 _buildSectionHeader('Account', 4),
                 _buildNavItem(7, 'Profile', Icons.person_rounded),
+
+                const SizedBox(height: 24),
+                _buildSectionHeader('AI Assistant', 5),
+                _buildNavItem(
+                  99,
+                  'Ask ElevateAI (Beta)',
+                  Icons.auto_awesome_rounded,
+                ),
               ],
             ),
           ),
@@ -321,11 +330,23 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
                                   ? Colors.white
                                   : isDestructive
                                   ? Colors.red.shade400
-                                  : Colors.grey.shade700,
+                                  : (index == 99
+                                        ? Colors.orange
+                                        : Colors.grey.shade700),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        if (index == 99 && !isSelected)
+                          Icon(
+                                Icons.bolt_rounded,
+                                size: 14,
+                                color: Colors.orange.shade300,
+                              )
+                              .animate(onPlay: (c) => c.repeat())
+                              .fade(duration: 1000.ms)
+                              .then()
+                              .fade(duration: 1000.ms),
                         if (isSelected)
                           Container(
                             width: 8,

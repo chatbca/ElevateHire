@@ -738,7 +738,7 @@ class CollegeRepository {
     try {
       final response = await _supabase.rpc(
         'get_college_dashboard_stats_v2',
-        params: {'org_id': collegeId},
+        params: {'p_org_id': collegeId},
       );
       return response as Map<String, dynamic>;
     } catch (e) {

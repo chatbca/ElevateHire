@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../jobs/domain/services/resume_matching_service.dart';
 import '../hiring/applicant_detail_screen.dart';
 
 class ApplicationsScreen extends ConsumerStatefulWidget {
@@ -20,6 +21,8 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
   String _statusFilter = 'all';
   String _selectedCollege = 'All Colleges';
   List<String> _colleges = ['All Colleges'];
+  Map<String, Map<String, dynamic>> _matchScores = {};
+  bool _isAnalyzing = false;
 
   final List<Map<String, dynamic>> _statusFilters = [
     {'key': 'all', 'label': 'All', 'color': Colors.grey},
@@ -59,7 +62,7 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
       final response = await Supabase.instance.client
           .from('job_applications')
           .select(
-            '*, jobs(title), profiles!inner(full_name, email, organizations(name, logo_url))',
+            '*, jobs(title, description, requirements), profiles!inner(full_name, email, organizations(name, logo_url), resume_url)',
           )
           .inFilter('job_id', jobIds)
           .order('applied_at', ascending: false);
@@ -438,23 +441,35 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  status.toUpperCase(),
-                  style: GoogleFonts.outfit(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_matchScores.containsKey(application['id']))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _buildMatchChip(
+                        score: _matchScores[application['id']]!['score'],
+                      ),
+                    ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      status.toUpperCase(),
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: statusColor,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
             ],
           ),
@@ -465,6 +480,27 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
                 onPressed: () => _openApplicantDetail(application),
                 icon: const Icon(Icons.visibility, size: 16),
                 label: const Text('View Details'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: _isAnalyzing
+                    ? null
+                    : () => _analyzeApplication(application),
+                icon: _isAnalyzing
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.primaryColor,
+                        ),
+                      )
+                    : const Icon(Icons.auto_awesome, size: 16),
+                label: Text(
+                  _matchScores.containsKey(application['id'])
+                      ? 'Insights'
+                      : 'Analyze',
+                ),
               ),
               const SizedBox(width: 8),
               if (application['current_round'] != null)
@@ -717,5 +753,259 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
             ApplicantDetailScreen(applicationId: application['id']),
       ),
     ).then((_) => _loadApplications());
+  }
+
+  Future<void> _analyzeApplication(Map<String, dynamic> application) async {
+    final resumeUrl = application['profiles']?['resume_url'];
+    if (resumeUrl == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Candidate has not uploaded a resume.')),
+      );
+      return;
+    }
+
+    setState(() => _isAnalyzing = true);
+
+    try {
+      final resumeText = await ResumeMatchingService().extractTextFromPdf(
+        resumeUrl,
+      );
+      if (resumeText == null || resumeText.isEmpty) {
+        throw Exception('Could not extract text from resume.');
+      }
+
+      final job = application['jobs'];
+      final result = ResumeMatchingService().calculateMatch(
+        resumeText,
+        job['description'] ?? '',
+        jobRequirements: job['requirements'],
+      );
+
+      if (mounted) {
+        setState(() {
+          _matchScores[application['id']] = result;
+          _isAnalyzing = false;
+        });
+        _showMatchResultDialog(application, result);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAnalyzing = false);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Analysis Failed: $e')));
+      }
+    }
+  }
+
+  void _showMatchResultDialog(
+    Map<String, dynamic> application,
+    Map<String, dynamic> result,
+  ) {
+    final score = result['score'] as int;
+    final matched = result['matched'] as List<String>;
+    final missing = result['missing'] as List<String>;
+    final candidateName = application['profiles']?['full_name'] ?? 'Candidate';
+
+    Color scoreColor = score >= 70
+        ? Colors.green
+        : (score >= 40 ? Colors.orange : Colors.red);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        titlePadding: EdgeInsets.zero,
+        title: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppTheme.primaryColor.withOpacity(0.05),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: Icon(Icons.auto_awesome, color: scoreColor, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'AI Match Analysis',
+                      style: GoogleFonts.outfit(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      candidateName,
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        ),
+        content: SizedBox(
+          width: 500,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Score Circle
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scoreColor.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '$score%',
+                        style: GoogleFonts.outfit(
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                          color: scoreColor,
+                        ),
+                      ),
+                      Text(
+                        'Requirements Match',
+                        style: GoogleFonts.outfit(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: scoreColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Sections
+                _buildAnalysisSection(
+                  'Matched Keywords',
+                  matched,
+                  Colors.green,
+                  Icons.check_circle_outline,
+                ),
+                const SizedBox(height: 20),
+                _buildAnalysisSection(
+                  'Missing Requirements',
+                  missing,
+                  Colors.orange,
+                  Icons.error_outline,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAnalysisSection(
+    String title,
+    List<String> items,
+    Color color,
+    IconData icon,
+  ) {
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: GoogleFonts.outfit(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey[800],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: items.map((item) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: color.withOpacity(0.2)),
+              ),
+              child: Text(
+                item,
+                style: GoogleFonts.outfit(
+                  fontSize: 12,
+                  color: color,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMatchChip({required int score}) {
+    final color = score >= 70
+        ? Colors.green
+        : (score >= 40 ? Colors.orange : Colors.red);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.auto_awesome, size: 12, color: Colors.green),
+          const SizedBox(width: 4),
+          Text(
+            '$score% Match',
+            style: GoogleFonts.outfit(
+              color: color,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

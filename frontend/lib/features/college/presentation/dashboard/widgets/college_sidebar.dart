@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../../core/theme/app_theme.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class CollegeSidebar extends StatefulWidget {
   final int selectedIndex;
@@ -209,7 +210,17 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                   'Learning Content',
                   Icons.library_books_rounded,
                 ),
-                // _buildNavItem(23, 'Templates', Icons.design_services_rounded), // REMOVED
+
+                const SizedBox(height: 24),
+                _buildSectionHeader('AI Assistant'),
+                _buildNavItem(
+                  99,
+                  'Ask ElevateAI (Beta)',
+                  Icons.auto_awesome_rounded,
+                ),
+                const SizedBox(height: 24),
+                _buildSectionHeader('System & Settings'),
+                _buildNavItem(25, 'College Settings', Icons.settings_rounded),
                 // _buildNavItem(24, 'Documents', Icons.folder_open_rounded), // REMOVED
               ],
             ),
@@ -221,7 +232,6 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
             child: Column(
               children: [
                 // Toggle Button Removed from bottom
-                // _buildNavItem(25, 'Settings', Icons.settings_rounded), // REMOVED
                 const SizedBox(height: 8),
                 _buildNavItem(
                   26,
@@ -352,9 +362,11 @@ class _HoverNavItemState extends State<_HoverNavItem> {
                         size: 24,
                         color: widget.isDestructive
                             ? Colors.red[400]
-                            : widget.isSelected
-                            ? AppTheme.primaryColor
-                            : Colors.grey[500],
+                            : (widget.title.contains("ElevateAI")
+                                  ? AppTheme.primaryColor
+                                  : (widget.isSelected
+                                        ? AppTheme.primaryColor
+                                        : Colors.grey[500])),
                       ),
                     )
                   : Row(
@@ -364,9 +376,11 @@ class _HoverNavItemState extends State<_HoverNavItem> {
                           size: 22,
                           color: widget.isDestructive
                               ? Colors.red[400]
-                              : widget.isSelected
-                              ? AppTheme.primaryColor
-                              : Colors.grey[500],
+                              : (widget.title.contains("ElevateAI")
+                                    ? AppTheme.primaryColor
+                                    : (widget.isSelected
+                                          ? AppTheme.primaryColor
+                                          : Colors.grey[500])),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -379,13 +393,26 @@ class _HoverNavItemState extends State<_HoverNavItem> {
                                   : FontWeight.w500,
                               color: widget.isDestructive
                                   ? Colors.red[400]
-                                  : widget.isSelected
-                                  ? AppTheme.primaryColor
-                                  : Colors.grey[600],
+                                  : (widget.title.contains("ElevateAI")
+                                        ? AppTheme.primaryColor
+                                        : (widget.isSelected
+                                              ? AppTheme.primaryColor
+                                              : Colors.grey[600])),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        if (widget.title.contains("ElevateAI") &&
+                            !widget.isSelected)
+                          Icon(
+                                Icons.bolt_rounded,
+                                size: 14,
+                                color: AppTheme.primaryColor.withOpacity(0.5),
+                              )
+                              .animate(onPlay: (c) => c.repeat())
+                              .fade(duration: 1000.ms)
+                              .then()
+                              .fade(duration: 1000.ms),
                         if (widget.isSelected) ...[
                           Container(
                             width: 6,

@@ -25,13 +25,9 @@ class _StudentProfileScreenSimpleState
 
   // Dropdown lists
   List<Map<String, dynamic>> _departments = [];
-  List<Map<String, dynamic>> _programs = [];
-  List<Map<String, dynamic>> _batches = [];
 
   // Selected IDs
   String? _selectedDepartmentId;
-  String? _selectedProgramId;
-  String? _selectedBatchId;
 
   // Text Controllers for editing
   final _phoneController = TextEditingController();
@@ -46,6 +42,15 @@ class _StudentProfileScreenSimpleState
   final _leetcodeController = TextEditingController();
   final _hackerrankController = TextEditingController();
 
+  // Placement controllers
+  String _placementStatus = 'Not Placed';
+  final _placedCompanyController = TextEditingController();
+  final _placedPackageController = TextEditingController();
+  final _placedRoleController = TextEditingController();
+
+  // Academic History
+  List<dynamic> _academicHistory = [];
+
   @override
   void dispose() {
     _phoneController.dispose();
@@ -59,6 +64,9 @@ class _StudentProfileScreenSimpleState
     _linkedinController.dispose();
     _leetcodeController.dispose();
     _hackerrankController.dispose();
+    _placedCompanyController.dispose();
+    _placedPackageController.dispose();
+    _placedRoleController.dispose();
     super.dispose();
   }
 
@@ -101,36 +109,46 @@ class _StudentProfileScreenSimpleState
         profileResponse,
       );
 
-      // Flatten student_profiles data if it exists
+      // Flatten student_profiles data with non-destructive merge
       if (profileResponse['student_profiles'] != null) {
-        final studentProfile = profileResponse['student_profiles'];
+        final sp = profileResponse['student_profiles'];
+
+        // Helper to get non-null value preferring sp, then enrichedProfile
+        dynamic getValue(String key) {
+          return sp[key] ?? enrichedProfile[key];
+        }
+
         enrichedProfile.addAll({
-          'phone': studentProfile['phone'],
-          'usn': studentProfile['usn'],
-          'cgpa': studentProfile['cgpa'],
-          'semester': studentProfile['semester'],
-          'current_year': studentProfile['current_year'],
-          'sgpa': studentProfile['sgpa'],
-          'backlogs': studentProfile['backlogs'],
-          'backlog_subjects': studentProfile['backlog_subjects'],
-          'skills': studentProfile['skills'],
-          'verified_skills': studentProfile['verified_skills'],
-          'interests': studentProfile['interests'],
-          'portfolio_url': studentProfile['portfolio_url'],
-          'github_url': studentProfile['github_url'],
-          'linkedin_url': studentProfile['linkedin_url'],
-          'leetcode_username': studentProfile['leetcode_username'],
-          'hackerrank_username': studentProfile['hackerrank_username'],
-          'placement_status': studentProfile['placement_status'],
-          'placed_company': studentProfile['placed_company'],
-          'placed_package': studentProfile['placed_package'],
-          'placed_role': studentProfile['placed_role'],
-          'placement_date': studentProfile['placement_date'],
-          'resume_url': studentProfile['resume_url'],
-          'is_verified': studentProfile['is_verified'],
-          'department': studentProfile['college_departments'],
-          'program': studentProfile['college_programs'],
-          'batch': studentProfile['college_batches'],
+          'phone': sp['phone'],
+          'usn': sp['usn'],
+          'cgpa': sp['cgpa'],
+          'semester': sp['semester'],
+          'current_year': sp['current_year'],
+          'sgpa': sp['sgpa'],
+          'backlogs': sp['backlogs'],
+          'backlog_subjects': sp['backlog_subjects'],
+          // Shared fields - prefer student_profile if not null, otherwise keep base profile
+          'skills': getValue('skills'),
+          'interests': getValue('interests'),
+          'portfolio_url': getValue('portfolio_url'),
+          'github_url': getValue('github_url'),
+          'linkedin_url': getValue('linkedin_url'),
+          'bio': getValue('bio'),
+          'address': getValue('address'),
+
+          'verified_skills': sp['verified_skills'],
+          'leetcode_username': sp['leetcode_username'],
+          'hackerrank_username': sp['hackerrank_username'],
+          'placement_status': sp['placement_status'],
+          'placed_company': sp['placed_company'],
+          'placed_package': sp['placed_package'],
+          'placed_role': sp['placed_role'],
+          'placement_date': sp['placement_date'],
+          'resume_url': sp['resume_url'],
+          'is_verified': sp['is_verified'],
+          'department': sp['college_departments'],
+          'program': sp['college_programs'],
+          'batch': sp['college_batches'],
         });
       }
 
@@ -154,6 +172,9 @@ class _StudentProfileScreenSimpleState
       if (mounted) {
         setState(() {
           _studentProfile = enrichedProfile;
+          _academicHistory = profileResponse['academic_history'] ?? [];
+          _placementStatus =
+              enrichedProfile['placement_status'] ?? 'Not Placed';
           _isLoading = false;
           _errorMessage = null;
         });
@@ -190,6 +211,12 @@ class _StudentProfileScreenSimpleState
           _studentProfile!['leetcode_username']?.toString() ?? '';
       _hackerrankController.text =
           _studentProfile!['hackerrank_username']?.toString() ?? '';
+      _placedCompanyController.text =
+          _studentProfile!['placed_company']?.toString() ?? '';
+      _placedPackageController.text =
+          _studentProfile!['placed_package']?.toString() ?? '';
+      _placedRoleController.text =
+          _studentProfile!['placed_role']?.toString() ?? '';
     } catch (e) {
       print('Error populating controllers: $e');
     }
@@ -206,27 +233,11 @@ class _StudentProfileScreenSimpleState
           .select('id, name')
           .order('name');
 
-      // Load programs
-      final progResponse = await Supabase.instance.client
-          .from('college_programs')
-          .select('id, name')
-          .order('name');
-
-      // Load batches
-      final batchResponse = await Supabase.instance.client
-          .from('college_batches')
-          .select('id, name')
-          .order('name');
-
       setState(() {
         _departments = List<Map<String, dynamic>>.from(deptResponse);
-        _programs = List<Map<String, dynamic>>.from(progResponse);
-        _batches = List<Map<String, dynamic>>.from(batchResponse);
 
         // Set selected IDs from current profile
         _selectedDepartmentId = _studentProfile?['department']?['id'];
-        _selectedProgramId = _studentProfile?['program']?['id'];
-        _selectedBatchId = _studentProfile?['batch']?['id'];
       });
     } catch (e) {
       print('Error loading dropdowns: $e');
@@ -250,6 +261,7 @@ class _StudentProfileScreenSimpleState
       final user = Supabase.instance.client.auth.currentUser;
       if (user == null) return;
 
+      // Update student_profiles table
       await Supabase.instance.client
           .from('student_profiles')
           .update({
@@ -260,8 +272,6 @@ class _StudentProfileScreenSimpleState
             'current_year': int.tryParse(_currentYearController.text.trim()),
             'backlogs': int.tryParse(_backlogsController.text.trim()) ?? 0,
             'department_id': _selectedDepartmentId,
-            'program_id': _selectedProgramId,
-            'batch_id': _selectedBatchId,
             'portfolio_url': _portfolioController.text.trim().isEmpty
                 ? null
                 : _portfolioController.text.trim(),
@@ -277,6 +287,22 @@ class _StudentProfileScreenSimpleState
             'hackerrank_username': _hackerrankController.text.trim().isEmpty
                 ? null
                 : _hackerrankController.text.trim(),
+            // Placement fields
+            'placement_status': _placementStatus,
+            'placed_company': _placedCompanyController.text.trim(),
+            'placed_role': _placedRoleController.text.trim(),
+            'placed_package': double.tryParse(
+              _placedPackageController.text.trim(),
+            ),
+          })
+          .eq('id', user.id);
+
+      // Update basic profile with academic_history
+      await Supabase.instance.client
+          .from('profiles')
+          .update({
+            'academic_history': _academicHistory,
+            'updated_at': DateTime.now().toIso8601String(),
           })
           .eq('id', user.id);
 
@@ -731,6 +757,15 @@ class _StudentProfileScreenSimpleState
                       ),
                       textAlign: TextAlign.center,
                     ),
+                  if (profile['department']?['name'] != null)
+                    Text(
+                      profile['department']['name'],
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.6),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
 
                   // Profile Completion
                   const SizedBox(height: 16),
@@ -941,26 +976,6 @@ class _StudentProfileScreenSimpleState
                   setState(() => _selectedDepartmentId = value);
                 },
               ),
-              // Program Dropdown
-              _buildDropdownRow(
-                'Program',
-                profile['program']?['name'] ?? 'Not provided',
-                _programs,
-                _selectedProgramId,
-                (value) {
-                  setState(() => _selectedProgramId = value);
-                },
-              ),
-              // Batch Dropdown
-              _buildDropdownRow(
-                'Batch',
-                profile['batch']?['name'] ?? 'Not provided',
-                _batches,
-                _selectedBatchId,
-                (value) {
-                  setState(() => _selectedBatchId = value);
-                },
-              ),
               _buildEditableInfoRow(
                 'Current Semester',
                 profile['semester']?.toString() ?? 'Not provided',
@@ -1111,33 +1126,203 @@ class _StudentProfileScreenSimpleState
 
             const SizedBox(height: 24),
 
-            // Placement Status
-            if (profile['placement_status'] != null &&
-                profile['placement_status'] != 'not_placed')
-              _buildSection('Placement Status', [
-                _buildInfoRow(
-                  'Status',
-                  _formatPlacementStatus(profile['placement_status']),
-                ),
-                if (profile['placed_company'] != null)
-                  _buildInfoRow('Company', profile['placed_company']),
-                if (profile['placed_role'] != null)
-                  _buildInfoRow('Role', profile['placed_role']),
-                if (profile['placed_package'] != null)
-                  _buildInfoRow('Package', '₹${profile['placed_package']} LPA'),
-                if (profile['placement_date'] != null)
-                  _buildInfoRow(
-                    'Placement Date',
-                    profile['placement_date'],
-                    isLast: true,
+            // Academic History (from setup)
+            _buildSection(
+              'Academic History',
+              [
+                if (_academicHistory.isEmpty)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        'No academic records added yet.',
+                        style: GoogleFonts.outfit(color: Colors.grey),
+                      ),
+                    ),
                   )
                 else
+                  ..._academicHistory.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final record = entry.value;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey[200]!),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.history_edu_rounded,
+                              color: AppTheme.primaryColor,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  record['institution'] ?? 'Institution',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textColor,
+                                  ),
+                                ),
+                                Text(
+                                  '${record['degree'] ?? ''} in ${record['field'] ?? ''}',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 14,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${record['start_year'] ?? ''} - ${record['end_year'] ?? ''} • Grade: ${record['grade'] ?? ''}',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 12,
+                                    color: Colors.grey[500],
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (_isEditMode) ...[
+                            IconButton(
+                              icon: const Icon(
+                                Icons.edit,
+                                size: 20,
+                                color: Colors.blue,
+                              ),
+                              onPressed: () => _showAcademicRecordDialog(
+                                record: record,
+                                index: index,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(
+                                Icons.delete,
+                                size: 20,
+                                color: Colors.red,
+                              ),
+                              onPressed: () {
+                                setState(
+                                  () => _academicHistory.removeAt(index),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  }).toList(),
+              ],
+              action: _isEditMode
+                  ? IconButton(
+                      icon: const Icon(
+                        Icons.add_circle_outline,
+                        color: AppTheme.primaryColor,
+                      ),
+                      onPressed: () => _showAcademicRecordDialog(),
+                    )
+                  : null,
+            ),
+
+            const SizedBox(height: 24),
+
+            // Placement Status
+            _buildSection('Placement Status', [
+              if (_isEditMode) ...[
+                DropdownButtonFormField<String>(
+                  value:
+                      [
+                        'Not Placed',
+                        'Placed',
+                        'Dream Offer',
+                      ].contains(_placementStatus)
+                      ? _placementStatus
+                      : 'Not Placed',
+                  items: ['Not Placed', 'Placed', 'Dream Offer']
+                      .map(
+                        (status) => DropdownMenuItem(
+                          value: status,
+                          child: Text(status),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (val) => setState(() => _placementStatus = val!),
+                  decoration: const InputDecoration(
+                    labelText: 'Placement Status',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (_placementStatus != 'Not Placed') ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _placedCompanyController,
+                    decoration: const InputDecoration(
+                      labelText: 'Company Name',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _placedRoleController,
+                    decoration: const InputDecoration(
+                      labelText: 'Role',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _placedPackageController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Package (LPA)',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ] else ...[
+                _buildInfoRow(
+                  'Status',
+                  _formatPlacementStatus(_placementStatus),
+                ),
+                if (_placementStatus != 'Not Placed') ...[
+                  _buildInfoRow(
+                    'Company',
+                    _placedCompanyController.text.isNotEmpty
+                        ? _placedCompanyController.text
+                        : 'Not provided',
+                  ),
+                  _buildInfoRow(
+                    'Role',
+                    _placedRoleController.text.isNotEmpty
+                        ? _placedRoleController.text
+                        : 'Not provided',
+                  ),
                   _buildInfoRow(
                     'Package',
-                    '₹${profile['placed_package']} LPA',
+                    _placedPackageController.text.isNotEmpty
+                        ? '₹${_placedPackageController.text} LPA'
+                        : 'Not provided',
                     isLast: true,
                   ),
-              ]),
+                ],
+              ],
+            ]),
 
             if (profile['placement_status'] != null &&
                 profile['placement_status'] != 'not_placed')
@@ -1386,7 +1571,7 @@ class _StudentProfileScreenSimpleState
     );
   }
 
-  Widget _buildSection(String title, List<Widget> children) {
+  Widget _buildSection(String title, List<Widget> children, {Widget? action}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -1404,13 +1589,19 @@ class _StudentProfileScreenSimpleState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: GoogleFonts.outfit(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textColor,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.outfit(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.textColor,
+                ),
+              ),
+              if (action != null) action,
+            ],
           ),
           const SizedBox(height: 16),
           ...children,
@@ -1538,6 +1729,111 @@ class _StudentProfileScreenSimpleState
           const SizedBox(height: 12),
         ],
       ],
+    );
+  }
+
+  void _showAcademicRecordDialog({Map<String, dynamic>? record, int? index}) {
+    final institutionController = TextEditingController(
+      text: record?['institution'] ?? '',
+    );
+    final degreeController = TextEditingController(
+      text: record?['degree'] ?? '',
+    );
+    final fieldController = TextEditingController(text: record?['field'] ?? '');
+    final startYearController = TextEditingController(
+      text: record?['start_year']?.toString() ?? '',
+    );
+    final endYearController = TextEditingController(
+      text: record?['end_year']?.toString() ?? '',
+    );
+    final gradeController = TextEditingController(text: record?['grade'] ?? '');
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          record == null ? 'Add Academic Record' : 'Edit Academic Record',
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: institutionController,
+                decoration: const InputDecoration(labelText: 'Institution'),
+              ),
+              TextField(
+                controller: degreeController,
+                decoration: const InputDecoration(
+                  labelText: 'Degree (e.g. BCA, MCA)',
+                ),
+              ),
+              TextField(
+                controller: fieldController,
+                decoration: const InputDecoration(labelText: 'Field of Study'),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: startYearController,
+                      decoration: const InputDecoration(
+                        labelText: 'Start Year',
+                      ),
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: TextField(
+                      controller: endYearController,
+                      decoration: const InputDecoration(labelText: 'End Year'),
+                      keyboardType: TextInputType.number,
+                    ),
+                  ),
+                ],
+              ),
+              TextField(
+                controller: gradeController,
+                decoration: const InputDecoration(labelText: 'Grade/CGPA'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newRecord = {
+                'institution': institutionController.text.trim(),
+                'degree': degreeController.text.trim(),
+                'field': fieldController.text.trim(),
+                'start_year': int.tryParse(startYearController.text.trim()),
+                'end_year': int.tryParse(endYearController.text.trim()),
+                'grade': gradeController.text.trim(),
+              };
+
+              setState(() {
+                if (index != null) {
+                  _academicHistory[index] = newRecord;
+                } else {
+                  _academicHistory.add(newRecord);
+                }
+              });
+              Navigator.pop(context);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primaryColor,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
     );
   }
 

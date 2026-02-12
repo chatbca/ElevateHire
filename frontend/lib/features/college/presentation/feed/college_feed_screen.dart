@@ -120,112 +120,147 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Campus Feed',
-            style: GoogleFonts.outfit(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Share updates, events, and news with your students.',
-            style: GoogleFonts.outfit(color: Colors.grey[600]),
-          ),
-          const SizedBox(height: 24),
-
+          // Header with Branding
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Main Feed Column
-              Expanded(
-                flex: 7,
-                child: Column(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Campus Feed',
+                    style: GoogleFonts.outfit(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Share updates, events, and news with your students.',
+                    style: GoogleFonts.outfit(color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+              // Branding Badge - Top Right
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.grey[200]!),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 5,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
                   children: [
-                    _buildCreatePostCard(),
-                    if (_posts.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(32),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.feed_outlined,
-                              size: 48,
-                              color: Colors.grey[400],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'No posts yet',
-                              style: GoogleFonts.outfit(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ),
+                    Text(
+                      'Elevate',
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
                       ),
-                    ..._posts.asMap().entries.map((entry) {
-                      return _buildPostCard(entry.value, entry.key);
-                    }),
+                    ),
+                    Text(
+                      'Hire',
+                      style: GoogleFonts.outfit(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
                   ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 24),
 
-              // Right Side Panel (Optional - keeping layout structure for future widgets)
-              if (MediaQuery.of(context).size.width > 1000) ...[
-                const SizedBox(width: 24),
+          // Main Content Area
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Main Feed Column
                 Expanded(
-                  flex: 3,
-                  child: Column(
-                    children: [
-                      // Placeholder for future widgets like "Trending Topics" or "Upcoming Events"
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Trending',
-                              style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
+                  flex: 7,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildCreatePostCard(),
+                        if (_posts.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(32),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Hashtags and topics will appear here.',
-                              style: GoogleFonts.outfit(
-                                color: Colors.grey[500],
-                              ),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  Icons.feed_outlined,
+                                  size: 48,
+                                  color: Colors.grey[400],
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'No posts yet',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
+                          ),
+                        ..._posts.asMap().entries.map((entry) {
+                          return _buildPostCard(entry.value, entry.key);
+                        }),
+                      ],
+                    ),
                   ),
                 ),
+
+                // Right Side Panel
+                if (MediaQuery.of(context).size.width > 1000) ...[
+                  const SizedBox(width: 24),
+                  Expanded(
+                    flex: 3,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          const _StudentRankingWidget(),
+                          const SizedBox(height: 24),
+                          _OrgNoticesWidget(orgId: _currentOrgData?['id']),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ],
       ),
     );
   }
+  // ... (existing helper methods)
 
   Widget _buildCreatePostCard() {
     final String? orgLogoUrl = _currentOrgData?['logo_url'];
@@ -896,6 +931,385 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StudentRankingWidget extends StatefulWidget {
+  const _StudentRankingWidget();
+
+  @override
+  State<_StudentRankingWidget> createState() => _StudentRankingWidgetState();
+}
+
+class _StudentRankingWidgetState extends State<_StudentRankingWidget> {
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _rankings = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRankings();
+  }
+
+  Future<void> _loadRankings() async {
+    try {
+      // Fetch recent posts to calculate rankings
+      // Note: Ideally, this should be a database view or RPC for scalability.
+      // For now, fetching last 100 posts to extract active students.
+      final response = await Supabase.instance.client
+          .from('posts')
+          .select(
+            'author:profiles(id, full_name, avatar_url, profile_photo_url, profile_image_url, role)',
+          )
+          .order('created_at', ascending: false)
+          .limit(1000); // Increased limit to capture more activity
+
+      final List<dynamic> posts = response as List<dynamic>;
+      final Map<String, Map<String, dynamic>> studentStats = {};
+
+      for (var post in posts) {
+        final author = post['author'];
+        if (author == null) continue;
+
+        // Filter for students only
+        if (author['role'] != 'student') continue;
+
+        final String id = author['id'];
+        if (!studentStats.containsKey(id)) {
+          // Resolve profile image similar to feed posts
+          final String? displayImage =
+              author['profile_photo_url'] ??
+              author['profile_image_url'] ??
+              author['avatar_url'];
+
+          studentStats[id] = {
+            'id': id,
+            'full_name': author['full_name'] ?? 'Unknown',
+            'avatar_url': displayImage, // Use resolved image
+            'count': 0,
+          };
+        }
+        studentStats[id]!['count'] = (studentStats[id]!['count'] as int) + 1;
+      }
+
+      final sortedStats = studentStats.values.toList()
+        ..sort((a, b) => (b['count'] as int).compareTo(a['count'] as int));
+
+      if (mounted) {
+        setState(() {
+          _rankings = sortedStats; // Show ALL students
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading rankings: $e');
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      constraints: const BoxConstraints(
+        maxHeight: 600,
+      ), // Limit height if list is long
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.leaderboard_rounded,
+                color: Colors.amber,
+                size: 24,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Top Contributors',
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Most active students overall',
+            style: GoogleFonts.outfit(color: Colors.grey[500], fontSize: 12),
+          ),
+          const SizedBox(height: 20),
+          if (_isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (_rankings.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Text(
+                  'No student activity yet.',
+                  style: GoogleFonts.outfit(color: Colors.grey[400]),
+                ),
+              ),
+            )
+          else
+            Expanded(
+              child: ListView.separated(
+                // Removed shrinkWrap and NeverScrollableScrollPhysics to allow scrolling
+                itemCount: _rankings.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 16),
+                itemBuilder: (context, index) {
+                  final student = _rankings[index];
+                  final count = student['count'] as int;
+
+                  // Medals for top 3
+                  Widget? leadingBadge;
+                  if (index == 0)
+                    leadingBadge = const Text(
+                      '🥇',
+                      style: TextStyle(fontSize: 20),
+                    );
+                  else if (index == 1)
+                    leadingBadge = const Text(
+                      '🥈',
+                      style: TextStyle(fontSize: 20),
+                    );
+                  else if (index == 2)
+                    leadingBadge = const Text(
+                      '🥉',
+                      style: TextStyle(fontSize: 20),
+                    );
+                  else
+                    leadingBadge = Text(
+                      '#${index + 1}',
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                    );
+
+                  return Row(
+                    children: [
+                      SizedBox(width: 30, child: Center(child: leadingBadge)),
+                      const SizedBox(width: 8),
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundImage: student['avatar_url'] != null
+                            ? NetworkImage(student['avatar_url'])
+                            : null,
+                        child: student['avatar_url'] == null
+                            ? Text(
+                                (student['full_name'] as String)[0],
+                                style: GoogleFonts.outfit(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              student['full_name'],
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              '$count posts',
+                              style: GoogleFonts.outfit(
+                                color: AppTheme.primaryColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrgNoticesWidget extends ConsumerStatefulWidget {
+  final String? orgId;
+  const _OrgNoticesWidget({this.orgId});
+
+  @override
+  ConsumerState<_OrgNoticesWidget> createState() => _OrgNoticesWidgetState();
+}
+
+class _OrgNoticesWidgetState extends ConsumerState<_OrgNoticesWidget> {
+  bool _isLoading = true;
+  List<dynamic> _notices = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotices();
+  }
+
+  @override
+  void didUpdateWidget(covariant _OrgNoticesWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.orgId != oldWidget.orgId) {
+      _loadNotices();
+    }
+  }
+
+  Future<void> _loadNotices() async {
+    if (widget.orgId == null) {
+      if (mounted) setState(() => _isLoading = false);
+      return;
+    }
+
+    try {
+      final response = await Supabase.instance.client
+          .from('posts')
+          .select('*, author:profiles!inner(organization_id, role)')
+          .eq('author.organization_id', widget.orgId!)
+          .neq('author.role', 'student') // Exclude student posts
+          .order('created_at', ascending: false)
+          .limit(3);
+
+      if (mounted) {
+        setState(() {
+          _notices = response as List<dynamic>;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading notices: $e');
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.campaign_rounded,
+                color: Colors.blueAccent,
+                size: 24,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Notice Board',
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Keep students updated',
+            style: GoogleFonts.outfit(color: Colors.grey[500], fontSize: 12),
+          ),
+          const SizedBox(height: 20),
+          if (_isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (_notices.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.notifications_off_outlined,
+                      color: Colors.grey[300],
+                      size: 40,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No notices yet.',
+                      style: GoogleFonts.outfit(color: Colors.grey[400]),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _notices.length,
+              separatorBuilder: (context, index) => const Divider(height: 24),
+              itemBuilder: (context, index) {
+                final notice = _notices[index];
+                final content = notice['content'] as String;
+                final date = DateTime.parse(notice['created_at']);
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      content,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 14,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      timeago.format(date),
+                      style: GoogleFonts.outfit(
+                        color: Colors.grey[500],
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
         ],
       ),
     );

@@ -48,6 +48,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(next.error.toString())));
+      } else if (next.hasValue && !next.isLoading) {
+        // Navigate to root on success to let AuthWrapper handle redirection
+        Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
       }
     });
 
@@ -165,7 +168,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               color: AppTheme.primaryColor,
                             ),
                           ),
-                          // ...
+                          Icon(
+                            Icons.login_rounded,
+                            color: AppTheme.primaryColor,
+                            size: 28,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),

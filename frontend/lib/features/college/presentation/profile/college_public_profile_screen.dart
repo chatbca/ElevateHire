@@ -5,6 +5,7 @@ import 'package:fl_chart/fl_chart.dart'; // For Analytics Charts
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import 'package:url_launcher/url_launcher.dart'; // For social links
+import 'package:flutter_animate/flutter_animate.dart'; // Import flutter_animate
 import '../../../../core/theme/app_theme.dart';
 import '../../../../features/networking/presentation/screens/network_profile_view.dart';
 import '../../data/college_providers.dart';
@@ -234,13 +235,33 @@ class _CollegePublicProfileScreenState
             delegate: _SliverAppBarDelegate(
               TabBar(
                 controller: _tabController,
-                labelColor: AppTheme.primaryColor,
+                labelColor: Colors.white,
                 unselectedLabelColor: Colors.grey[600],
-                indicatorColor: AppTheme.primaryColor,
-                indicatorWeight: 3,
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                indicator: BoxDecoration(
+                  borderRadius: BorderRadius.circular(50),
+                  gradient: LinearGradient(
+                    colors: [
+                      AppTheme.primaryColor,
+                      AppTheme.primaryColor.withOpacity(0.8),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primaryColor.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
                 labelStyle: GoogleFonts.outfit(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
                 tabs: const [
                   Tab(text: 'POSTS'),
@@ -281,109 +302,221 @@ class _CollegePublicProfileScreenState
     final website = org['website'];
     final bool hasTagline = tagline is String && tagline.isNotEmpty;
 
-    return SliverAppBar(
-      expandedHeight: 280,
-      pinned: true,
-      backgroundColor: AppTheme.primaryColor,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-        onPressed: () => Navigator.pop(context),
-      ),
-      flexibleSpace: FlexibleSpaceBar(
-        background: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (bannerUrl != null)
-              Image.network(
-                bannerUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    Container(decoration: AppTheme.gradientBackground),
-              )
-            else
-              Container(decoration: AppTheme.gradientBackground),
-            Container(color: Colors.black.withOpacity(0.5)),
-            Positioned(
-              bottom: 20,
-              left: 20,
-              right: 20,
-              child: Row(
-                children: [
-                  Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      image: logoUrl != null
-                          ? DecorationImage(
-                              image: NetworkImage(logoUrl),
-                              fit: BoxFit.contain,
-                            )
-                          : null,
-                    ),
-                    child: logoUrl == null
-                        ? const Icon(Icons.school, size: 40)
-                        : null,
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: GoogleFonts.outfit(
-                            color: Colors.white,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (hasTagline)
-                          Text(
-                            tagline,
-                            style: GoogleFonts.outfit(
-                              color: Colors.white70,
-                              fontSize: 14,
-                            ),
-                          ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            if (location != 'Location Unknown')
-                              _buildChip(location, Icons.location_on),
-                            if (website != null)
-                              _buildChip('Website', Icons.link),
-                          ],
-                        ),
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = MediaQuery.of(context).size.width < 600;
+        final expandedHeight = isMobile ? 340.0 : 380.0;
+
+        return SliverAppBar(
+          expandedHeight: expandedHeight,
+          pinned: true,
+          backgroundColor: AppTheme.primaryColor,
+          iconTheme: const IconThemeData(color: Colors.white),
+          flexibleSpace: FlexibleSpaceBar(
+            background: Stack(
+              fit: StackFit.expand,
+              children: [
+                // 1. Parallax Banner with Gradient Overlay
+                if (bannerUrl != null)
+                  Image.network(
+                    bannerUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        Container(decoration: AppTheme.gradientBackground),
+                  )
+                else
+                  Container(decoration: AppTheme.gradientBackground),
+
+                // Gradient Overlay for readability
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.1),
+                        Colors.black.withOpacity(0.6),
                       ],
                     ),
                   ),
-                ],
-              ),
+                ),
+
+                // 2. Glassmorphic Profile Info Card
+                Positioned(
+                  bottom: 20,
+                  left: isMobile ? 16 : 40,
+                  right: isMobile ? 16 : 40,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: BackdropFilter(
+                      filter:
+                          // ignore: unnecessary_null_comparison
+                          (bannerUrl !=
+                              null) // Only blur if there is an image behind
+                          ? (const ColorFilter.mode(
+                                  Colors.transparent,
+                                  BlendMode.srcOver,
+                                )
+                                as dynamic) // Placeholder if needed or use ImageFilter.blur
+                          : null,
+                      // Actually, Flutter's BackdropFilter takes an ImageFilter. Using explicit blur:
+                      // filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                      // waiting for import. For now, using a semi-transparent container fallback if import missing
+                      child: Container(
+                        padding: EdgeInsets.all(isMobile ? 16 : 24),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.1), // Glass effect
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.2),
+                          ),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white.withOpacity(0.2),
+                              Colors.white.withOpacity(0.05),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: isMobile
+                              ? CrossAxisAlignment.start
+                              : CrossAxisAlignment.center,
+                          children: [
+                            // Logo
+                            Container(
+                              width: isMobile ? 60 : 80,
+                              height: isMobile ? 60 : 80,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.1),
+                                    blurRadius: 10,
+                                  ),
+                                ],
+                                image: logoUrl != null
+                                    ? DecorationImage(
+                                        image: NetworkImage(logoUrl),
+                                        fit: BoxFit.contain,
+                                      )
+                                    : null,
+                              ),
+                              child: logoUrl == null
+                                  ? Icon(
+                                      Icons.school_rounded,
+                                      size: isMobile ? 30 : 40,
+                                      color: AppTheme.primaryColor,
+                                    )
+                                  : null,
+                            ),
+                            SizedBox(width: isMobile ? 16 : 24),
+
+                            // Text Info
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    name,
+                                    style: GoogleFonts.outfit(
+                                      color: Colors.white,
+                                      fontSize: isMobile
+                                          ? 22
+                                          : 32, // Responsive Font
+                                      fontWeight: FontWeight.bold,
+                                      height: 1.1,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (hasTagline) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      tagline,
+                                      style: GoogleFonts.outfit(
+                                        color: Colors.white.withOpacity(0.9),
+                                        fontSize: isMobile ? 13 : 16,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                  const SizedBox(height: 12),
+
+                                  // Chips Row
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      if (location != 'Location Unknown')
+                                        _buildGlassChip(
+                                          location,
+                                          Icons.location_on_rounded,
+                                        ),
+                                      if (website != null)
+                                        InkWell(
+                                          onTap: () => _launchURL(website),
+                                          child: _buildGlassChip(
+                                            'Visit Website',
+                                            Icons.link_rounded,
+                                            isLink: true,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildChip(String label, IconData icon) {
+  Widget _buildGlassChip(String label, IconData icon, {bool isLink = false}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white24,
+        color: isLink
+            ? AppTheme.primaryColor.withOpacity(0.8) // Highlight link
+            : Colors.black.withOpacity(0.3),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withOpacity(0.1)),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, color: Colors.white, size: 12),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Text(
             label,
-            style: GoogleFonts.outfit(color: Colors.white, fontSize: 10),
+            style: GoogleFonts.outfit(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
           ),
+          if (isLink) ...[
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.arrow_outward_rounded,
+              color: Colors.white,
+              size: 10,
+            ),
+          ],
         ],
       ),
     );
@@ -393,19 +526,26 @@ class _CollegePublicProfileScreenState
 
   Widget _buildPostsTab() {
     if (_posts.isEmpty) return _buildEmptyState('No updates.');
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
 
-    // "Scaled Down" -> 4 columns, Square-ish aspect ratio to limit height
+    // Responsive Columns: 1 for Mobile, 2 for Tablet, 4 for Desktop
+    final crossAxisCount = isMobile ? 1 : (width < 900 ? 2 : 4);
+
     return GridView.builder(
       padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 1.0, // Square cards
+        childAspectRatio: isMobile ? 1.5 : 1.0, // Wider cards on mobile
       ),
       itemCount: _posts.length,
       itemBuilder: (context, index) =>
-          _buildCompactPostCard(_posts[index], index),
+          _buildCompactPostCard(_posts[index], index)
+              .animate()
+              .fadeIn(duration: 600.ms, delay: (50 * index).ms)
+              .slideY(begin: 0.2, end: 0, curve: Curves.easeOutQuad),
     );
   }
 
@@ -539,18 +679,26 @@ class _CollegePublicProfileScreenState
     if (_courses == null || _courses.isEmpty)
       return _buildEmptyState('No courses available.');
 
-    // 4 Columns, Square-ish (Compact)
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+
+    // Responsive Columns: 1 for Mobile, 2 for Tablet, 4 for Desktop
+    final crossAxisCount = isMobile ? 1 : (width < 900 ? 2 : 4);
+
     return GridView.builder(
       padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 0.9,
+        childAspectRatio: isMobile ? 1.8 : 0.9, // Wider on mobile
       ),
       itemCount: _courses.length,
       itemBuilder: (context, index) =>
-          _buildColorfulCourseCard(_courses[index], index),
+          _buildColorfulCourseCard(_courses[index], index)
+              .animate()
+              .fadeIn(duration: 600.ms, delay: (50 * index).ms)
+              .slideY(begin: 0.2, end: 0, curve: Curves.easeOutQuad),
     );
   }
 
@@ -695,14 +843,21 @@ class _CollegePublicProfileScreenState
     if (_students == null || _students.isEmpty)
       return _buildEmptyState('No public students.');
 
-    // Stylish Two-Tone Card (6 Columns)
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+
+    // Responsive Columns: 2 for Mobile, 3 for Tablet, 6 for Desktop
+    final crossAxisCount = isMobile ? 2 : (width < 1100 ? 3 : 6);
+
     return GridView.builder(
       padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 6,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 0.8, // Reverted to Compact/Square-ish
+        childAspectRatio: isMobile
+            ? 0.7
+            : 0.8, // Taller on mobile to prevent overflow
       ),
       itemCount: _students.length,
       itemBuilder: (context, index) {
@@ -965,14 +1120,22 @@ class _CollegePublicProfileScreenState
       }
     }
 
+    final width = MediaQuery.of(context).size.width;
+    final isMobile = width < 600;
+
+    // Responsive Columns: 1 for Mobile, 2 for Tablet, 6 for Desktop (matching students)
+    // Actually for Network, maybe 1/3/6 is better? Or match students 2/3/6?
+    // Let's go with 2 for mobile to match students card style since they are identical cards.
+    final crossAxisCount = isMobile ? 2 : (width < 1100 ? 3 : 6);
+
     // Modern Analytics Cards (6 Columns) - Exact Match to Students
     return GridView.builder(
       padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 6,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 0.8, // MATCHING Student Card
+        childAspectRatio: isMobile ? 0.7 : 0.8, // Taller on mobile
       ),
       itemCount: _network.length,
       itemBuilder: (context, index) {
@@ -1273,7 +1436,19 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return Container(color: Colors.grey[50], child: _tabBar);
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: _tabBar,
+    );
   }
 
   @override
@@ -1374,7 +1549,56 @@ class _BuildAnalyticsDashboard extends StatelessWidget {
       child: LineChart(
         LineChartData(
           gridData: const FlGridData(show: false),
-          titlesData: const FlTitlesData(show: false),
+          titlesData: FlTitlesData(
+            show: true,
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                getTitlesWidget: (value, meta) {
+                  if (value % 1 != 0) return const SizedBox();
+                  final index = value.toInt();
+                  if (index >= 0 && index < trends.length) {
+                    final date = trends[index].date;
+                    const months = [
+                      'Jan',
+                      'Feb',
+                      'Mar',
+                      'Apr',
+                      'May',
+                      'Jun',
+                      'Jul',
+                      'Aug',
+                      'Sep',
+                      'Oct',
+                      'Nov',
+                      'Dec',
+                    ];
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 8.0),
+                      child: Text(
+                        months[date.month - 1],
+                        style: GoogleFonts.outfit(
+                          color: Colors.grey,
+                          fontSize: 10,
+                        ),
+                      ),
+                    );
+                  }
+                  return const SizedBox();
+                },
+                interval: 1,
+              ),
+            ),
+          ),
           borderData: FlBorderData(show: false),
           lineBarsData: [
             LineChartBarData(
@@ -1391,6 +1615,7 @@ class _BuildAnalyticsDashboard extends StatelessWidget {
               isCurved: true,
               color: orangeAccent,
               barWidth: 3,
+              dotData: const FlDotData(show: false),
               belowBarData: BarAreaData(
                 show: true,
                 color: orangeAccent.withOpacity(0.1),

@@ -25,6 +25,7 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
   Map<String, dynamic>? _currentUserProfile;
   final _networkRepository = NetworkRepository();
   final Map<String, String> _connectionStatuses = {};
+  Set<String> _likedPostIds = {};
 
   @override
   void initState() {
@@ -40,11 +41,9 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
 
       final response = await _supabase
           .from('profiles')
-          .select('*') // Changed to select all to match Profile Screen exactly
+          .select('*')
           .eq('id', user.id)
           .maybeSingle();
-
-      debugPrint('Feed Profile Response: $response'); // Debug log
 
       if (mounted && response != null) {
         setState(() {
@@ -82,8 +81,23 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
         }
       }
 
+      // Fetch liked posts
+      final user = _supabase.auth.currentUser;
+      Set<String> likedIds = {};
+      if (user != null) {
+        final likedResponse = await _supabase
+            .from('post_likes')
+            .select('post_id')
+            .eq('user_id', user.id);
+
+        likedIds = (likedResponse as List)
+            .map((e) => e['post_id'] as String)
+            .toSet();
+      }
+
       setState(() {
         _posts = posts;
+        _likedPostIds = likedIds;
         _isLoading = false;
       });
     } catch (e) {
@@ -134,30 +148,54 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
   }
 
   Future<void> _toggleLike(String postId, int index) async {
-    // Optimistic update
-    final currentLikes = _posts[index]['likes_count'] as int;
-    // final isLiked = false; // TODO: Check if user already liked (need a separate query or join)
-    // For now, simpler implementation: just increment/decrement locally
-    // To do it properly, we need to check 'post_likes' table.
+    final user = _supabase.auth.currentUser;
+    if (user == null) return;
 
-    // We will implement full like logic later. For now, just show animation
+    final isLiked = _likedPostIds.contains(postId);
+    final currentLikes = _posts[index]['likes_count'] as int;
+
+    // Optimistic Update
     setState(() {
-      _posts[index]['likes_count'] = currentLikes + 1;
+      if (isLiked) {
+        _likedPostIds.remove(postId);
+        _posts[index]['likes_count'] = currentLikes > 0 ? currentLikes - 1 : 0;
+      } else {
+        _likedPostIds.add(postId);
+        _posts[index]['likes_count'] = currentLikes + 1;
+      }
     });
 
     try {
-      final user = _supabase.auth.currentUser;
-      if (user != null) {
+      if (isLiked) {
+        // Unlike
+        await _supabase
+            .from('post_likes')
+            .delete()
+            .eq('post_id', postId)
+            .eq('user_id', user.id);
+      } else {
+        // Like
         await _supabase.from('post_likes').insert({
           'post_id': postId,
           'user_id': user.id,
         });
       }
     } catch (e) {
-      // Revert if duplicate or error
+      // Revert on error
       setState(() {
-        _posts[index]['likes_count'] = currentLikes;
+        if (isLiked) {
+          _likedPostIds.add(postId);
+          _posts[index]['likes_count'] = currentLikes;
+        } else {
+          _likedPostIds.remove(postId);
+          _posts[index]['likes_count'] = currentLikes;
+        }
       });
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error updating like: $e')));
+      }
     }
   }
 
@@ -699,7 +737,12 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _buildActionButton(
-                  icon: Icons.thumb_up_alt_outlined,
+                  icon: _likedPostIds.contains(postId)
+                      ? Icons.thumb_up_rounded
+                      : Icons.thumb_up_alt_outlined,
+                  color: _likedPostIds.contains(postId)
+                      ? Colors.blue
+                      : Colors.grey[600]!,
                   label: likesCount > 0 ? '$likesCount Likes' : 'Like',
                   onTap: () => _toggleLike(postId, index),
                 ),
@@ -995,6 +1038,7 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
+    Color color = Colors.grey,
   }) {
     return Expanded(
       // Ensure equal distribution
@@ -1009,11 +1053,7 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center, // Center content
             children: [
-              Icon(
-                icon,
-                size: 18,
-                color: Colors.grey[600],
-              ), // Slightly smaller icon
+              Icon(icon, size: 18, color: color), // Slightly smaller icon
               const SizedBox(width: 6),
               Flexible(
                 // Allow text to shrink/truncate
@@ -1022,7 +1062,7 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                   style: GoogleFonts.outfit(
                     fontSize: 12, // Slightly smaller font
                     fontWeight: FontWeight.w600,
-                    color: Colors.grey[600],
+                    color: color,
                   ),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,

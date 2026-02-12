@@ -16,6 +16,7 @@ class DashboardStatsPanel extends ConsumerStatefulWidget {
 class _DashboardStatsPanelState extends ConsumerState<DashboardStatsPanel> {
   Map<String, dynamic>? _stats;
   bool _isLoading = true;
+  int _applicationsCount = 0; // Local state for direct count
 
   @override
   void initState() {
@@ -28,15 +29,29 @@ class _DashboardStatsPanelState extends ConsumerState<DashboardStatsPanel> {
       final userId = Supabase.instance.client.auth.currentUser?.id;
       if (userId == null) return;
 
-      final data = await Supabase.instance.client
+      // 1. Fetch Stats View (for other metrics)
+      final statsFuture = Supabase.instance.client
           .from('student_stats')
           .select()
           .eq('student_id', userId)
           .maybeSingle();
 
+      // 2. Fetch Direct Application Count (All Statuses)
+      // "application sent == job application applied... and slected" -> All applications
+      final countFuture = Supabase.instance.client
+          .from('job_applications')
+          .count()
+          .eq('student_id', userId);
+
+      final results = await Future.wait<dynamic>([statsFuture, countFuture]);
+
+      final statsData = results[0] as Map<String, dynamic>?;
+      final appCount = results[1] as int;
+
       if (mounted) {
         setState(() {
-          _stats = data;
+          _stats = statsData;
+          _applicationsCount = appCount;
           _isLoading = false;
         });
       }
@@ -56,7 +71,8 @@ class _DashboardStatsPanelState extends ConsumerState<DashboardStatsPanel> {
     }
 
     final data = _stats ?? {};
-    final applicationsCount = data['applications_sent'] ?? 0;
+    // Use the directly fetched count
+    final applicationsCount = _applicationsCount;
     final skillScore = data['skill_score'] ?? 0;
     final assessmentsCount = data['assessments_completed'] ?? 0;
     final coursesCount = data['courses_enrolled'] ?? 0;
@@ -82,12 +98,12 @@ class _DashboardStatsPanelState extends ConsumerState<DashboardStatsPanel> {
                 children: [
                   Expanded(
                     child: _StatCard(
-                      label: 'Applications',
-                      subLabel: 'Sent',
+                      label: 'Job',
+                      subLabel: 'Applications',
                       value: '$applicationsCount',
                       icon: Icons.work_outline,
                       color: Colors.blue,
-                      footer: 'This month',
+                      footer: 'Total',
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -147,12 +163,12 @@ class _DashboardStatsPanelState extends ConsumerState<DashboardStatsPanel> {
           children: [
             Expanded(
               child: _StatCard(
-                label: 'Applications',
-                subLabel: 'Sent',
+                label: 'Job',
+                subLabel: 'Applications',
                 value: '$applicationsCount',
                 icon: Icons.work_outline,
                 color: Colors.blue,
-                footer: 'This month',
+                footer: 'Total',
               ),
             ),
             const SizedBox(width: 16),

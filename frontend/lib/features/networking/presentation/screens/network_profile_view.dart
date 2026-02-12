@@ -66,6 +66,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
 
   String? _organizationId; // For colleges
   String? _organizationLogo; // For displaying college logo in header
+  String? _departmentName;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -252,7 +253,13 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
       try {
         final profileResponse = await _supabase
             .from('profiles')
-            .select('*')
+            .select('''
+              *,
+              student_profiles (
+                *,
+                college_departments (name)
+              )
+            ''')
             .eq('id', widget.userId)
             .maybeSingle();
 
@@ -263,17 +270,39 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             _bio = profileResponse['bio'] ?? "";
             _displayAvatar =
                 profileResponse['profile_photo_url'] ?? _displayAvatar;
-
             _academicHistory = profileResponse['academic_history'] ?? [];
             _portfolioUrl = profileResponse['portfolio_url'];
-
-            // Map Socials/Resume from Profiles as primary/fallback
             _resumeUrl = profileResponse['resume_url'];
             _linkedinUrl = profileResponse['linkedin_url'];
             _githubUrl = profileResponse['github_url'];
           });
 
           _checkConnectionStatus();
+
+          // Process student_profiles data
+          if (role == 'student' &&
+              profileResponse['student_profiles'] != null) {
+            final sp = profileResponse['student_profiles'];
+            // Postgrest may return a list even for 1:1 if relationship is ambiguous
+            final Map<String, dynamic>? spData = (sp is List)
+                ? (sp.isEmpty ? null : sp.first as Map<String, dynamic>)
+                : sp as Map<String, dynamic>;
+
+            if (spData != null && mounted) {
+              setState(() {
+                _studentProfileData = spData;
+                final dept = spData['college_departments'];
+                _departmentName = (dept is List)
+                    ? (dept.isEmpty ? null : dept.first['name'])
+                    : dept?['name'];
+
+                _linkedinUrl ??= spData['linkedin_url'];
+                _githubUrl ??= spData['github_url'];
+                _portfolioUrl ??= spData['portfolio_url'];
+                _resumeUrl ??= spData['resume_url'];
+              });
+            }
+          }
 
           // Fetch College Name if user is student and headline is empty/generic
           if (role == 'student' && profileResponse['organization_id'] != null) {
@@ -287,7 +316,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               if (orgResponse != null && mounted) {
                 setState(() {
                   _organizationLogo = orgResponse['logo_url'];
-                  // Prefer user's custom headline, else show College Name
+                  // Prefer user's custom headline, else show College Name + Department
                   _displayHeadline =
                       (profileResponse['headline'] != null &&
                           profileResponse['headline'].toString().isNotEmpty)
@@ -298,26 +327,6 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             } catch (e) {
               debugPrint('Error fetching college name: $e');
             }
-          }
-        }
-
-        if (role == 'student') {
-          final studentProfileResponse = await _supabase
-              .from('student_profiles')
-              .select('*')
-              .eq('id', widget.userId)
-              .maybeSingle();
-
-          if (studentProfileResponse != null && mounted) {
-            setState(() {
-              _studentProfileData = studentProfileResponse;
-
-              // Social links often duplicated or moved to student_profiles in some schemas
-              _linkedinUrl ??= studentProfileResponse['linkedin_url'];
-              _githubUrl ??= studentProfileResponse['github_url'];
-              _portfolioUrl ??= studentProfileResponse['portfolio_url'];
-              _resumeUrl = studentProfileResponse['resume_url'];
-            });
           }
         }
       } catch (e) {
@@ -874,6 +883,19 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                    if (_departmentName != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8.0),
+                        child: Text(
+                          _departmentName!.toUpperCase(),
+                          style: GoogleFonts.merriweather(
+                            color: Colors.white60,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.8,
+                          ),
                         ),
                       ),
                     Row(
@@ -1620,11 +1642,11 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
     if (_projects.isEmpty) return const Text('No projects available.');
 
     return SizedBox(
-      height: 220,
+      height: 280,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: _projects.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 16),
+        separatorBuilder: (_, __) => const SizedBox(width: 20),
         itemBuilder: (context, index) {
           final project = _projects[index];
           final hasMedia =
@@ -1634,33 +1656,48 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               ? (project['media_urls'] as List).first
               : null;
 
+          final techStack = project['technologies'] is List
+              ? List<String>.from(project['technologies'])
+              : <String>[];
+
+          final githubUrl = project['github_url'] as String?;
+          final demoUrl = project['project_url'] as String?;
+
           return Container(
-            width: 260,
+            width: 280,
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+              border: Border.all(color: Colors.grey.shade100),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Media / Image Section
                 Expanded(
-                  flex: 3,
+                  flex: 12,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: imageUrl != null ? null : Colors.grey[100],
+                      color: imageUrl != null ? null : Colors.grey[50],
                       gradient: imageUrl != null
                           ? null
                           : LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: [
-                                _getProjectColor(index).withOpacity(0.8),
-                                _getProjectColor(index),
+                                _getProjectColor(index).withOpacity(0.1),
+                                _getProjectColor(index).withOpacity(0.2),
                               ],
                             ),
                       borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(15),
+                        top: Radius.circular(20),
                       ),
                       image: imageUrl != null
                           ? DecorationImage(
@@ -1670,34 +1707,116 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                           : null,
                     ),
                     child: imageUrl == null
-                        ? const Center(
-                            child: Icon(Icons.folder_open, color: Colors.grey),
+                        ? Center(
+                            child: Icon(
+                              Icons.folder_open_rounded,
+                              color: _getProjectColor(index),
+                              size: 40,
+                            ),
                           )
                         : null,
                   ),
                 ),
+
+                // Content Section
                 Expanded(
-                  flex: 2,
+                  flex: 16,
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          project['title'] ?? 'Untitled',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                project['title'] ?? 'Untitled',
+                                style: GoogleFonts.outfit(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: AppTheme.textColor,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            // Link Icons Row
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (githubUrl != null && githubUrl.isNotEmpty)
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.code_rounded,
+                                      size: 18,
+                                    ),
+                                    onPressed: () => _launchURL(githubUrl),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                    tooltip: 'GitHub Repo',
+                                    color: Colors.grey[700],
+                                  ),
+                                if (githubUrl != null && demoUrl != null)
+                                  const SizedBox(width: 12),
+                                if (demoUrl != null && demoUrl.isNotEmpty)
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.launch_rounded,
+                                      size: 18,
+                                    ),
+                                    onPressed: () => _launchURL(demoUrl),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                    tooltip: 'Live Demo',
+                                    color: AppTheme.primaryColor,
+                                  ),
+                              ],
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 8),
+
+                        // Tech Stack Chips
+                        if (techStack.isNotEmpty) ...[
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: techStack.take(3).map((tech) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primaryColor.withOpacity(
+                                    0.05,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  tech,
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.primaryColor,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
+
                         Text(
-                          project['description'] ?? '',
+                          project['description'] ?? 'No description provided.',
                           style: GoogleFonts.outfit(
-                            fontSize: 11,
+                            fontSize: 12,
                             color: Colors.grey[600],
+                            height: 1.4,
                           ),
                           maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
@@ -1855,8 +1974,8 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                     MaterialPageRoute(
                       builder: (_) => ChatScreen(
                         targetUserId: widget.userId,
-                        targetUserName: widget.userName,
-                        targetUserAvatar: widget.userAvatar,
+                        targetUserName: _displayName,
+                        targetUserAvatar: _displayAvatar,
                       ),
                     ),
                   );

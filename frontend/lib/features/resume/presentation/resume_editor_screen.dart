@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 import '../data/resume_repository.dart';
+import '../data/resume_providers.dart';
 import 'resume_provider.dart';
 import 'widgets/editor_left_panel.dart';
 import 'widgets/editor_right_panel.dart';
@@ -69,6 +70,8 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
                 final bytes = await template.generatePdf(project);
 
                 await ResumeRepository().uploadResume(bytes: bytes);
+                // Invalidate resume URL so other screens (Job Listing, Resume Hub) update
+                ref.invalidate(resumeUrlProvider);
 
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(

@@ -817,6 +817,12 @@ class _NetworkScreenState extends State<NetworkScreen>
   }
 
   Widget _buildInlineChatWindow() {
+    final identity = _activeChatUser != null
+        ? IdentityHelper.getOrganizationalIdentity(_activeChatUser!)
+        : null;
+    final String displayName = identity?['display_name'] ?? 'Chat';
+    final String? displayAvatar = identity?['avatar_url'];
+
     return Column(
       children: [
         Container(
@@ -831,14 +837,14 @@ class _NetworkScreenState extends State<NetworkScreen>
               const SizedBox(width: 8),
               CircleAvatar(
                 radius: 16,
-                backgroundImage: _activeChatUser?['avatar_url'] != null
-                    ? NetworkImage(_activeChatUser!['avatar_url'])
+                backgroundImage: displayAvatar != null
+                    ? NetworkImage(displayAvatar)
                     : null,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  _activeChatUser?['full_name'] ?? 'Chat',
+                  displayName,
                   style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -849,8 +855,8 @@ class _NetworkScreenState extends State<NetworkScreen>
         Expanded(
           child: ChatScreen(
             targetUserId: _activeChatUserId!,
-            targetUserName: _activeChatUser?['full_name'] ?? 'User',
-            targetUserAvatar: _activeChatUser?['avatar_url'],
+            targetUserName: displayName,
+            targetUserAvatar: displayAvatar,
           ),
         ),
       ],
@@ -858,6 +864,10 @@ class _NetworkScreenState extends State<NetworkScreen>
   }
 
   void _openChat(Map<String, dynamic> user) {
+    final identity = IdentityHelper.getOrganizationalIdentity(user);
+    final String displayName = identity['display_name'] ?? 'User';
+    final String? displayAvatar = identity['avatar_url'];
+
     if (MediaQuery.of(context).size.width > 900) {
       if (mounted) {
         setState(() {
@@ -871,8 +881,8 @@ class _NetworkScreenState extends State<NetworkScreen>
         MaterialPageRoute(
           builder: (_) => ChatScreen(
             targetUserId: user['user_id'] ?? user['id'],
-            targetUserName: user['full_name'] ?? 'User',
-            targetUserAvatar: user['avatar_url'],
+            targetUserName: displayName,
+            targetUserAvatar: displayAvatar,
           ),
         ),
       );

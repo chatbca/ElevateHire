@@ -10,15 +10,23 @@ import 'features/auth/presentation/recruiter_registration_screen.dart';
 import 'features/auth/presentation/email_verification_screen.dart';
 import 'features/student/presentation/student_profile_setup_screen.dart';
 import 'features/student/presentation/student_dashboard_screen.dart';
+import 'features/networking/presentation/screens/network_profile_view.dart';
 import 'features/student/presentation/student_profile_screen.dart';
 import 'features/interview/presentation/interview_landing_screen.dart';
 import 'features/interview/presentation/learning_hub_screen.dart';
+import 'features/student/presentation/course_detail_screen.dart';
+import 'features/student/domain/learning_course.dart';
 import 'features/interview/presentation/question_bank_screen.dart';
 import 'features/interview/presentation/interview_result_screen.dart';
 import 'features/interview/domain/interview_models.dart';
 import 'features/recruiter/presentation/dashboard/recruiter_dashboard_screen.dart';
+import 'features/shared/presentation/widgets/ai_assistant_widget.dart';
+import 'core/navigation/navigation_service.dart';
+import 'features/college/presentation/profile/college_public_profile_screen.dart';
+import 'features/recruiter/presentation/events/recruiter_events_screen.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'core/navigation/route_tracking_observer.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,15 +50,20 @@ void main() async {
   runApp(const ProviderScope(child: ElevateHireApp()));
 }
 
-class ElevateHireApp extends StatelessWidget {
+class ElevateHireApp extends ConsumerWidget {
   const ElevateHireApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
       title: 'ElevateHire - College Dashboard',
+      navigatorKey: NavigationService.navigatorKey,
+      navigatorObservers: [RouteTrackingObserver.instance],
       theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
       initialRoute: '/',
+      builder: (context, child) {
+        return Stack(children: [child!, const AIAssistantWidget()]);
+      },
       routes: {
         '/': (context) => const AuthWrapper(),
         '/login': (context) => const LoginScreen(),
@@ -59,19 +72,82 @@ class ElevateHireApp extends StatelessWidget {
         '/college-register': (context) => const CollegeRegistrationScreen(),
         '/recruiter-register': (context) => const RecruiterRegistrationScreen(),
         '/email-verification': (context) => const EmailVerificationScreen(),
-        '/dashboard': (context) => const AppWrapper(),
+        '/dashboard': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments;
+          if (args is int) {
+            return AppWrapper(initialIndex: args);
+          }
+          return const AppWrapper();
+        },
         '/student-profile-setup': (context) =>
             const StudentProfileSetupScreen(),
-        '/student-dashboard': (context) => const StudentDashboardScreen(),
+        '/student-dashboard': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments;
+          if (args is int) {
+            return StudentDashboardScreen(initialIndex: args);
+          }
+          return const StudentDashboardScreen();
+        },
         '/student-profile': (context) => const StudentProfileScreen(),
         '/interview-prep': (context) => const InterviewLandingScreen(),
         '/interview-learning': (context) => const LearningHubScreen(),
         '/interview-question': (context) => const QuestionBankScreen(),
+        '/network-profile': (context) {
+          final args =
+              ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>?;
+          if (args != null) {
+            return NetworkProfileView(
+              userId: args['userId'],
+              userName: args['userName'] ?? 'User',
+              userAvatar: args['userAvatar'],
+              userRole: args['userRole'] ?? 'student',
+            );
+          }
+          return const Scaffold(
+            body: Center(child: Text("Profile ID missing")),
+          );
+        },
         '/interview-result': (context) {
           final attempt =
               ModalRoute.of(context)!.settings.arguments as InterviewAttempt;
           return InterviewResultScreen(attempt: attempt);
         },
+        '/course-details': (context) {
+          final args =
+              ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>?;
+          if (args != null) {
+            try {
+              final course = LearningCourse.fromJson(args);
+              return CourseDetailScreen(course: course);
+            } catch (e) {
+              return Scaffold(
+                body: Center(child: Text("Error loading course: $e")),
+              );
+            }
+          }
+          return const Scaffold(
+            body: Center(child: Text("Course data missing")),
+          );
+        },
+        '/college-public-profile': (context) {
+          final args =
+              ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>?;
+          if (args != null) {
+            return CollegePublicProfileScreen(
+              organizationId: args['organizationId'],
+              userId: args['userId'] ?? '',
+              userName: args['userName'],
+              userAvatar: args['userAvatar'],
+            );
+          }
+          return const Scaffold(
+            body: Center(child: Text("Organization ID missing")),
+          );
+        },
+        '/recruiter-events': (context) => const RecruiterEventsScreen(),
       },
       debugShowCheckedModeBanner: false,
     );
@@ -110,137 +186,144 @@ class AuthWrapper extends StatelessWidget {
 }
 
 class AppWrapper extends StatelessWidget {
-  const AppWrapper({super.key});
+  final int? initialIndex;
+
+  const AppWrapper({super.key, this.initialIndex});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: FutureBuilder<Map<String, dynamic>?>(
-          future: _getUserProfile(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
+      body: Stack(
+        children: [
+          SafeArea(
+            child: FutureBuilder<Map<String, dynamic>?>(
+              future: _getUserProfile(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-            if (snapshot.hasError || snapshot.data == null) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: Colors.red,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Error loading profile',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Error: ${snapshot.error}',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
+                if (snapshot.hasError || snapshot.data == null) {
+                  return Center(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        ElevatedButton(
-                          onPressed: () {
-                            // Restart the app
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (context) => const AppWrapper(),
-                              ),
-                            );
-                          },
-                          child: const Text('Retry'),
+                        const Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.red,
                         ),
-                        const SizedBox(width: 16),
-                        ElevatedButton(
-                          onPressed: () async {
-                            // Force logout and go to login
-                            await Supabase.instance.client.auth.signOut();
-                            if (context.mounted) {
-                              Navigator.pushNamedAndRemoveUntil(
-                                context,
-                                '/login',
-                                (route) => false,
-                              );
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange,
-                          ),
-                          child: const Text('Logout'),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Error loading profile',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Error: ${snapshot.error}',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            ElevatedButton(
+                              onPressed: () {
+                                // Restart the app
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (context) => const AppWrapper(),
+                                  ),
+                                );
+                              },
+                              child: const Text('Retry'),
+                            ),
+                            const SizedBox(width: 16),
+                            ElevatedButton(
+                              onPressed: () async {
+                                // Force logout and go to login
+                                await Supabase.instance.client.auth.signOut();
+                                if (context.mounted) {
+                                  Navigator.pushNamedAndRemoveUntil(
+                                    context,
+                                    '/login',
+                                    (route) => false,
+                                  );
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.orange,
+                              ),
+                              child: const Text('Logout'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
-              );
-            }
+                  );
+                }
 
-            final profile = snapshot.data!;
-            final role = profile['role'];
-            final profileCompletion = profile['profile_completion'] ?? 0;
-            final isProfileComplete = profile['is_profile_complete'] ?? false;
+                final profile = snapshot.data!;
+                final role = profile['role'];
+                final profileCompletion = profile['profile_completion'] ?? 0;
+                final isProfileComplete =
+                    profile['is_profile_complete'] ?? false;
 
-            // Check if profile needs to be completed
-            if (role == 'student' &&
-                (!isProfileComplete || profileCompletion < 100)) {
-              return const StudentProfileSetupScreen();
-            }
+                // Check if profile needs to be completed
+                if (role == 'student' &&
+                    (!isProfileComplete || profileCompletion < 100)) {
+                  return const StudentProfileSetupScreen();
+                }
 
-            // Route based on user role
-            switch (role) {
-              case 'student':
-                return const StudentDashboardScreen();
-              case 'college':
-              case 'college_admin':
-              case 'admin':
-                return const CollegeDashboardScreen();
-              case 'recruiter':
-              case 'HR':
-                return const RecruiterDashboardScreen();
-              default:
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.warning_rounded,
-                        size: 64,
-                        color: Colors.orange,
+                // Route based on user role
+                switch (role) {
+                  case 'student':
+                    return StudentDashboardScreen(initialIndex: initialIndex);
+                  case 'college':
+                  case 'college_admin':
+                  case 'admin':
+                    return CollegeDashboardScreen(initialIndex: initialIndex);
+                  case 'recruiter':
+                  case 'HR':
+                    return RecruiterDashboardScreen(initialIndex: initialIndex);
+                  default:
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.warning_rounded,
+                            size: 64,
+                            color: Colors.orange,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Unknown user role: $role',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () async {
+                              await Supabase.instance.client.auth.signOut();
+                              if (context.mounted) {
+                                Navigator.pushNamedAndRemoveUntil(
+                                  context,
+                                  '/login',
+                                  (route) => false,
+                                );
+                              }
+                            },
+                            child: const Text('Logout'),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Unknown user role: $role',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () async {
-                          await Supabase.instance.client.auth.signOut();
-                          if (context.mounted) {
-                            Navigator.pushNamedAndRemoveUntil(
-                              context,
-                              '/login',
-                              (route) => false,
-                            );
-                          }
-                        },
-                        child: const Text('Logout'),
-                      ),
-                    ],
-                  ),
-                );
-            }
-          },
-        ),
+                    );
+                }
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

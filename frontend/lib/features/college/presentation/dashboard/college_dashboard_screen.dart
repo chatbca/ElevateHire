@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../../core/theme/app_theme.dart';
 import 'widgets/active_drives_panel.dart';
 import 'widgets/college_sidebar.dart';
-import 'widgets/company_requests_panel.dart';
+
 import 'widgets/dashboard_stats_card.dart';
 // import 'widgets/student_snapshot_panel.dart'; // Can remove if unused, but kept for safe-delete/history
 import 'widgets/college_running_courses_panel.dart';
@@ -29,9 +29,12 @@ import 'manage_learning_courses_screen.dart';
 import '../analytics/college_analytics_screen.dart';
 import '../verification/certificate_verification_screen.dart';
 import '../jobs/placement_management_hub.dart';
+import '../../../shared/presentation/widgets/ai_assistant_widget.dart';
 
 class CollegeDashboardScreen extends ConsumerStatefulWidget {
-  const CollegeDashboardScreen({super.key});
+  final int? initialIndex;
+
+  const CollegeDashboardScreen({super.key, this.initialIndex});
 
   @override
   ConsumerState<CollegeDashboardScreen> createState() =>
@@ -40,7 +43,18 @@ class CollegeDashboardScreen extends ConsumerStatefulWidget {
 
 class _CollegeDashboardScreenState
     extends ConsumerState<CollegeDashboardScreen> {
-  // int _selectedIndex = 0; // REPLACED BY RIVERPOD PROVIDER
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialIndex != null) {
+      Future.microtask(() {
+        ref
+            .read(collegeDashboardIndexProvider.notifier)
+            .setIndex(widget.initialIndex!);
+      });
+    }
+  }
+
   bool _isSidebarCollapsed = false;
   bool _isInit = true; // To track if we've checked screen size
 
@@ -141,6 +155,8 @@ class _CollegeDashboardScreenState
               if (index == 26) {
                 // Logout
                 _handleLogout();
+              } else if (index == 99) {
+                ref.read(aiAssistantProvider.notifier).toggleOpen();
               } else {
                 ref
                     .read(collegeDashboardIndexProvider.notifier)
@@ -657,8 +673,6 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                                     // 4. Drives
                                     const ActiveDrivesPanel(),
                                     const SizedBox(height: 24),
-                                    // 5. Requests
-                                    const CompanyRequestsPanel(),
                                   ],
                                 );
                               } else {
@@ -703,7 +717,6 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                                           const SizedBox(height: 24),
                                           const CollegeRunningCoursesPanel(),
                                           const SizedBox(height: 24),
-                                          const CompanyRequestsPanel(),
                                         ],
                                       ),
                                     ),

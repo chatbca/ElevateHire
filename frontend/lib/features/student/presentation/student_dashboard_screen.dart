@@ -26,9 +26,12 @@ import '../../interview/presentation/practice_arena_screen.dart';
 import 'learning_catalog_screen.dart';
 import 'events/student_events_screen.dart';
 import 'analytics/student_analytics_screen.dart';
+import '../../shared/presentation/widgets/ai_assistant_widget.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
-  const StudentDashboardScreen({super.key});
+  final int? initialIndex;
+
+  const StudentDashboardScreen({super.key, this.initialIndex});
 
   @override
   ConsumerState<StudentDashboardScreen> createState() =>
@@ -38,6 +41,15 @@ class StudentDashboardScreen extends ConsumerStatefulWidget {
 class _StudentDashboardScreenState
     extends ConsumerState<StudentDashboardScreen> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialIndex != null) {
+      _selectedIndex = widget.initialIndex!;
+    }
+  }
+
   bool _isSidebarCollapsed = true;
 
   // Placeholder Screens for navigation
@@ -95,6 +107,9 @@ class _StudentDashboardScreenState
                     onItemSelected: (index) {
                       if (index == 13) {
                         _handleLogout();
+                      } else if (index == 99) {
+                        ref.read(aiAssistantProvider.notifier).toggleOpen();
+                        Navigator.pop(context); // Close drawer
                       } else {
                         setState(() => _selectedIndex = index);
                         Navigator.pop(context); // Close drawer
@@ -133,6 +148,8 @@ class _StudentDashboardScreenState
                   onItemSelected: (index) {
                     if (index == 13) {
                       _handleLogout();
+                    } else if (index == 99) {
+                      ref.read(aiAssistantProvider.notifier).toggleOpen();
                     } else {
                       setState(() => _selectedIndex = index);
                     }
@@ -246,34 +263,50 @@ class _StudentDashboardHomeContentState
         profileResponse,
       );
 
-      // Get organization info if organization_id exists
-      if (profileResponse['organization_id'] != null) {
+      // Fetch student-specific academic profile
+      Map<String, dynamic>? studentProfileData;
+      try {
+        studentProfileData = await Supabase.instance.client
+            .from('student_profiles')
+            .select('*')
+            .eq('id', user.id)
+            .single();
+
+        enrichedProfile.addAll(studentProfileData);
+      } catch (e) {
+        print('Student academic profile not found: $e');
+      }
+
+      // Get organization info if organization_id exists (with fallback to student_profiles)
+      final orgId =
+          profileResponse['organization_id'] ??
+          studentProfileData?['college_id'];
+
+      if (orgId != null) {
         try {
-          print(
-            'Loading organization with ID: ${profileResponse['organization_id']}',
-          );
+          print('Loading organization with ID: $orgId');
           final orgResponse = await Supabase.instance.client
               .from('organizations')
               .select('name, type, logo_url')
-              .eq('id', profileResponse['organization_id'])
+              .eq('id', orgId)
               .single();
           enrichedProfile['organization'] = orgResponse;
           print('Organization loaded: $orgResponse');
         } catch (e) {
           print('Organization not found: $e');
-          // Organization not found, continue without it
         }
-      } else {
-        print('No organization_id found in profile');
       }
 
       // Get department info if department_id exists
-      if (profileResponse['department_id'] != null) {
+      final deptId =
+          studentProfileData?['department_id'] ??
+          profileResponse['department_id'];
+      if (deptId != null) {
         try {
           final deptResponse = await Supabase.instance.client
               .from('college_departments')
               .select('name')
-              .eq('id', profileResponse['department_id'])
+              .eq('id', deptId)
               .single();
           enrichedProfile['college_departments'] = deptResponse;
         } catch (e) {
@@ -282,12 +315,14 @@ class _StudentDashboardHomeContentState
       }
 
       // Get program info if program_id exists
-      if (profileResponse['program_id'] != null) {
+      final programId =
+          studentProfileData?['program_id'] ?? profileResponse['program_id'];
+      if (programId != null) {
         try {
           final programResponse = await Supabase.instance.client
               .from('college_programs')
               .select('name, duration_years')
-              .eq('id', profileResponse['program_id'])
+              .eq('id', programId)
               .single();
           enrichedProfile['college_programs'] = programResponse;
         } catch (e) {
@@ -296,12 +331,14 @@ class _StudentDashboardHomeContentState
       }
 
       // Get batch info if batch_id exists
-      if (profileResponse['batch_id'] != null) {
+      final batchId =
+          studentProfileData?['batch_id'] ?? profileResponse['batch_id'];
+      if (batchId != null) {
         try {
           final batchResponse = await Supabase.instance.client
               .from('college_batches')
               .select('name, start_year, end_year')
-              .eq('id', profileResponse['batch_id'])
+              .eq('id', batchId)
               .single();
           enrichedProfile['college_batches'] = batchResponse;
         } catch (e) {

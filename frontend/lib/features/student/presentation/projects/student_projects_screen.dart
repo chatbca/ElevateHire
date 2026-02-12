@@ -151,11 +151,9 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const AddEditProjectScreen(),
-            ),
+          final result = await showDialog<bool>(
+            context: context,
+            builder: (context) => const AddEditProjectScreen(),
           );
           if (result == true && mounted) {
             _loadProjects();
@@ -394,11 +392,9 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () async {
-            final result = await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => AddEditProjectScreen(project: project),
-              ),
+            final result = await showDialog<bool>(
+              context: context,
+              builder: (context) => AddEditProjectScreen(project: project),
             );
             if (result == true && mounted) {
               _loadProjects();

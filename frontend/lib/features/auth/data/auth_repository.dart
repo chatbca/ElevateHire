@@ -31,14 +31,14 @@ class AuthRepository {
     if (role == 'student' || role == 'faculty') {
       try {
         final emailDomain = email.split('@').last.toLowerCase();
-        final org = await _supabase
+        final orgs = await _supabase
             .from('organizations')
             .select('id')
             .eq('allowed_emails_domain', emailDomain)
-            .maybeSingle();
+            .limit(1);
 
-        if (org != null) {
-          metadata['organization_id'] = org['id'];
+        if (orgs.isNotEmpty) {
+          metadata['organization_id'] = orgs.first['id'];
         }
       } catch (_) {
         // Continue without linking if check fails
@@ -54,36 +54,50 @@ class AuthRepository {
     // For students, create additional profile data after successful signup
     if (response.user != null && role == 'student') {
       try {
-        // Update the profile with student-specific data
-        await _supabase.from('profiles').update({
-          'full_name': additionalData['full_name'],
-          'phone': additionalData['phone'],
-          'organization_id': additionalData['college_id'],
+        // 1. Update the base profile
+        await _supabase
+            .from('profiles')
+            .update({
+              'full_name': additionalData['full_name'],
+              'phone': additionalData['phone'],
+              'organization_id': additionalData['college_id'],
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('id', response.user!.id);
+
+        // 2. Update the student-specific profile (academic details)
+        // Note: Using upsert because a trigger might have already created a basic record
+        await _supabase.from('student_profiles').upsert({
+          'id': response.user!.id,
+          'usn': additionalData['usn'],
+          'college_id': additionalData['college_id']?.toString(),
           'department_id': additionalData['department_id'],
           'program_id': additionalData['program_id'],
           'batch_id': additionalData['batch_id'],
-          'usn': additionalData['usn'],
-          'current_semester': additionalData['current_semester'],
+          'semester': additionalData['current_semester'],
           'cgpa': additionalData['cgpa'],
-          'profile_completion': 30, // Basic info completed
           'updated_at': DateTime.now().toIso8601String(),
-        }).eq('id', response.user!.id);
+        });
 
         // Notify college about new student registration
         if (additionalData['college_id'] != null) {
           try {
-            await _supabase.functions.invoke('notify-college-student-registration', body: {
-              'studentId': response.user!.id,
-              'collegeId': additionalData['college_id'],
-              'studentName': additionalData['full_name'],
-              'studentEmail': email,
-            });
+            await _supabase.functions.invoke(
+              'notify-college-student-registration',
+              body: {
+                'studentId': response.user!.id,
+                'collegeId': additionalData['college_id'],
+                'studentName': additionalData['full_name'],
+                'studentEmail': email,
+              },
+            );
           } catch (e) {
             // Don't fail registration if notification fails
           }
         }
       } catch (e) {
         // Error updating student profile - continue with registration
+        print('Error updating student profile data: $e');
       }
     }
 

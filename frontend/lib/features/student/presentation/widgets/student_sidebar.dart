@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class StudentSidebar extends StatefulWidget {
   final int selectedIndex;
@@ -127,6 +128,14 @@ class _StudentSidebarState extends State<StudentSidebar>
                 const SizedBox(height: 24),
                 _buildSectionHeader('Progress & Analytics', 11),
                 _buildNavItem(12, 'My Analytics', Icons.bar_chart_rounded),
+
+                const SizedBox(height: 24),
+                _buildSectionHeader('AI Assistant', 12),
+                _buildNavItem(
+                  99,
+                  'Ask ElevateAI (Beta)',
+                  Icons.auto_awesome_rounded,
+                ),
               ],
             ),
           ),
@@ -155,31 +164,32 @@ class _StudentSidebarState extends State<StudentSidebar>
       firstChild: Column(
         children: [
           const SizedBox(height: 12),
-          InkWell(
-            onTap: widget.onToggleCollapse,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.grey.shade100, Colors.grey.shade50],
-                ),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+          if (!widget.isMobile)
+            InkWell(
+              onTap: widget.onToggleCollapse,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.grey.shade100, Colors.grey.shade50],
                   ),
-                ],
-              ),
-              child: Icon(
-                Icons.keyboard_double_arrow_right_rounded,
-                color: Colors.grey.shade600,
-                size: 24,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.keyboard_double_arrow_right_rounded,
+                  color: Colors.grey.shade600,
+                  size: 24,
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 8),
           AnimatedBuilder(
             animation: _pulseController,
@@ -205,30 +215,31 @@ class _StudentSidebarState extends State<StudentSidebar>
         child: Column(
           children: [
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 8.0),
-                child: IconButton(
-                  onPressed: widget.onToggleCollapse,
-                  visualDensity: VisualDensity.compact,
-                  icon: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Colors.grey.shade100, Colors.grey.shade50],
+            if (!widget.isMobile)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: IconButton(
+                    onPressed: widget.onToggleCollapse,
+                    visualDensity: VisualDensity.compact,
+                    icon: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Colors.grey.shade100, Colors.grey.shade50],
+                        ),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.keyboard_double_arrow_left_rounded,
-                      color: Colors.grey.shade600,
-                      size: 20,
+                      child: Icon(
+                        Icons.keyboard_double_arrow_left_rounded,
+                        color: Colors.grey.shade600,
+                        size: 20,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
             AnimatedBuilder(
               animation: _pulseController,
               builder: (context, child) {
@@ -452,11 +463,24 @@ class _StudentSidebarState extends State<StudentSidebar>
                                             ? Colors.white
                                             : isDestructive
                                             ? Colors.red.shade400
-                                            : Colors.grey.shade700,
+                                            : (index == 99
+                                                  ? AppTheme.primaryColor
+                                                  : Colors.grey.shade700),
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
+                                  if (index == 99 && !isSelected)
+                                    Icon(
+                                          Icons.bolt_rounded,
+                                          size: 14,
+                                          color: AppTheme.primaryColor
+                                              .withOpacity(0.5),
+                                        )
+                                        .animate(onPlay: (c) => c.repeat())
+                                        .fade(duration: 1000.ms)
+                                        .then()
+                                        .fade(duration: 1000.ms),
                                   if (isSelected)
                                     AnimatedBuilder(
                                       animation: _pulseController,

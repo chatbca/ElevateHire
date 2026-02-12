@@ -29,6 +29,7 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
   Map<String, dynamic>? _userProfile;
   List<Map<String, dynamic>> _userPosts = [];
   String _displayName = '';
+  String? _displayAvatar;
 
   @override
   void initState() {
@@ -77,6 +78,7 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
           _userProfile = profileData;
           _userPosts = List<Map<String, dynamic>>.from(postsData);
           _displayName = identity['display_name'] ?? widget.userName;
+          _displayAvatar = identity['avatar_url'] ?? widget.userAvatar;
           _isLoading = false;
         });
       }
@@ -186,8 +188,8 @@ class _UserProfilePreviewScreenState extends State<UserProfilePreviewScreen> {
                   MaterialPageRoute(
                     builder: (context) => ChatScreen(
                       targetUserId: widget.userId,
-                      targetUserName: widget.userName,
-                      targetUserAvatar: widget.userAvatar,
+                      targetUserName: _displayName,
+                      targetUserAvatar: _displayAvatar,
                     ),
                   ),
                 );

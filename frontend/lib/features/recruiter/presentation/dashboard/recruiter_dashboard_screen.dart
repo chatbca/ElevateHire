@@ -12,6 +12,7 @@ import '../applications/applications_screen.dart';
 import '../applications/resume_screening_screen.dart';
 import '../students/student_search_screen.dart';
 import '../../../college/presentation/dashboard/manage_learning_courses_screen.dart';
+import '../../../shared/presentation/widgets/ai_assistant_widget.dart';
 
 // Placeholder screens for features not yet fully implemented
 
@@ -47,7 +48,9 @@ class RecruiterCoursesScreen extends StatelessWidget {
 }
 
 class RecruiterDashboardScreen extends ConsumerStatefulWidget {
-  const RecruiterDashboardScreen({super.key});
+  final int? initialIndex;
+
+  const RecruiterDashboardScreen({super.key, this.initialIndex});
 
   @override
   ConsumerState<RecruiterDashboardScreen> createState() =>
@@ -57,6 +60,15 @@ class RecruiterDashboardScreen extends ConsumerStatefulWidget {
 class _RecruiterDashboardScreenState
     extends ConsumerState<RecruiterDashboardScreen> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialIndex != null) {
+      _selectedIndex = widget.initialIndex!;
+    }
+  }
+
   bool _isSidebarCollapsed = true;
 
   List<Widget> get _screens => [
@@ -117,6 +129,9 @@ class _RecruiterDashboardScreenState
                     onItemSelected: (index) {
                       if (index == 8) {
                         _handleLogout();
+                      } else if (index == 99) {
+                        ref.read(aiAssistantProvider.notifier).toggleOpen();
+                        Navigator.pop(context);
                       } else {
                         setState(() => _selectedIndex = index);
                         Navigator.pop(context);
@@ -138,6 +153,8 @@ class _RecruiterDashboardScreenState
                   onItemSelected: (index) {
                     if (index == 8) {
                       _handleLogout();
+                    } else if (index == 99) {
+                      ref.read(aiAssistantProvider.notifier).toggleOpen();
                     } else {
                       setState(() => _selectedIndex = index);
                     }

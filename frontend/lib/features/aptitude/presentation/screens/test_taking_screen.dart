@@ -163,7 +163,6 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = AppTheme.primaryColor;
     final questions = widget.attempt.questions;
     final currentQuestion = questions[_currentQuestionIndex];
 
@@ -172,18 +171,18 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
         final shouldExit = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Quit Test?'),
+            title: const Text('Quit Arena?'),
             content: const Text(
-              'Your progress will be saved, but the timer will continue running.',
+              'Your progress will be saved, but you will lose the current momentum.',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: const Text('Stay & Fight'),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Quit'),
+                child: const Text('Quit Arena'),
               ),
             ],
           ),
@@ -191,161 +190,286 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
         return shouldExit ?? false;
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Column(
-            children: [
-              // Top Bar: Timer & Progress
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.timer_outlined,
-                          color: _timeRemainingSeconds < 60
-                              ? Colors.red
-                              : Colors.grey[700],
+        backgroundColor: Colors.transparent,
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.grey[50]!,
+                AppTheme.primaryColor.withOpacity(0.05),
+                Colors.purple.withOpacity(0.05),
+              ],
+            ),
+          ),
+          child: SafeArea(
+            child: Column(
+              children: [
+                // Top Bar: Timer & Progress (Glassmorphism inspired)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.8),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Timer
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _formatTime(_timeRemainingSeconds),
-                          style: GoogleFonts.jetBrainsMono(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: _timeRemainingSeconds < 60
-                                ? Colors.red
-                                : Colors.black87,
+                        decoration: BoxDecoration(
+                          color: _timeRemainingSeconds < 60
+                              ? Colors.red.withOpacity(0.1)
+                              : Colors.blue.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.timer_outlined,
+                              size: 20,
+                              color: _timeRemainingSeconds < 60
+                                  ? Colors.red
+                                  : AppTheme.primaryColor,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              _formatTime(_timeRemainingSeconds),
+                              style: GoogleFonts.jetBrainsMono(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: _timeRemainingSeconds < 60
+                                    ? Colors.red
+                                    : Colors.black87,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Progress
+                      Column(
+                        children: [
+                          Text(
+                            'Question',
+                            style: GoogleFonts.outfit(
+                              fontSize: 12,
+                              color: Colors.grey[500],
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1,
+                            ),
+                          ),
+                          Text(
+                            '${_currentQuestionIndex + 1}/${questions.length}',
+                            style: GoogleFonts.outfit(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.textColor,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Submit
+                      TextButton(
+                        onPressed: _submitTest,
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.green.withOpacity(0.1),
+                          foregroundColor: Colors.green,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                      ],
-                    ),
-                    Text(
-                      '${_currentQuestionIndex + 1}/${questions.length}',
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey[700],
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: _submitTest,
-                      icon: const Icon(Icons.check_circle_outline, size: 18),
-                      label: const Text('Submit'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.green,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 2),
-              LinearProgressIndicator(
-                value: (_currentQuestionIndex + 1) / questions.length,
-                backgroundColor: Colors.grey[200],
-                valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
-                minHeight: 4,
-              ),
-
-              // Question Area
-              Expanded(
-                child: PageView.builder(
-                  controller: _pageController,
-                  physics:
-                      const NeverScrollableScrollPhysics(), // Disable swipe to enforce flow/buttons
-                  onPageChanged: _onPageChanged,
-                  itemCount: questions.length,
-                  itemBuilder: (context, index) {
-                    return _buildQuestionPage(questions[index]);
-                  },
-                ),
-              ),
-
-              // Bottom Navigation
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: Colors.grey[200]!)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Previous
-                    if (_currentQuestionIndex > 0)
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          _pageController.previousPage(
-                            duration: 300.ms,
-                            curve: Curves.easeOut,
-                          );
-                        },
-                        icon: const Icon(Icons.arrow_back),
-                        label: const Text('Previous'),
-                      )
-                    else
-                      const SizedBox(width: 100),
-
-                    // Mark for Review
-                    IconButton(
-                      onPressed: _toggleReview,
-                      icon: Icon(
-                        _markedForReview.contains(currentQuestion.id)
-                            ? Icons.flag
-                            : Icons.flag_outlined,
-                        color: _markedForReview.contains(currentQuestion.id)
-                            ? Colors.orange
-                            : Colors.grey,
-                      ),
-                      tooltip: 'Mark for Review',
-                    ),
-
-                    // Next
-                    if (_currentQuestionIndex < questions.length - 1)
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          _pageController.nextPage(
-                            duration: 300.ms,
-                            curve: Curves.easeOut,
-                          );
-                        },
-                        icon: const Icon(Icons.arrow_forward),
-                        label: const Text('Next'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          foregroundColor: Colors.white,
-                        ),
-                      )
-                    else
-                      ElevatedButton.icon(
-                        onPressed: _submitTest,
-                        icon: const Icon(Icons.check),
-                        label: const Text('Submit Test'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
+                        child: const Row(
+                          children: [
+                            Text(
+                              'FINISH',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            SizedBox(width: 4),
+                            Icon(Icons.check_circle_outline, size: 18),
+                          ],
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: LinearProgressIndicator(
+                      value: (_currentQuestionIndex + 1) / questions.length,
+                      backgroundColor: Colors.white,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppTheme.primaryColor,
+                      ),
+                      minHeight: 6,
+                    ),
+                  ),
+                ),
+
+                // Question Area
+                Expanded(
+                  child: PageView.builder(
+                    controller: _pageController,
+                    physics: const NeverScrollableScrollPhysics(),
+                    onPageChanged: _onPageChanged,
+                    itemCount: questions.length,
+                    itemBuilder: (context, index) {
+                      return _buildQuestionPage(questions[index]);
+                    },
+                  ),
+                ),
+
+                // Bottom Navigation
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(32),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 30,
+                        offset: const Offset(0, -10),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      // Previous
+                      if (_currentQuestionIndex > 0)
+                        IconButton(
+                          onPressed: () {
+                            _pageController.previousPage(
+                              duration: 400.ms,
+                              curve: Curves.easeOutCubic,
+                            );
+                          },
+                          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.grey[100],
+                            padding: const EdgeInsets.all(16),
+                          ),
+                        )
+                      else
+                        const SizedBox(width: 48),
+
+                      const SizedBox(width: 16),
+
+                      // Mark for Review
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _toggleReview,
+                          icon: Icon(
+                            _markedForReview.contains(currentQuestion.id)
+                                ? Icons.flag_rounded
+                                : Icons.flag_outlined,
+                            size: 20,
+                          ),
+                          label: Text(
+                            _markedForReview.contains(currentQuestion.id)
+                                ? 'Flagged'
+                                : 'Review Later',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor:
+                                _markedForReview.contains(currentQuestion.id)
+                                ? Colors.orange
+                                : Colors.grey[600],
+                            side: BorderSide(
+                              color:
+                                  _markedForReview.contains(currentQuestion.id)
+                                  ? Colors.orange
+                                  : Colors.grey[300]!,
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 16),
+
+                      // Next
+                      if (_currentQuestionIndex < questions.length - 1)
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            _pageController.nextPage(
+                              duration: 400.ms,
+                              curve: Curves.easeOutCubic,
+                            );
+                          },
+                          icon: const Icon(Icons.arrow_forward_rounded),
+                          label: const Text('NEXT'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryColor,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 16,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            elevation: 0,
+                          ),
+                        )
+                      else
+                        ElevatedButton.icon(
+                          onPressed: _submitTest,
+                          icon: const Icon(Icons.check_rounded),
+                          label: const Text('SUBMIT'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 16,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            elevation: 0,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -354,97 +478,135 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
 
   Widget _buildQuestionPage(AptitudeQuestion question) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            question.questionText,
-            style: GoogleFonts.outfit(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
-              height: 1.5,
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 32),
+            child: Text(
+              question.questionText,
+              style: GoogleFonts.outfit(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textColor,
+                height: 1.5,
+              ),
+            ),
+          ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.1),
+
+          const SizedBox(height: 40),
+
+          Text(
+            'SELECT THE CORRECT OPTION',
+            style: GoogleFonts.outfit(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey[500],
+              letterSpacing: 1.2,
+            ),
+          ).animate().fadeIn(delay: 200.ms),
+
+          const SizedBox(height: 16),
+
           ...List.generate(question.options.length, (index) {
             final option = question.options[index];
             final isSelected = _answers[question.id] == index;
 
             return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: InkWell(
-                onTap: () => _selectAnswer(question.id, index),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppTheme.primaryColor.withOpacity(0.1)
-                        : Colors.white,
-                    border: Border.all(
-                      color: isSelected
-                          ? AppTheme.primaryColor
-                          : Colors.grey[300]!,
-                      width: isSelected ? 2 : 1,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: InkWell(
+                    onTap: () => _selectAnswer(question.id, index),
+                    borderRadius: BorderRadius.circular(20),
+                    child: AnimatedContainer(
+                      duration: 250.ms,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppTheme.primaryColor.withOpacity(0.12)
+                            : Colors.white,
+                        border: Border.all(
                           color: isSelected
                               ? AppTheme.primaryColor
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: isSelected
-                                ? AppTheme.primaryColor
-                                : Colors.grey[400]!,
-                            width: 2,
-                          ),
-                          shape: BoxShape.circle,
+                              : Colors.grey[200]!,
+                          width: 2,
                         ),
-                        child: isSelected
-                            ? const Icon(
-                                Icons.check,
-                                size: 16,
-                                color: Colors.white,
-                              )
-                            : Center(
-                                child: Text(
-                                  String.fromCharCode(65 + index), // A, B, C, D
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.grey[600],
-                                    fontSize: 12,
-                                  ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: isSelected
+                            ? [
+                                BoxShadow(
+                                  color: AppTheme.primaryColor.withOpacity(0.1),
+                                  blurRadius: 15,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ]
+                            : [],
+                      ),
+                      child: Row(
+                        children: [
+                          AnimatedContainer(
+                            duration: 250.ms,
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppTheme.primaryColor
+                                  : Colors.grey[50],
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Text(
+                                String.fromCharCode(65 + index),
+                                style: GoogleFonts.outfit(
+                                  fontWeight: FontWeight.bold,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : Colors.grey[600],
+                                  fontSize: 16,
                                 ),
                               ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Text(
-                          option,
-                          style: GoogleFonts.outfit(
-                            fontSize: 16,
-                            color: isSelected
-                                ? AppTheme.primaryColor
-                                : Colors.black87,
-                            fontWeight: isSelected
-                                ? FontWeight.w500
-                                : FontWeight.normal,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              option,
+                              style: GoogleFonts.outfit(
+                                fontSize: 17,
+                                color: isSelected
+                                    ? AppTheme.primaryColor
+                                    : AppTheme.textColor,
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (isSelected)
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppTheme.primaryColor,
+                              size: 24,
+                            ).animate().scale(),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            );
+                )
+                .animate()
+                .fadeIn(delay: (300 + (index * 100)).ms)
+                .slideX(begin: 0.1);
           }),
         ],
       ),

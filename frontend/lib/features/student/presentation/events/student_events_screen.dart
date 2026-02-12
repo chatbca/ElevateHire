@@ -90,70 +90,160 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
     );
 
     return Scaffold(
-      backgroundColor: Colors.grey[50], // Match dashboard background
+      backgroundColor: Colors.white,
       body: Column(
         children: [
           // Header & Search
           Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
+            width: double.infinity,
+            padding: const EdgeInsets.only(
+              top: 48,
+              left: 24,
+              right: 24,
+              bottom: 24,
+            ),
+            decoration: AppTheme.gradientBackground.copyWith(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(32),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Events & Opportunities',
-                  style: GoogleFonts.outfit(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textColor,
-                  ),
-                ),
-                Text(
-                  'Discover hackathons, workshops, and more to boost your skills.',
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _searchController,
-                  onChanged: (val) => setState(() => _searchQuery = val),
-                  decoration: InputDecoration(
-                    hintText: 'Search events...',
-                    prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: Colors.grey[100],
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          if (MediaQuery.of(context).size.width < 900)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: IconButton(
+                                onPressed: () {
+                                  Scaffold.of(context).openDrawer();
+                                },
+                                icon: const Icon(
+                                  Icons.menu_rounded,
+                                  color: AppTheme.textColor,
+                                  size: 28,
+                                ),
+                              ),
+                            ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Events Hub',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.textColor,
+                                  ),
+                                ),
+                                Text(
+                                  'Expand your horizons',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 16,
+                                    color: AppTheme.textColor.withOpacity(0.7),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primaryColor.withOpacity(0.2),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.calendar_month_rounded,
+                        color: AppTheme.primaryColor,
+                        size: 28,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                // Glassmorphism Search
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.6),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.4),
+                      width: 1,
+                    ),
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) => setState(() => _searchQuery = val),
+                    style: GoogleFonts.outfit(color: AppTheme.textColor),
+                    decoration: InputDecoration(
+                      hintText: 'Search hackathons, workshops...',
+                      hintStyle: GoogleFonts.outfit(
+                        color: AppTheme.textColor.withOpacity(0.5),
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: AppTheme.primaryColor.withOpacity(0.7),
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 15,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 TabBar(
                   controller: _tabController,
                   isScrollable: true,
-                  labelColor: AppTheme.primaryColor,
-                  unselectedLabelColor: Colors.grey[600],
-                  indicatorColor: AppTheme.primaryColor,
-                  indicatorSize: TabBarIndicatorSize.label,
-                  labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+                  labelColor: Colors.white,
+                  unselectedLabelColor: AppTheme.textColor.withOpacity(0.6),
+                  indicator: BoxDecoration(
+                    color: AppTheme.primaryColor,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  labelStyle: GoogleFonts.outfit(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                  unselectedLabelStyle: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                  ),
                   tabs: _tabs
-                      .map((t) => Tab(text: t.replaceAll('_', ' ')))
+                      .map(
+                        (t) => Tab(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(t.replaceAll('_', ' ')),
+                          ),
+                        ),
+                      )
                       .toList(),
                 ),
               ],
@@ -183,12 +273,32 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                     ),
                   );
                 }
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: events.length,
-                  itemBuilder: (context, index) {
-                    final event = events[index];
-                    return _buildEventCard(event);
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth > 900) {
+                      return GridView.builder(
+                        padding: const EdgeInsets.all(24),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 24,
+                              mainAxisSpacing: 24,
+                              mainAxisExtent: 220,
+                            ),
+                        itemCount: events.length,
+                        itemBuilder: (context, index) {
+                          return _buildEventCard(events[index]);
+                        },
+                      );
+                    }
+                    return ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: events.length,
+                      itemBuilder: (context, index) {
+                        final event = events[index];
+                        return _buildEventCard(event);
+                      },
+                    );
                   },
                 );
               },
@@ -207,146 +317,232 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
     final type = (event['event_type'] ?? 'Event').toString().toUpperCase();
     final isRegistered = event['is_registered'] == true;
 
+    // Month name map
+    final months = [
+      'JAN',
+      'FEB',
+      'MAR',
+      'APR',
+      'MAY',
+      'JUN',
+      'JUL',
+      'AUG',
+      'SEP',
+      'OCT',
+      'NOV',
+      'DEC',
+    ];
+
     // Determine color based on type
     Color typeColor = Colors.blue;
-    if (type == 'HACKATHON') typeColor = Colors.orange;
-    if (type == 'WORKSHOP') typeColor = Colors.green;
-    if (type == 'WEBINAR') typeColor = Colors.purple;
+    IconData typeIcon = Icons.event;
+    if (type == 'HACKATHON') {
+      typeColor = Colors.orange;
+      typeIcon = Icons.code_rounded;
+    } else if (type == 'WORKSHOP') {
+      typeColor = Colors.green;
+      typeIcon = Icons.construction_rounded;
+    } else if (type == 'WEBINAR') {
+      typeColor = Colors.purple;
+      typeIcon = Icons.video_camera_front_rounded;
+    } else if (type == 'COMPETITION') {
+      typeColor = Colors.red;
+      typeIcon = Icons.emoji_events_rounded;
+    }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+      margin: const EdgeInsets.only(bottom: 20),
+      decoration: AppTheme.clayDecoration.copyWith(
+        borderRadius: BorderRadius.circular(24),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Banner/Color Strip
-          Container(
-            height: 8,
-            decoration: BoxDecoration(
-              color: typeColor,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Calendar Block
+              Container(
+                width: 80,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [typeColor.withOpacity(0.8), typeColor],
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: typeColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        type,
-                        style: GoogleFonts.outfit(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: typeColor,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    Icon(
-                      isOnline ? Icons.wifi : Icons.location_on,
-                      size: 14,
-                      color: Colors.grey[500],
-                    ),
-                    const SizedBox(width: 4),
                     Text(
-                      isOnline ? 'Online' : (event['venue'] ?? 'TBA'),
+                      months[startDate.month - 1],
                       style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: Colors.grey[500],
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    Text(
+                      '${startDate.day}',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 32,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      width: 24,
+                      height: 2,
+                      color: Colors.white.withOpacity(0.5),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${startDate.year}',
+                      style: GoogleFonts.outfit(
+                        color: Colors.white.withOpacity(0.8),
+                        fontWeight: FontWeight.w500,
+                        fontSize: 11,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  event['title'] ?? 'Untitled Event',
-                  style: GoogleFonts.outfit(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  event['description'] ?? 'No description provided.',
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    color: Colors.grey[600],
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 16),
-                const Divider(),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_today_rounded,
-                          size: 16,
-                          color: Colors.grey[600],
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${startDate.day}/${startDate.month}/${startDate.year}',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.w500,
-                            color: Colors.grey[800],
+              ),
+              // Main Content
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            isOnline
+                                ? Icons.videocam_rounded
+                                : Icons.location_on_rounded,
+                            size: 14,
+                            color: AppTheme.primaryColor,
                           ),
-                        ),
-                      ],
-                    ),
-                    FilledButton.icon(
-                      onPressed: isRegistered
-                          ? null
-                          : () => _registerForEvent(event['id']),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: isRegistered
-                            ? Colors.green
-                            : AppTheme.primaryColor,
-                        disabledBackgroundColor: Colors.green.withOpacity(0.7),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              isOnline
+                                  ? 'Online Event'
+                                  : (event['venue'] ?? 'TBA'),
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.grey[600],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Icon(
+                            typeIcon,
+                            size: 16,
+                            color: typeColor.withOpacity(0.3),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        event['title'] ?? 'Untitled Event',
+                        style: GoogleFonts.outfit(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textColor,
                         ),
                       ),
-                      icon: Icon(
-                        isRegistered ? Icons.check_circle : Icons.how_to_reg,
-                        size: 18,
+                      const SizedBox(height: 4),
+                      Text(
+                        event['description'] ?? 'No description provided.',
+                        style: GoogleFonts.outfit(
+                          fontSize: 13,
+                          color: Colors.grey[600],
+                          height: 1.4,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      label: Text(isRegistered ? 'Registered' : 'Register'),
-                    ),
-                  ],
+                      const Spacer(),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Container(
+                              height: 38,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: isRegistered
+                                      ? null
+                                      : LinearGradient(
+                                          colors: [
+                                            AppTheme.primaryColor,
+                                            AppTheme.primaryColor.withOpacity(
+                                              0.8,
+                                            ),
+                                          ],
+                                        ),
+                                  color: isRegistered
+                                      ? Colors.green.withOpacity(0.1)
+                                      : null,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: ElevatedButton(
+                                  onPressed: isRegistered
+                                      ? null
+                                      : () => _registerForEvent(event['id']),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.transparent,
+                                    shadowColor: Colors.transparent,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        isRegistered
+                                            ? Icons.check_circle_rounded
+                                            : Icons.flash_on_rounded,
+                                        size: 16,
+                                        color: isRegistered
+                                            ? Colors.green
+                                            : Colors.white,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        isRegistered
+                                            ? 'Registered'
+                                            : 'Register Now',
+                                        style: GoogleFonts.outfit(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                          color: isRegistered
+                                              ? Colors.green
+                                              : Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

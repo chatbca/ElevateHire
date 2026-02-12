@@ -33,7 +33,8 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -42,142 +43,224 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header
-            Center(
-              child: Container(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.grey[50]!,
+              moduleColor.withOpacity(0.05),
+              Colors.purple.withOpacity(0.05),
+            ],
+          ),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 100, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header section
+              Center(
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(32),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: moduleColor.withOpacity(0.2),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        widget.module.icon ?? '📝',
+                        style: const TextStyle(fontSize: 64),
+                      ),
+                    ).animate().scale(
+                      curve: Curves.easeOutBack,
+                      duration: 600.ms,
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      widget.module.name,
+                      style: GoogleFonts.outfit(
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textColor,
+                      ),
+                    ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2),
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Text(
+                        widget.module.description,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.outfit(
+                          fontSize: 18,
+                          color: Colors.grey[600],
+                          height: 1.4,
+                        ),
+                      ),
+                    ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.1),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 48),
+
+              // Start Practice Card
+              Container(
                 padding: const EdgeInsets.all(32),
                 decoration: BoxDecoration(
-                  color: moduleColor.withOpacity(0.1),
-                  shape: BoxShape.circle,
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(color: Colors.white, width: 2),
                 ),
-                child: Text(
-                  widget.module.icon ?? '📝',
-                  style: const TextStyle(fontSize: 64),
-                ),
-              ).animate().scale(curve: Curves.easeOutBack),
-            ),
-            const SizedBox(height: 24),
-            Center(
-              child: Text(
-                widget.module.name,
-                style: GoogleFonts.outfit(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textColor,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: Text(
-                widget.module.description,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.outfit(
-                  fontSize: 16,
-                  color: Colors.grey[600],
-                ),
-              ),
-            ),
-            const SizedBox(height: 48),
-
-            // Start Practice Card
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: AppTheme.clayDecoration.copyWith(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: moduleColor.withOpacity(0.3),
-                  width: 2,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Start Practice Test',
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textColor,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Select Difficulty',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: widget.module.difficultyLevels.map((difficulty) {
-                      final isSelected = _selectedDifficulty == difficulty;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 12),
-                        child: ChoiceChip(
-                          label: Text(
-                            difficulty[0].toUpperCase() +
-                                difficulty.substring(1),
-                            style: TextStyle(
-                              color: isSelected ? Colors.white : Colors.black87,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                            ),
-                          ),
-                          selected: isSelected,
-                          onSelected: (selected) {
-                            if (selected)
-                              setState(() => _selectedDifficulty = difficulty);
-                          },
-                          selectedColor: moduleColor,
-                          backgroundColor: Colors.grey[100],
-                          side: BorderSide.none,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(30),
+                  child: Container(
+                    padding: const EdgeInsets.all(32),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 30,
+                          offset: const Offset(0, 10),
                         ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 32),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton(
-                      onPressed: _isStarting ? null : _startTest,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: moduleColor,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: _isStarting
-                          ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text(
-                              'Start Test',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: moduleColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.bolt_rounded,
+                                color: moduleColor,
+                                size: 24,
                               ),
                             ),
+                            const SizedBox(width: 16),
+                            Text(
+                              'Practice Configuration',
+                              style: GoogleFonts.outfit(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.textColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+                        Text(
+                          'SELECT DIFFICULTY',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey[500],
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: widget.module.difficultyLevels.map((
+                            difficulty,
+                          ) {
+                            final isSelected =
+                                _selectedDifficulty == difficulty;
+                            return InkWell(
+                              onTap: () => setState(
+                                () => _selectedDifficulty = difficulty,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              child: AnimatedContainer(
+                                duration: 200.ms,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 16,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? moduleColor
+                                      : Colors.grey[50],
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? moduleColor
+                                        : Colors.grey[200]!,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Text(
+                                  difficulty.toUpperCase(),
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Colors.grey[600],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 40),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 60,
+                          child: ElevatedButton(
+                            onPressed: _isStarting ? null : _startTest,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: moduleColor,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: _isStarting
+                                ? const CircularProgressIndicator(
+                                    color: Colors.white,
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Text(
+                                        'Start Arena Battle',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      const Icon(Icons.arrow_forward_rounded),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ).animate().slideY(begin: 0.2, end: 0, delay: 200.ms),
-          ],
+                ),
+              ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1),
+            ],
+          ),
         ),
       ),
     );

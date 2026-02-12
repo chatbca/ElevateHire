@@ -152,26 +152,47 @@ class _SkillScoreDetailScreenState extends State<SkillScoreDetailScreen> {
                       children: breakdown.map<Widget>((item) {
                         final val = item['score'] ?? 0;
                         final label = item['label'] ?? '';
-                        // Parse color logic simplified for demo
-                        // You can parse hex if needed, for now using dynamic colors or default
+                        final colorString = item['color'] ?? '0xFF2196F3';
+                        final color = Color(int.parse(colorString));
+
                         return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
                           title: Text(
                             label,
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          trailing: Text(
-                            '+$val',
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.bold,
-                              color: val > 0 ? Colors.green : Colors.grey,
                               fontSize: 16,
                             ),
                           ),
-                          leading: const CircleAvatar(
-                            radius: 4,
-                            backgroundColor: Colors.blue, // Simplified color
+                          trailing: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              '$val pts',
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                color: color,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                          leading: CircleAvatar(
+                            radius: 18,
+                            backgroundColor: color.withValues(alpha: 0.2),
+                            child: Icon(
+                              _getIconForLabel(label),
+                              color: color,
+                              size: 18,
+                            ),
                           ),
                         );
                       }).toList(),
@@ -234,5 +255,15 @@ class _SkillScoreDetailScreenState extends State<SkillScoreDetailScreen> {
         ),
       ),
     );
+  }
+
+  IconData _getIconForLabel(String label) {
+    if (label.contains('Certifications')) return Icons.verified;
+    if (label.contains('Projects')) return Icons.code;
+    if (label.contains('Aptitude')) return Icons.quiz;
+    if (label.contains('Assessments')) return Icons.assignment_turned_in;
+    if (label.contains('Events')) return Icons.event;
+    if (label.contains('Interviews')) return Icons.video_camera_front;
+    return Icons.star;
   }
 }
