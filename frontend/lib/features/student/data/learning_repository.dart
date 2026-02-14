@@ -593,6 +593,87 @@ class SupabaseLearningRepository {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getPendingAssessmentsForStudent() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return [];
+
+    try {
+      // 1. Get enrolled course IDs
+      final enrollments = await _client
+          .from('student_course_enrollments')
+          .select('course_id')
+          .eq('student_id', userId);
+
+      if ((enrollments as List).isEmpty) return [];
+
+      final courseIds = enrollments.map((e) => e['course_id']).toList();
+
+      // 2. Get Section IDs for these courses
+      // We also fetch course title for display
+      final sectionsResponse = await _client
+          .from('learning_course_sections')
+          .select('id, course_id, course:learning_courses(title)')
+          .inFilter('course_id', courseIds);
+
+      final sections = sectionsResponse as List<dynamic>;
+      if (sections.isEmpty) return [];
+
+      final sectionIds = sections.map((s) => s['id']).toList();
+      final sectionMap = {for (var s in sections) s['id']: s};
+
+      // 3. Get all assessment lectures for these sections
+      final response = await _client
+          .from('learning_course_lectures')
+          .select('*')
+          .inFilter('section_id', sectionIds)
+          .inFilter('content_type', ['assignment', 'quiz']);
+
+      final assessments = response as List<dynamic>;
+      if (assessments.isEmpty) return [];
+
+      // 4. Filter out completed ones
+      final lectureIds = assessments.map((a) => a['id']).toList();
+
+      final progress = await _client
+          .from('student_lecture_progress')
+          .select('lecture_id')
+          .eq('student_id', userId)
+          .eq('is_completed', true)
+          .inFilter('lecture_id', lectureIds);
+
+      final completedLectureIds = (progress as List)
+          .map((p) => p['lecture_id'])
+          .toSet();
+
+      final pendingAssessments = assessments
+          .where((a) {
+            return !completedLectureIds.contains(a['id']);
+          })
+          .map((a) {
+            final section = sectionMap[a['section_id']];
+            return {
+              'id': a['content_url'], // The actual assessment ID
+              'lecture_id': a['id'],
+              'title': a['title'],
+              'course_title': section != null
+                  ? section['course']['title']
+                  : 'Unknown Course',
+              'course_id': section != null
+                  ? section['course_id']
+                  : '', // Added course_id
+              'duration_minutes': a['duration_minutes'],
+              'type': 'system_2', // Marker to distinguish from System 1
+            };
+          })
+          .toList();
+
+      return pendingAssessments;
+    } catch (e) {
+      print('Error fetching pending assessments: $e');
+      return [];
+    }
+  }
+
   // ============================================
   // PROGRESS TRACKING
   // ============================================

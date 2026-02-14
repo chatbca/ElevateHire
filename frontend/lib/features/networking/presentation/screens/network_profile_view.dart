@@ -515,7 +515,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                             const SizedBox(width: 24),
                             Expanded(
                               flex: 3,
-                              child: _buildCompactLatestCertificate(),
+                              child: _buildSkillsAndInterestsCard(),
                             ),
                           ],
                         ),
@@ -595,8 +595,8 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                               _buildEducationSection(),
                             ),
                             const SizedBox(height: 32),
-                            if (_certificates.isNotEmpty) ...[
-                              _buildCompactLatestCertificate(),
+                            if (_studentProfileData != null) ...[
+                              _buildSkillsAndInterestsCard(),
                               const SizedBox(height: 32),
                             ],
                             if (_selectedJobs.isNotEmpty) ...[
@@ -2567,87 +2567,120 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
     );
   }
 
-  Widget _buildCompactLatestCertificate() {
-    if (_certificates.isEmpty) return const SizedBox.shrink();
+  Widget _buildSkillsAndInterestsCard() {
+    final skills = _studentProfileData?['skills'];
+    final interests = _studentProfileData?['interests'];
 
-    final cert = _certificates.first;
-    final String title =
-        cert['certificate_name'] ?? 'Professional Certification';
-    final String issuer = cert['issuer_name_snapshot'] ?? 'Verified Issuer';
-    final String? link =
-        cert['certificate_url'] ?? cert['certificate_file_url'];
+    final List<String> skillList = skills is List
+        ? skills.map((e) => e.toString()).toList()
+        : [];
+    final List<String> interestList = interests is List
+        ? interests.map((e) => e.toString()).toList()
+        : [];
+
+    if (skillList.isEmpty && interestList.isEmpty)
+      return const SizedBox.shrink();
 
     return _buildResumeSection(
-      'Latest Certificate',
-      InkWell(
-        onTap: link != null ? () => _launchURL(link) : null,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: link != null
-                  ? AppTheme.primaryColor.withOpacity(0.3)
-                  : Colors.grey.shade200,
+      'Skills & Interests',
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.02),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min, // Important for layout
+          children: [
+            if (skillList.isNotEmpty) ...[
+              Text(
+                'Skills',
+                style: GoogleFonts.outfit(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[600],
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: skillList.take(6).map((skill) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: AppTheme.primaryColor.withOpacity(0.1),
+                      ),
+                    ),
+                    child: Text(
+                      skill,
+                      style: GoogleFonts.outfit(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppTheme.primaryColor,
+                      ),
+                    ),
+                  );
+                }).toList(),
               ),
             ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.workspace_premium_rounded,
-                  color: AppTheme.primaryColor,
-                  size: 22,
+            if (skillList.isNotEmpty && interestList.isNotEmpty)
+              const SizedBox(height: 16),
+            if (interestList.isNotEmpty) ...[
+              Text(
+                'Interests',
+                style: GoogleFonts.outfit(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[600],
+                  letterSpacing: 0.5,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: interestList.take(6).map((interest) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
                     ),
-                    Text(
-                      issuer,
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: Colors.orange.withOpacity(0.1)),
                     ),
-                  ],
-                ),
+                    child: Text(
+                      interest,
+                      style: GoogleFonts.outfit(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.orange,
+                      ),
+                    ),
+                  );
+                }).toList(),
               ),
-              if (link != null)
-                Icon(
-                  Icons.open_in_new_rounded,
-                  size: 14,
-                  color: AppTheme.primaryColor.withOpacity(0.5),
-                ),
             ],
-          ),
+          ],
         ),
       ),
     );

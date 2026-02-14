@@ -42,11 +42,11 @@ class _StudentProfileScreenSimpleState
   final _leetcodeController = TextEditingController();
   final _hackerrankController = TextEditingController();
 
-  // Placement controllers
-  String _placementStatus = 'Not Placed';
-  final _placedCompanyController = TextEditingController();
-  final _placedPackageController = TextEditingController();
-  final _placedRoleController = TextEditingController();
+  // Skills & Interests
+  List<String> _skills = [];
+  List<String> _interests = [];
+  final _skillController = TextEditingController();
+  final _interestController = TextEditingController();
 
   // Academic History
   List<dynamic> _academicHistory = [];
@@ -64,9 +64,9 @@ class _StudentProfileScreenSimpleState
     _linkedinController.dispose();
     _leetcodeController.dispose();
     _hackerrankController.dispose();
-    _placedCompanyController.dispose();
-    _placedPackageController.dispose();
-    _placedRoleController.dispose();
+    _skillController.dispose();
+    _interestController.dispose();
+
     super.dispose();
   }
 
@@ -139,11 +139,7 @@ class _StudentProfileScreenSimpleState
           'verified_skills': sp['verified_skills'],
           'leetcode_username': sp['leetcode_username'],
           'hackerrank_username': sp['hackerrank_username'],
-          'placement_status': sp['placement_status'],
-          'placed_company': sp['placed_company'],
-          'placed_package': sp['placed_package'],
-          'placed_role': sp['placed_role'],
-          'placement_date': sp['placement_date'],
+
           'resume_url': sp['resume_url'],
           'is_verified': sp['is_verified'],
           'department': sp['college_departments'],
@@ -173,8 +169,19 @@ class _StudentProfileScreenSimpleState
         setState(() {
           _studentProfile = enrichedProfile;
           _academicHistory = profileResponse['academic_history'] ?? [];
-          _placementStatus =
-              enrichedProfile['placement_status'] ?? 'Not Placed';
+
+          if (enrichedProfile['skills'] != null) {
+            _skills = List<String>.from(enrichedProfile['skills']);
+          } else {
+            _skills = [];
+          }
+
+          if (enrichedProfile['interests'] != null) {
+            _interests = List<String>.from(enrichedProfile['interests']);
+          } else {
+            _interests = [];
+          }
+
           _isLoading = false;
           _errorMessage = null;
         });
@@ -211,12 +218,6 @@ class _StudentProfileScreenSimpleState
           _studentProfile!['leetcode_username']?.toString() ?? '';
       _hackerrankController.text =
           _studentProfile!['hackerrank_username']?.toString() ?? '';
-      _placedCompanyController.text =
-          _studentProfile!['placed_company']?.toString() ?? '';
-      _placedPackageController.text =
-          _studentProfile!['placed_package']?.toString() ?? '';
-      _placedRoleController.text =
-          _studentProfile!['placed_role']?.toString() ?? '';
     } catch (e) {
       print('Error populating controllers: $e');
     }
@@ -287,13 +288,8 @@ class _StudentProfileScreenSimpleState
             'hackerrank_username': _hackerrankController.text.trim().isEmpty
                 ? null
                 : _hackerrankController.text.trim(),
-            // Placement fields
-            'placement_status': _placementStatus,
-            'placed_company': _placedCompanyController.text.trim(),
-            'placed_role': _placedRoleController.text.trim(),
-            'placed_package': double.tryParse(
-              _placedPackageController.text.trim(),
-            ),
+            'skills': _skills,
+            'interests': _interests,
           })
           .eq('id', user.id);
 
@@ -326,6 +322,38 @@ class _StudentProfileScreenSimpleState
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
+  }
+
+  void _addSkill() {
+    final skill = _skillController.text.trim();
+    if (skill.isNotEmpty && !_skills.contains(skill)) {
+      setState(() {
+        _skills.add(skill);
+        _skillController.clear();
+      });
+    }
+  }
+
+  void _removeSkill(String skill) {
+    setState(() {
+      _skills.remove(skill);
+    });
+  }
+
+  void _addInterest() {
+    final interest = _interestController.text.trim();
+    if (interest.isNotEmpty && !_interests.contains(interest)) {
+      setState(() {
+        _interests.add(interest);
+        _interestController.clear();
+      });
+    }
+  }
+
+  void _removeInterest(String interest) {
+    setState(() {
+      _interests.remove(interest);
+    });
   }
 
   Future<void> _updateProfilePicture() async {
@@ -1064,32 +1092,134 @@ class _StudentProfileScreenSimpleState
             const SizedBox(height: 24),
 
             // Skills & Interests
-            if (profile['skills'] != null || profile['interests'] != null)
-              _buildSection('Skills & Interests', [
-                if (profile['skills'] != null &&
-                    profile['skills'] is List &&
-                    (profile['skills'] as List).isNotEmpty)
-                  _buildChipRow(
-                    'Skills',
-                    (profile['skills'] as List)
-                        .map((s) => s.toString())
-                        .toList(),
-                    AppTheme.primaryColor,
-                  ),
-                if (profile['interests'] != null &&
-                    profile['interests'] is List &&
-                    (profile['interests'] as List).isNotEmpty)
-                  _buildChipRow(
-                    'Interests',
-                    (profile['interests'] as List)
-                        .map((i) => i.toString())
-                        .toList(),
-                    Colors.orange,
-                    isLast: true,
-                  )
-                else if (profile['skills'] != null)
-                  _buildInfoRow('Interests', 'Not provided', isLast: true),
-              ]),
+            // Skills & Interests
+            _buildSection('Skills & Interests', [
+              // Skills
+              Text(
+                'Skills',
+                style: GoogleFonts.outfit(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (_isEditMode)
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _skillController,
+                        decoration: InputDecoration(
+                          hintText: 'Add a skill',
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(color: Colors.grey[300]!),
+                          ),
+                        ),
+                        onSubmitted: (_) => _addSkill(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle),
+                      color: AppTheme.primaryColor,
+                      onPressed: _addSkill,
+                    ),
+                  ],
+                ),
+              if (_isEditMode || _skills.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _skills.map((skill) {
+                    return Chip(
+                      label: Text(skill),
+                      backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                      labelStyle: GoogleFonts.outfit(
+                        color: AppTheme.primaryColor,
+                      ),
+                      deleteIcon: _isEditMode
+                          ? const Icon(Icons.close, size: 18)
+                          : null,
+                      onDeleted: _isEditMode ? () => _removeSkill(skill) : null,
+                    );
+                  }).toList(),
+                ),
+              ] else
+                const Text('No skills added yet'),
+
+              const SizedBox(height: 16),
+              Divider(color: Colors.grey[200]),
+              const SizedBox(height: 16),
+
+              // Interests
+              Text(
+                'Interests',
+                style: GoogleFonts.outfit(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (_isEditMode)
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _interestController,
+                        decoration: InputDecoration(
+                          hintText: 'Add an interest',
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(color: Colors.grey[300]!),
+                          ),
+                        ),
+                        onSubmitted: (_) => _addInterest(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.add_circle),
+                      color: Colors.orange,
+                      onPressed: _addInterest,
+                    ),
+                  ],
+                ),
+              if (_isEditMode || _interests.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _interests.map((interest) {
+                    return Chip(
+                      label: Text(interest),
+                      backgroundColor: Colors.orange.withOpacity(0.1),
+                      labelStyle: GoogleFonts.outfit(color: Colors.orange),
+                      deleteIcon: _isEditMode
+                          ? const Icon(Icons.close, size: 18)
+                          : null,
+                      onDeleted: _isEditMode
+                          ? () => _removeInterest(interest)
+                          : null,
+                    );
+                  }).toList(),
+                ),
+              ] else
+                const Text('No interests added yet'),
+            ]),
 
             if (profile['skills'] != null || profile['interests'] != null)
               const SizedBox(height: 24),
@@ -1241,138 +1371,6 @@ class _StudentProfileScreenSimpleState
             ),
 
             const SizedBox(height: 24),
-
-            // Placement Status
-            _buildSection('Placement Status', [
-              if (_isEditMode) ...[
-                DropdownButtonFormField<String>(
-                  value:
-                      [
-                        'Not Placed',
-                        'Placed',
-                        'Dream Offer',
-                      ].contains(_placementStatus)
-                      ? _placementStatus
-                      : 'Not Placed',
-                  items: ['Not Placed', 'Placed', 'Dream Offer']
-                      .map(
-                        (status) => DropdownMenuItem(
-                          value: status,
-                          child: Text(status),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (val) => setState(() => _placementStatus = val!),
-                  decoration: const InputDecoration(
-                    labelText: 'Placement Status',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                if (_placementStatus != 'Not Placed') ...[
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _placedCompanyController,
-                    decoration: const InputDecoration(
-                      labelText: 'Company Name',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _placedRoleController,
-                    decoration: const InputDecoration(
-                      labelText: 'Role',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _placedPackageController,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Package (LPA)',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
-              ] else ...[
-                _buildInfoRow(
-                  'Status',
-                  _formatPlacementStatus(_placementStatus),
-                ),
-                if (_placementStatus != 'Not Placed') ...[
-                  _buildInfoRow(
-                    'Company',
-                    _placedCompanyController.text.isNotEmpty
-                        ? _placedCompanyController.text
-                        : 'Not provided',
-                  ),
-                  _buildInfoRow(
-                    'Role',
-                    _placedRoleController.text.isNotEmpty
-                        ? _placedRoleController.text
-                        : 'Not provided',
-                  ),
-                  _buildInfoRow(
-                    'Package',
-                    _placedPackageController.text.isNotEmpty
-                        ? '₹${_placedPackageController.text} LPA'
-                        : 'Not provided',
-                    isLast: true,
-                  ),
-                ],
-              ],
-            ]),
-
-            if (profile['placement_status'] != null &&
-                profile['placement_status'] != 'not_placed')
-              const SizedBox(height: 24),
-
-            // Debug Information
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey[300]!),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Debug Information',
-                    style: GoogleFonts.outfit(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey[700],
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'User ID: ${Supabase.instance.client.auth.currentUser?.id ?? 'None'}',
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  Text(
-                    'Organization ID: ${profile['organization_id'] ?? 'None'}',
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                  Text(
-                    'Department ID: ${profile['department_id'] ?? 'None'}',
-                    style: GoogleFonts.outfit(
-                      fontSize: 12,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -1610,69 +1608,6 @@ class _StudentProfileScreenSimpleState
     );
   }
 
-  Widget _buildChipRow(
-    String label,
-    List<String> items,
-    Color color, {
-    bool isLast = false,
-  }) {
-    return Column(
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 120,
-              child: Text(
-                label,
-                style: GoogleFonts.outfit(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: items
-                    .map(
-                      (item) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: color.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: color.withOpacity(0.3)),
-                        ),
-                        child: Text(
-                          item,
-                          style: GoogleFonts.outfit(
-                            fontSize: 12,
-                            color: color.withOpacity(0.9),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          ],
-        ),
-        if (!isLast) ...[
-          const SizedBox(height: 12),
-          Divider(color: Colors.grey[200]),
-          const SizedBox(height: 12),
-        ],
-      ],
-    );
-  }
-
   Widget _buildLinkRow(
     String label,
     String url,
@@ -1835,19 +1770,5 @@ class _StudentProfileScreenSimpleState
         ],
       ),
     );
-  }
-
-  String _formatPlacementStatus(String? status) {
-    if (status == null) return 'Not Placed';
-    switch (status) {
-      case 'placed':
-        return 'Placed';
-      case 'not_placed':
-        return 'Not Placed';
-      case 'in_process':
-        return 'In Process';
-      default:
-        return status;
-    }
   }
 }

@@ -35,12 +35,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
   final List<String> _interests = [];
   final _interestController = TextEditingController();
   final List<dynamic> _academicHistory = [];
-
-  // Placement controllers
-  String _placementStatus = 'Not Placed';
-  final _placedCompanyController = TextEditingController();
-  final _placedPackageController = TextEditingController();
-  final _placedRoleController = TextEditingController();
+  final _hackerrankController = TextEditingController();
 
   @override
   void initState() {
@@ -58,9 +53,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     _portfolioController.dispose();
     _skillController.dispose();
     _interestController.dispose();
-    _placedCompanyController.dispose();
-    _placedPackageController.dispose();
-    _placedRoleController.dispose();
+    _hackerrankController.dispose();
+
     super.dispose();
   }
 
@@ -207,14 +201,8 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             );
           }
 
-          // Populate placement data
-          _placementStatus =
-              enrichedProfile['placement_status'] ?? 'Not Placed';
-          _placedCompanyController.text =
-              enrichedProfile['placed_company'] ?? '';
-          _placedPackageController.text =
-              enrichedProfile['placed_package']?.toString() ?? '';
-          _placedRoleController.text = enrichedProfile['placed_role'] ?? '';
+          _hackerrankController.text =
+              enrichedProfile['hackerrank_username'] ?? '';
         });
       }
     } catch (e) {
@@ -253,24 +241,9 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             'interests': _interests,
             'academic_history': _academicHistory, // Persist academic history
             'updated_at': DateTime.now().toIso8601String(),
-          })
-          .eq('id', user.id);
-
-      // 2. Update student-specific profile (placement status)
-      await _supabase
-          .from('student_profiles')
-          .update({
-            'placement_status': _placementStatus,
-            'placed_company': _placementStatus == 'Placed'
-                ? _placedCompanyController.text.trim()
-                : null,
-            'placed_package': _placementStatus == 'Placed'
-                ? double.tryParse(_placedPackageController.text.trim())?.toInt()
-                : null,
-            'placed_role': _placementStatus == 'Placed'
-                ? _placedRoleController.text.trim()
-                : null,
-            'updated_at': DateTime.now().toIso8601String(),
+            'hackerrank_username': _hackerrankController.text.trim().isEmpty
+                ? null
+                : _hackerrankController.text.trim(),
           })
           .eq('id', user.id);
 
@@ -500,10 +473,6 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             _buildSkillsCard(),
             const SizedBox(height: 24),
 
-            // Placement Information
-            _buildPlacementCard(),
-            const SizedBox(height: 24),
-
             // Social Links
             _buildSocialLinksCard(),
           ],
@@ -520,7 +489,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         gradient: LinearGradient(
           colors: [
             AppTheme.primaryColor,
-            AppTheme.primaryColor.withValues(alpha: 0.8),
+            AppTheme.primaryColor.withOpacity(0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -538,7 +507,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               children: [
                 CircleAvatar(
                   radius: 50,
-                  backgroundColor: Colors.white.withValues(alpha: 0.2),
+                  backgroundColor: Colors.white.withOpacity(0.2),
                   backgroundImage: _studentProfile!['profile_photo_url'] != null
                       ? NetworkImage(_studentProfile!['profile_photo_url'])
                       : _studentProfile!['profile_image_url'] != null
@@ -551,7 +520,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       ? Icon(
                           Icons.person_rounded,
                           size: 50,
-                          color: Colors.white.withValues(alpha: 0.8),
+                          color: Colors.white.withOpacity(0.8),
                         )
                       : null,
                 ),
@@ -619,7 +588,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               _studentProfile!['usn'],
               style: GoogleFonts.outfit(
                 fontSize: 16,
-                color: Colors.white.withValues(alpha: 0.9),
+                color: Colors.white.withOpacity(0.9),
               ),
             ),
 
@@ -628,7 +597,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: Colors.white.withOpacity(0.2),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -656,7 +625,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -722,7 +691,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.green.withValues(alpha: 0.1),
+                            color: Colors.green.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
@@ -779,7 +748,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  color: AppTheme.primaryColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -818,7 +787,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -906,7 +875,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -962,7 +931,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -1034,7 +1003,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           setState(() => _skills.remove(skill));
                         }
                       : null,
-                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
+                  backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
                 );
               }).toList(),
             )
@@ -1099,7 +1068,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           setState(() => _interests.remove(interest));
                         }
                       : null,
-                  backgroundColor: Colors.green.withValues(alpha: 0.1),
+                  backgroundColor: Colors.green.withOpacity(0.1),
                 );
               }).toList(),
             )
@@ -1122,7 +1091,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -1201,6 +1170,26 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               _studentProfile!['portfolio_url'],
               Icons.web_rounded,
             ),
+          const SizedBox(height: 12),
+
+          // HackerRank
+          if (_isEditing)
+            TextFormField(
+              controller: _hackerrankController,
+              decoration: const InputDecoration(
+                labelText: 'HackerRank Username',
+                hintText: 'your_hackerrank_username',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.code),
+              ),
+            )
+          else if (_studentProfile!['hackerrank_username'] != null &&
+              _studentProfile!['hackerrank_username'].isNotEmpty)
+            _buildSocialLinkRow(
+              'HackerRank',
+              'https://www.hackerrank.com/profile/${_studentProfile!['hackerrank_username']}',
+              Icons.code,
+            ),
         ],
       ),
     );
@@ -1215,7 +1204,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -1414,99 +1403,6 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             Icon(Icons.open_in_new_rounded, size: 16, color: Colors.grey[600]),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildPlacementCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Placement Information',
-            style: GoogleFonts.outfit(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textColor,
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (_isEditing) ...[
-            DropdownButtonFormField<String>(
-              value:
-                  [
-                    'Not Placed',
-                    'Placed',
-                    'Dream Offer',
-                  ].contains(_placementStatus)
-                  ? _placementStatus
-                  : 'Not Placed',
-              items: ['Not Placed', 'Placed', 'Dream Offer']
-                  .map(
-                    (status) =>
-                        DropdownMenuItem(value: status, child: Text(status)),
-                  )
-                  .toList(),
-              onChanged: (val) => setState(() => _placementStatus = val!),
-              decoration: const InputDecoration(
-                labelText: 'Placement Status',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            if (_placementStatus != 'Not Placed') ...[
-              const SizedBox(height: 12),
-              TextField(
-                controller: _placedCompanyController,
-                decoration: const InputDecoration(
-                  labelText: 'Company Name',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _placedRoleController,
-                decoration: const InputDecoration(
-                  labelText: 'Role',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _placedPackageController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Package (LPA)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ] else ...[
-            _buildInfoRow('Status', _placementStatus),
-            if (_placementStatus != 'Not Placed') ...[
-              _buildInfoRow('Company', _placedCompanyController.text),
-              _buildInfoRow('Role', _placedRoleController.text),
-              _buildInfoRow(
-                'Package',
-                '${_placedPackageController.text} LPA',
-                isLast: true,
-              ),
-            ],
-          ],
-        ],
       ),
     );
   }

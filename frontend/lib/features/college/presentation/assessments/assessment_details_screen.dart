@@ -71,120 +71,187 @@ class _AssessmentDetailsScreenState
         ? 0.0
         : (passedCount / totalAttempts) * 100;
 
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      appBar: AppBar(
-        title: Text(
-          title,
-          style: GoogleFonts.outfit(color: AppTheme.textColor, fontSize: 18),
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.95,
+      decoration: const BoxDecoration(
+        color: Color(0xFFF9FAFC),
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(32),
+          topRight: Radius.circular(32),
         ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
-        actions: [
-          PopupMenuButton<String>(
-            onSelected: (value) {
-              if (value == 'view_questions') {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => AssessmentQuestionsScreen(
-                      assessment: widget.assessment,
-                    ),
-                  ),
-                );
-              } else if (value == 'edit') {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        CreateAssessmentScreen(assessment: widget.assessment),
-                  ),
-                );
-              } else if (value == 'delete') {
-                _confirmDelete();
-              } else if (value == 'duplicate') {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Duplicate functionality coming soon'),
-                  ),
-                );
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'view_questions',
-                child: Row(
-                  children: [
-                    Icon(Icons.quiz_outlined, size: 20),
-                    SizedBox(width: 8),
-                    Text('View Questions'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'edit',
-                child: Row(
-                  children: [
-                    Icon(Icons.edit_outlined, size: 20),
-                    SizedBox(width: 8),
-                    Text('Edit Assessment'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'duplicate',
-                child: Row(
-                  children: [
-                    Icon(Icons.copy_outlined, size: 20),
-                    SizedBox(width: 8),
-                    Text('Duplicate'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(Icons.delete_outline, color: Colors.red, size: 20),
-                    SizedBox(width: 8),
-                    Text('Delete', style: TextStyle(color: Colors.red)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? Center(
-              child: Text(
-                'Error loading details: $_error',
-                style: const TextStyle(color: Colors.red),
+      child: Column(
+        children: [
+          // Premium Header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            decoration: const BoxDecoration(
+              color: Color(0xFF1A1F36),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(32),
+                topRight: Radius.circular(32),
               ),
-            )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildStatsOverview(totalAttempts, avgScore, passRate),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Student Attempts',
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title.toUpperCase(),
                     style: GoogleFonts.outfit(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.textColor,
+                      color: Colors.white,
+                      letterSpacing: 1.2,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onSelected: (value) {
+                    if (value == 'view_questions') {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AssessmentQuestionsScreen(
+                            assessment: widget.assessment,
+                          ),
+                        ),
+                      );
+                    } else if (value == 'edit') {
+                      // Close details modal first, then open edit modal
+                      Navigator.pop(context);
+                      // This needs to be handled by the parent or re-opened
+                      // ideally pass a callback or use a navigator key, but for now:
+                      // We will let the user navigate back to edit.
+                      // OR we can push the edit modal on top.
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (_) => CreateAssessmentScreen(
+                          assessment: widget.assessment,
+                        ),
+                      );
+                    } else if (value == 'delete') {
+                      _confirmDelete();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'view_questions',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.quiz_outlined,
+                            size: 20,
+                            color: Color(0xFF1A1F36),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            'View Questions',
+                            style: GoogleFonts.outfit(
+                              color: const Color(0xFF1A1F36),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.edit_outlined,
+                            size: 20,
+                            color: Color(0xFF1A1F36),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            'Edit Assessment',
+                            style: GoogleFonts.outfit(
+                              color: const Color(0xFF1A1F36),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.delete_outline,
+                            color: Colors.red,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            'Delete',
+                            style: GoogleFonts.outfit(
+                              color: Colors.red,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Content
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                ? Center(
+                    child: Text(
+                      'Error loading details: $_error',
+                      style: GoogleFonts.outfit(color: Colors.red),
+                    ),
+                  )
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildStatsOverview(totalAttempts, avgScore, passRate),
+                        const SizedBox(height: 32),
+                        Text(
+                          'STUDENT ATTEMPTS',
+                          style: GoogleFonts.outfit(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF1A1F36),
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildAttemptsTable(),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  _buildAttemptsTable(),
-                ],
-              ),
-            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -453,7 +520,10 @@ class _AssessmentDetailsScreenState
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Assessment deleted')),
                   );
-                  Navigator.pop(context); // Close details screen
+                  Navigator.pop(
+                    context,
+                    'deleted',
+                  ); // Close details screen with result
                 }
               } catch (e) {
                 if (mounted) {

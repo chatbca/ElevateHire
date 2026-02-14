@@ -6,7 +6,6 @@ class AssessmentCard extends StatelessWidget {
   final Map<String, dynamic> assessment;
   final VoidCallback onTap;
   final VoidCallback onEdit;
-  final VoidCallback onDuplicate;
   final VoidCallback onDelete;
   final VoidCallback onViewQuestions;
 
@@ -15,7 +14,6 @@ class AssessmentCard extends StatelessWidget {
     required this.assessment,
     required this.onTap,
     required this.onEdit,
-    required this.onDuplicate,
     required this.onDelete,
     required this.onViewQuestions,
   });
@@ -94,9 +92,6 @@ class AssessmentCard extends StatelessWidget {
                           case 'edit':
                             onEdit();
                             break;
-                          case 'duplicate':
-                            onDuplicate();
-                            break;
                           case 'delete':
                             onDelete();
                             break;
@@ -120,16 +115,6 @@ class AssessmentCard extends StatelessWidget {
                               Icon(Icons.edit_rounded, size: 16),
                               SizedBox(width: 8),
                               Text('Edit'),
-                            ],
-                          ),
-                        ),
-                        const PopupMenuItem(
-                          value: 'duplicate',
-                          child: Row(
-                            children: [
-                              Icon(Icons.copy_rounded, size: 16),
-                              SizedBox(width: 8),
-                              Text('Duplicate'),
                             ],
                           ),
                         ),

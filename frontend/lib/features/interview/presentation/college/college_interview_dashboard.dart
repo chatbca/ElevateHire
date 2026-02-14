@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/material.dart' as material show Text;
 import 'package:google_fonts/google_fonts.dart';
-import 'student_analytics_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'manage_mocks_screen.dart';
+import 'student_analytics_screen.dart';
+import 'manage_categories_screen.dart';
 import 'manage_questions_screen.dart';
 import 'manage_content_screen.dart';
-import 'manage_categories_screen.dart';
 
 import '../../domain/interview_models.dart';
-import '../../data/interview_repository.dart';
 import '../interview_providers.dart';
 
 class CollegeInterviewDashboard extends ConsumerWidget {
@@ -18,145 +18,273 @@ class CollegeInterviewDashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final interviewRepo = ref.watch(interviewRepositoryProvider);
 
-    return FutureBuilder<List<InterviewAttempt>>(
-      future: interviewRepo.getAllInterviews(),
-      builder: (context, snapshot) {
-        // Default values while loading or on error
-        String studentsPracticing = "-";
-        String pendingReviews = "-";
-
-        if (snapshot.hasData) {
-          final interviews = snapshot.data!;
-          // Calculate Stats
-          final uniqueStudents = interviews
-              .map((e) => e.studentId)
-              .toSet()
-              .length;
-          final pending = interviews
-              .where(
-                (e) => e.status == 'Pending' || e.status == 'Pending Review',
-              )
-              .length; // Check for both pending statuses
-
-          studentsPracticing = uniqueStudents.toString();
-          pendingReviews = pending.toString();
-        }
-
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF9FAFC),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Header section
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      title: "Students\nPracticing",
-                      value: studentsPracticing,
-                      icon: Icons.people,
-                      color: Colors.blue,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _buildStatCard(
-                      title: "Pending\nReviews",
-                      value: pendingReviews,
-                      icon: Icons.rate_review,
-                      color: Colors.orange,
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const StudentAnalyticsScreen(),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      material.Text(
+                        "ElevateHire",
+                        style: GoogleFonts.outfit(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF5A6ACF),
+                          letterSpacing: 1.2,
                         ),
                       ),
+                      material.Text(
+                        "College Portal",
+                        style: GoogleFonts.outfit(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF1A1F36),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 15,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.school_rounded,
+                      color: Color(0xFF5A6ACF),
+                      size: 28,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 32),
-              Text(
-                "Management",
-                style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _buildActionTile(
-                context,
-                title: "Student Analytics",
-                subtitle: "View performance and history",
-                icon: Icons.analytics,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const StudentAnalyticsScreen(),
-                    ),
-                  );
-                },
-              ),
-              _buildActionTile(
-                context,
-                title: "Set and Evaluate mock",
-                subtitle: "Create and manage mock tests",
-                icon: Icons.timer_rounded,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ManageMocksScreen(),
-                    ),
-                  );
-                },
-              ),
-              _buildActionTile(
-                context,
-                title: "Design Practice",
-                subtitle: "Create new topics & practice sets",
-                icon: Icons.design_services,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ManageCategoriesScreen(),
-                    ),
-                  );
-                },
-              ),
-              _buildActionTile(
-                context,
-                title: "Manage Questions",
-                subtitle: "Add questions & expected keywords",
-                icon: Icons.question_answer,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ManageQuestionsScreen(),
-                    ),
-                  );
-                },
-              ),
-              _buildActionTile(
-                context,
-                title: "Learning Content",
-                subtitle: "Upload materials & videos",
-                icon: Icons.library_books,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ManageContentScreen(),
-                    ),
+
+              FutureBuilder<List<InterviewAttempt>>(
+                future: interviewRepo.getAllInterviews(),
+                builder: (context, snapshot) {
+                  String studentsPracticing = "0";
+                  String pendingReviews = "0";
+
+                  if (snapshot.hasData) {
+                    final interviews = snapshot.data!;
+                    final uniqueStudents = interviews
+                        .map((e) => e.studentId)
+                        .toSet()
+                        .length;
+                    final pending = interviews
+                        .where(
+                          (e) =>
+                              e.status == 'Pending' ||
+                              e.status == 'Pending Review',
+                        )
+                        .length;
+
+                    studentsPracticing = uniqueStudents.toString();
+                    pendingReviews = pending.toString();
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Stats Row
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildStatCard(
+                              title: "Active Students",
+                              value: studentsPracticing,
+                              icon: Icons.people_alt_rounded,
+                              colors: [
+                                const Color(0xFF5A6ACF),
+                                const Color(0xFF818EE1),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _buildStatCard(
+                              title: "Pending Reviews",
+                              value: pendingReviews,
+                              icon: Icons.rate_review_rounded,
+                              colors: [
+                                const Color(0xFFF37335),
+                                const Color(0xFFFDC830),
+                              ],
+                              onTap: () => _showManagementSheet(
+                                context,
+                                'Student Performance Analytics',
+                                const StudentAnalyticsScreen(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 40),
+
+                      material.Text(
+                        "Management Console",
+                        style: GoogleFonts.outfit(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF1A1F36),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Refined Action Buttons
+                      _buildActionTile(
+                        context,
+                        title: 'Student Analytics',
+                        subtitle: 'Monitor progress and performance metrics',
+                        icon: Icons.analytics_rounded,
+                        colors: [
+                          const Color(0xFF43E97B),
+                          const Color(0xFF38F9D7),
+                        ],
+                        onTap: () => _showManagementSheet(
+                          context,
+                          'Student Performance Analytics',
+                          const StudentAnalyticsScreen(),
+                        ),
+                      ),
+                      _buildActionTile(
+                        context,
+                        title: 'Practice Mocks',
+                        subtitle: 'Schedule and manage live interview sessions',
+                        icon: Icons.video_camera_front_rounded,
+                        colors: [
+                          const Color(0xFFFA709A),
+                          const Color(0xFFFEE140),
+                        ],
+                        onTap: () => _showManagementSheet(
+                          context,
+                          'Manage Practice Mocks',
+                          const ManageMocksScreen(),
+                        ),
+                      ),
+                      _buildActionTile(
+                        context,
+                        title: 'PRACTICE INTERVIEW TOPICS',
+                        subtitle: 'Organize question sets and categories',
+                        icon: Icons.auto_awesome_mosaic_rounded,
+                        colors: [
+                          const Color(0xFF667EEA),
+                          const Color(0xFF764BA2),
+                        ],
+                        onTap: () => _showManagementSheet(
+                          context,
+                          'PRACTICE INTERVIEW TOPICS',
+                          const ManageCategoriesScreen(),
+                        ),
+                      ),
+                      _buildActionTile(
+                        context,
+                        title: 'Question Bank',
+                        subtitle: 'Curate and edit interview questions',
+                        icon: Icons.quiz_rounded,
+                        colors: [
+                          const Color(0xFF2AF598),
+                          const Color(0xFF009EFD),
+                        ],
+                        onTap: () => _showManagementSheet(
+                          context,
+                          'Interview Question Bank',
+                          const ManageQuestionsScreen(),
+                        ),
+                      ),
+                      _buildActionTile(
+                        context,
+                        title: 'Learning Resources',
+                        subtitle: 'Upload and manage study materials',
+                        icon: Icons.menu_book_rounded,
+                        colors: [
+                          const Color(0xFFF83600),
+                          const Color(0xFFFE8C00),
+                        ],
+                        onTap: () => _showManagementSheet(
+                          context,
+                          'Learning Resources',
+                          const ManageContentScreen(),
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),
             ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+
+  void _showManagementSheet(BuildContext context, String title, Widget screen) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        height: MediaQuery.of(context).size.height * 0.95,
+        decoration: const BoxDecoration(
+          color: Color(0xFFF8F9FD),
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(32),
+            topRight: Radius.circular(32),
+          ),
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              decoration: const BoxDecoration(
+                color: Color(0xFF1A1F36),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(32),
+                  topRight: Radius.circular(32),
+                ),
+              ),
+              child: Row(
+                children: [
+                  material.Text(
+                    title,
+                    style: GoogleFonts.outfit(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: screen),
+          ],
+        ),
+      ),
     );
   }
 
@@ -164,63 +292,58 @@ class CollegeInterviewDashboard extends ConsumerWidget {
     required String title,
     required String value,
     required IconData icon,
-    required Color color,
+    required List<Color> colors,
     VoidCallback? onTap,
   }) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(24),
       child: Container(
-        padding: const EdgeInsets.all(16), // Reduced padding
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+              color: colors[0].withOpacity(0.12),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min, // Fit content
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: color, size: 24),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: colors,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                // Optional: Add trend arrow or something if needed
-                if (onTap != null)
-                  Icon(
-                    Icons.arrow_forward,
-                    size: 16,
-                    color: Colors.grey.shade400,
-                  ),
-              ],
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: Colors.white, size: 24),
             ),
-            const SizedBox(height: 16),
-            Text(
+            const SizedBox(height: 20),
+            material.Text(
               value,
-              style: GoogleFonts.poppins(
-                fontSize: 24,
+              style: GoogleFonts.outfit(
+                fontSize: 32,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: const Color(0xFF1A1F36),
+                height: 1,
               ),
             ),
             const SizedBox(height: 4),
-            Text(
+            material.Text(
               title,
-              style: GoogleFonts.poppins(fontSize: 12, color: Colors.black54),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.outfit(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF697386),
+              ),
             ),
           ],
         ),
@@ -233,29 +356,82 @@ class CollegeInterviewDashboard extends ConsumerWidget {
     required String title,
     required String subtitle,
     required IconData icon,
+    required List<Color> colors,
     required VoidCallback onTap,
   }) {
-    return Card(
-      elevation: 2,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(8),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
           ),
-          child: Icon(icon, color: Colors.blueGrey),
-        ),
-        title: Text(
-          title,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(subtitle, style: GoogleFonts.poppins(fontSize: 12)),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        ],
+      ),
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: colors,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors[0].withOpacity(0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: Colors.white, size: 30),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    material.Text(
+                      title,
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                        color: const Color(0xFF1A1F36),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    material.Text(
+                      subtitle,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                        color: const Color(0xFF697386),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: Color(0xFFD1D5DB),
+                size: 28,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

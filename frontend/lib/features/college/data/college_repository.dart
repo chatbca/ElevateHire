@@ -184,7 +184,14 @@ class CollegeRepository {
   }
 
   Future<void> deleteAssessment(String assessmentId) async {
-    await _supabase.from('aptitude_tests').delete().eq('id', assessmentId);
+    try {
+      await _supabase.rpc(
+        'delete_aptitude_test',
+        params: {'p_test_id': assessmentId},
+      );
+    } catch (e) {
+      throw Exception('Failed to delete assessment: $e');
+    }
   }
 
   Future<Map<String, dynamic>?> getAssignment(String testId) async {
@@ -283,55 +290,29 @@ class CollegeRepository {
   Future<List<Map<String, dynamic>>> getAssessmentAttempts(
     String assessmentId,
   ) async {
-    // Join with profiles to get student names.
-    // Since student_id references auth.users(id) and not directly profiles(id),
-    // we cannot use the automatic join 'profiles:student_id'.
-    // We must fetch attempts first, then fetch profiles manually.
+    try {
+      final response = await _supabase.rpc(
+        'get_test_attempts_admin',
+        params: {'p_test_id': assessmentId},
+      );
 
-    // 1. Fetch attempts
-    final response = await _supabase
-        .from('aptitude_attempts')
-        .select()
-        .eq('test_id', assessmentId)
-        .order('score', ascending: false);
-
-    final attempts = List<Map<String, dynamic>>.from(response);
-
-    if (attempts.isEmpty) return [];
-
-    // 2. Extract student IDs
-    final studentIds = attempts
-        .map((a) => a['student_id'] as String?)
-        .where((id) => id != null)
-        .toSet()
-        .toList();
-
-    if (studentIds.isEmpty) return attempts;
-
-    // 3. Fetch profiles
-    final profilesResponse = await _supabase
-        .from('profiles')
-        .select('id, full_name, email, avatar_url')
-        .filter('id', 'in', studentIds);
-
-    final profilesMap = {for (var p in profilesResponse) p['id'] as String: p};
-
-    // 4. Merge data
-    return attempts.map((attempt) {
-      final studentId = attempt['student_id'] as String?;
-      final profile = studentId != null ? profilesMap[studentId] : null;
-
-      return {
-        ...attempt,
-        'profiles':
-            profile ??
-            {
-              'full_name': 'Unknown Student',
-              'email': 'No Email',
-              'avatar_url': null,
-            },
-      };
-    }).toList();
+      return (response as List)
+          .map((attempt) {
+            return {
+              ...attempt,
+              'profiles': {
+                'full_name': attempt['student_name'] ?? 'Unknown Student',
+                'email': attempt['student_email'] ?? 'No Email',
+                'avatar_url': attempt['student_avatar'],
+              },
+            };
+          })
+          .toList()
+          .cast<Map<String, dynamic>>();
+    } catch (e) {
+      print('Error fetching assessment attempts: $e');
+      return [];
+    }
   }
 
   Future<List<Map<String, dynamic>>> getSkills() async {

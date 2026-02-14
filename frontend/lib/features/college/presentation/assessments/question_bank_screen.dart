@@ -264,6 +264,17 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                           FilledButton(
                             onPressed: () async {
                               Navigator.pop(context);
+
+                              // Optimistically remove
+                              final previousList = List<TestAssignment>.from(
+                                _assessments,
+                              );
+                              setState(() {
+                                _assessments.removeWhere(
+                                  (a) => a.testId == test.testId,
+                                );
+                              });
+
                               try {
                                 await ref
                                     .read(collegeRepositoryProvider)
@@ -274,10 +285,15 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                                       content: Text('Assessment deleted'),
                                     ),
                                   );
+                                  // No need to fetch if successful, but can do silently
                                   _fetchAssessments();
                                 }
                               } catch (e) {
+                                // Revert
                                 if (mounted) {
+                                  setState(() {
+                                    _assessments = previousList;
+                                  });
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(content: Text('Error: $e')),
                                   );

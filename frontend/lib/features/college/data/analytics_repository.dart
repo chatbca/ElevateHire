@@ -121,36 +121,73 @@ class CollegeAnalyticsRepository {
         studentsSelected = selectionsList.length;
         print('AnalyticsRepo: Step 3a complete. Selected: $studentsSelected');
 
-        // Generate Trends (Last 6 Months)
-        final Map<int, int> monthlySelections = {};
-        for (var s in selectionsList) {
-          final createdAt = DateTime.tryParse(s['created_at'] ?? '');
-          if (createdAt != null) {
-            final key = createdAt.year * 100 + createdAt.month;
-            monthlySelections[key] = (monthlySelections[key] ?? 0) + 1;
+        final Map<String, int> dailyActivity = {};
+        final startDate = DateTime.now().subtract(const Duration(days: 365));
+
+        // Helper to fetch and process activity using a direct join
+        Future<void> processActivity(
+          String table,
+          String idColumn,
+          String timestampColumn,
+        ) async {
+          try {
+            print('AnalyticsRepo: Fetching daily activity from $table');
+            final resp = await _client
+                .from(table)
+                .select(
+                  '$timestampColumn, student:profiles!inner(organization_id)',
+                )
+                .eq('student.organization_id', organizationId)
+                .gte(timestampColumn, startDate.toIso8601String())
+                .timeout(const Duration(seconds: 15));
+
+            final data = resp as List;
+            print('AnalyticsRepo: $table returned ${data.length} records');
+
+            for (var item in data) {
+              final createdAtStr = item[timestampColumn] ?? '';
+              final createdAt = DateTime.tryParse(createdAtStr);
+              if (createdAt != null) {
+                final localDate = createdAt.toLocal();
+                final key =
+                    "${localDate.year}-${localDate.month}-${localDate.day}";
+                dailyActivity[key] = (dailyActivity[key] ?? 0) + 1;
+              }
+            }
+          } catch (e) {
+            print('AnalyticsRepo: Error fetching from $table: $e');
           }
         }
 
+        await Future.wait([
+          processActivity('job_applications', 'student_id', 'applied_at'),
+          processActivity('mock_attempts', 'student_id', 'started_at'),
+          processActivity('aptitude_attempts', 'student_id', 'created_at'),
+        ]);
+
         final now = DateTime.now();
-        for (int i = 5; i >= 0; i--) {
-          final d = DateTime(now.year, now.month - i, 1);
-          final key = d.year * 100 + d.month;
+        // Populate the last 30 days for the chart
+        for (int i = 29; i >= 0; i--) {
+          final d = now.subtract(Duration(days: i));
+          final key = "${d.year}-${d.month}-${d.day}";
           enrollmentTrends.add(
             EnrollmentTrend(
               date: d,
-              enrollments: monthlySelections[key] ?? 0,
+              enrollments: dailyActivity[key] ?? 0,
               completions: 0,
             ),
           );
         }
+        print(
+          'AnalyticsRepo: Step 3a complete. Robust recruitment trends prepared.',
+        );
       } catch (e) {
-        print('AnalyticsRepo: Step 3a (Selections) Failed: $e');
-        // Fallback: Generate empty trends
+        print('AnalyticsRepo: Step 3a (Trends) Failed: $e');
         final now = DateTime.now();
-        for (int i = 5; i >= 0; i--) {
+        for (int i = 29; i >= 0; i--) {
           enrollmentTrends.add(
             EnrollmentTrend(
-              date: DateTime(now.year, now.month - i, 1),
+              date: now.subtract(Duration(days: i)),
               enrollments: 0,
               completions: 0,
             ),
@@ -343,12 +380,13 @@ class CollegeAnalyticsRepository {
 
       // 6. Recent Recruitment Activity
       print('AnalyticsRepo: Step 6 - Recent Activity (From job_applications)');
+      List<StudentPlacementInfo> recentPlacements = [];
       try {
         final recentActivityResp = await _client
             .from('job_applications')
             .select('''
               status,
-              created_at,
+              applied_at,
               student:profiles!inner (
                 id,
                 full_name,
@@ -364,11 +402,11 @@ class CollegeAnalyticsRepository {
             ''')
             .eq('student.organization_id', organizationId)
             .filter('status', 'in', ['selected', 'hired', 'placed'])
-            .order('created_at', ascending: false)
+            .order('applied_at', ascending: false)
             .limit(15)
             .timeout(const Duration(seconds: 10));
 
-        final recentPlacements = (recentActivityResp as List).map((app) {
+        recentPlacements = (recentActivityResp as List).map((app) {
           final profile = app['student'] as Map<String, dynamic>?;
           final studentProfile = profile?['student_profiles'] is List
               ? (profile?['student_profiles'] as List).firstOrNull
@@ -396,45 +434,69 @@ class CollegeAnalyticsRepository {
             packageAmount: null,
           );
         }).toList();
-
-        final result = CollegeAnalytics(
-          totalStudents: totalStudents,
-          activeStudents: activeStudents,
-          connectedCompanies: connectedCompanies,
-          pendingCompanyRequests: pendingRequests,
-          studentsInMock: studentsInMock,
-          mockInterviewsTaken: mockInterviewsTaken,
-          studentsSelected: studentsSelected,
-          enrollmentTrends: enrollmentTrends,
-          departmentStats: departmentStats,
-          topCompanies: topCompanies,
-          recentPlacements: recentPlacements,
-          activeAssignments: activeAssignments,
-          totalCollegeCourses: totalCollegeCourses,
-          engagementMetrics: engagementMetrics,
-        );
-        print('AnalyticsRepo: Fetch complete successfully');
-        return result;
       } catch (e) {
         print('AnalyticsRepo: Error in Step 6 (Recent Activity): $e');
-        // Fallback to empty list but keep other stats
-        return CollegeAnalytics(
-          totalStudents: totalStudents,
-          activeStudents: activeStudents,
-          connectedCompanies: connectedCompanies,
-          pendingCompanyRequests: pendingRequests,
-          studentsInMock: studentsInMock,
-          mockInterviewsTaken: mockInterviewsTaken,
-          studentsSelected: studentsSelected,
-          enrollmentTrends: enrollmentTrends,
-          departmentStats: departmentStats,
-          topCompanies: topCompanies,
-          recentPlacements: [],
-          activeAssignments: activeAssignments,
-          totalCollegeCourses: totalCollegeCourses,
-          engagementMetrics: engagementMetrics,
-        );
       }
+
+      // 7. Application Funnel calculation
+      print('AnalyticsRepo: Step 7 - Application Funnel');
+      ApplicationFunnel applicationFunnel = const ApplicationFunnel(
+        totalApplied: 0,
+        shortlisted: 0,
+        interviewed: 0,
+        selected: 0,
+      );
+      try {
+        final funnelResp = await _client
+            .from('job_applications')
+            .select('status, student:profiles!inner(organization_id)')
+            .eq('student.organization_id', organizationId)
+            .timeout(const Duration(seconds: 10));
+
+        final funnelApps = funnelResp as List;
+        final totalApplied = funnelApps.length;
+        final shortlistedCount = funnelApps
+            .where((a) => ['shortlisted', 'screened'].contains(a['status']))
+            .length;
+        final interviewedCount = funnelApps
+            .where(
+              (a) =>
+                  ['interview_scheduled', 'interviewing'].contains(a['status']),
+            )
+            .length;
+        final selectedCount = funnelApps
+            .where((a) => ['selected', 'hired', 'placed'].contains(a['status']))
+            .length;
+
+        applicationFunnel = ApplicationFunnel(
+          totalApplied: totalApplied,
+          shortlisted: shortlistedCount,
+          interviewed: interviewedCount,
+          selected: selectedCount,
+        );
+      } catch (e) {
+        print('AnalyticsRepo: Error in Step 7 (Funnel): $e');
+      }
+
+      final result = CollegeAnalytics(
+        totalStudents: totalStudents,
+        activeStudents: activeStudents,
+        connectedCompanies: connectedCompanies,
+        pendingCompanyRequests: pendingRequests,
+        studentsInMock: studentsInMock,
+        mockInterviewsTaken: mockInterviewsTaken,
+        studentsSelected: studentsSelected,
+        enrollmentTrends: enrollmentTrends,
+        departmentStats: departmentStats,
+        topCompanies: topCompanies,
+        recentPlacements: recentPlacements,
+        applicationFunnel: applicationFunnel,
+        activeAssignments: activeAssignments,
+        totalCollegeCourses: totalCollegeCourses,
+        engagementMetrics: engagementMetrics,
+      );
+      print('AnalyticsRepo: Fetch complete successfully');
+      return result;
     } catch (e, stack) {
       print('AnalyticsRepo: CRITICAL ERROR in getCollegeAnalytics: $e\n$stack');
       rethrow;

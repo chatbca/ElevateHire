@@ -145,80 +145,207 @@ class _CreateAssessmentScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      appBar: AppBar(
-        title: Text(
-          _isEditMode ? 'Edit Assessment' : 'Create Assessment',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.95,
+      decoration: const BoxDecoration(
+        color: Color(0xFFF9FAFC),
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(32),
+          topRight: Radius.circular(32),
         ),
       ),
-      body: Stepper(
-        type: StepperType.horizontal,
-        currentStep: _currentStep,
-        onStepContinue: _nextStep,
-        onStepCancel: _prevStep,
-        controlsBuilder: (context, details) {
-          // Logic:
-          // Create: Step 0->1->2(Questions)->Publish
-          // Edit: Step 0->1->2(Review)->Update
-
-          return Padding(
-            padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        children: [
+          // Premium Header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            decoration: const BoxDecoration(
+              color: Color(0xFF1A1F36),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(32),
+                topRight: Radius.circular(32),
+              ),
+            ),
             child: Row(
               children: [
-                if (_currentStep < 2)
-                  FilledButton(
-                    onPressed: details.onStepContinue,
-                    child: const Text('Next Step'),
-                  )
-                else
-                  FilledButton.icon(
-                    onPressed: _isSubmitting
-                        ? null
-                        : (_isEditMode ? _updateAssessment : _submitAssessment),
-                    icon: _isSubmitting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : Icon(_isEditMode ? Icons.save : Icons.check),
-                    label: Text(
-                      _isEditMode ? 'Update Assessment' : 'Publish Assessment',
-                    ),
+                Text(
+                  _isEditMode ? 'EDIT ASSESSMENT' : 'CREATE ASSESSMENT',
+                  style: GoogleFonts.outfit(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    letterSpacing: 1.2,
                   ),
-                const SizedBox(width: 12),
-                if (_currentStep > 0)
-                  TextButton(
-                    onPressed: details.onStepCancel,
-                    child: const Text('Back'),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 28,
                   ),
+                ),
               ],
             ),
-          );
-        },
-        steps: [
-          Step(
-            title: const Text('Details'),
-            content: _buildDetailsStep(),
-            isActive: _currentStep >= 0,
-            state: _currentStep > 0 ? StepState.complete : StepState.editing,
           ),
-          Step(
-            title: const Text('Assignment'),
-            content: _buildAssignmentStep(),
-            isActive: _currentStep >= 1,
-            state: _currentStep > 1 ? StepState.complete : StepState.editing,
-          ),
-          Step(
-            title: Text(_isEditMode ? 'Review' : 'Questions'),
-            content: _isEditMode ? _buildReviewStep() : _buildQuestionsStep(),
-            isActive: _currentStep >= 2,
-            state: _currentStep > 2 ? StepState.complete : StepState.editing,
+
+          // Stepper Content
+          Expanded(
+            child: Material(
+              color: Colors.transparent,
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  colorScheme: const ColorScheme.light(
+                    primary: Color(0xFF5A6ACF),
+                    onSurface: Color(0xFF1A1F36),
+                  ),
+                  canvasColor: Colors.white,
+                ),
+                child: Stepper(
+                  type: StepperType.horizontal,
+                  currentStep: _currentStep,
+                  onStepContinue: _nextStep,
+                  onStepCancel: _prevStep,
+                  elevation: 0,
+                  controlsBuilder: (context, details) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 32, bottom: 24),
+                      child: Row(
+                        children: [
+                          if (_currentStep < 2)
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: details.onStepContinue,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF1A1F36),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Next Step',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : (_isEditMode
+                                          ? _updateAssessment
+                                          : _submitAssessment),
+                                icon: _isSubmitting
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Icon(
+                                        _isEditMode
+                                            ? Icons.save_rounded
+                                            : Icons.check_circle_rounded,
+                                        size: 20,
+                                      ),
+                                label: Text(
+                                  _isEditMode
+                                      ? 'UPDATE ASSESSMENT'
+                                      : 'PUBLISH ASSESSMENT',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    letterSpacing: 1,
+                                  ),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF43E97B),
+                                  foregroundColor: const Color(0xFF1A1F36),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 16),
+                          if (_currentStep > 0)
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: details.onStepCancel,
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 16,
+                                  ),
+                                  side: BorderSide(
+                                    color: const Color(
+                                      0xFF1A1F36,
+                                    ).withOpacity(0.2),
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Back',
+                                  style: GoogleFonts.outfit(
+                                    color: const Color(0xFF697386),
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                  steps: [
+                    Step(
+                      title: Text(
+                        'Details',
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+                      ),
+                      content: _buildDetailsStep(),
+                      isActive: _currentStep >= 0,
+                      state: _currentStep > 0
+                          ? StepState.complete
+                          : StepState.editing,
+                    ),
+                    Step(
+                      title: const Text('Assignment'),
+                      content: _buildAssignmentStep(),
+                      isActive: _currentStep >= 1,
+                      state: _currentStep > 1
+                          ? StepState.complete
+                          : StepState.editing,
+                    ),
+                    Step(
+                      title: Text(_isEditMode ? 'Review' : 'Questions'),
+                      content: _isEditMode
+                          ? _buildReviewStep()
+                          : _buildQuestionsStep(),
+                      isActive: _currentStep >= 2,
+                      state: _currentStep > 2
+                          ? StepState.complete
+                          : StepState.editing,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),

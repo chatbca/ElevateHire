@@ -52,7 +52,7 @@ class PremiumTestCard extends StatelessWidget {
 
     return Container(
       width: 280,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16), // Reduced padding
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(20),
@@ -104,7 +104,7 @@ class PremiumTestCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12), // Reduced spacing
           Text(
             assignment.testTitle ?? 'Untitled Assessment',
             maxLines: 2,
@@ -145,7 +145,7 @@ class PremiumTestCard extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 12), // Reduced spacing
 
           SizedBox(
             width: double.infinity,

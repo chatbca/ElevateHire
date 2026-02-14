@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'college_repository.dart';
-import 'analytics_repository.dart';
-import '../domain/analytics_models.dart';
 import '../../recruiter/data/recruiter_repository.dart';
 
 // Repository Provider
@@ -190,15 +188,6 @@ final announcementsProvider =
 // =====================================================
 // ANALYTICS PROVIDERS
 // =====================================================
-
-final collegeAnalyticsProvider =
-    FutureProvider.family<CollegeAnalytics, String>((
-      ref,
-      organizationId,
-    ) async {
-      final repository = CollegeAnalyticsRepository(Supabase.instance.client);
-      return await repository.getCollegeAnalytics(organizationId);
-    });
 
 final dashboardStatsV2Provider = FutureProvider<Map<String, dynamic>>((
   ref,

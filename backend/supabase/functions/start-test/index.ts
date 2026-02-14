@@ -28,6 +28,13 @@ serve(async (req) => {
 
         const supabaseUrl = Deno.env.get('SUPABASE_URL');
         const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
+        const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        if (!supabaseServiceRoleKey) {
+            console.error('Missing SUPABASE_SERVICE_ROLE_KEY');
+            // Fallback or error? For now, proceed but it might fail if RLS is the issue.
+            // Actually, throw error to be safe.
+            throw new Error('Server configuration error: Missing Service Role Key');
+        }
 
         if (!supabaseUrl || !supabaseAnonKey) {
             return new Response(
@@ -40,6 +47,11 @@ serve(async (req) => {
             supabaseUrl,
             supabaseAnonKey,
             { global: { headers: { Authorization: authHeader } } }
+        );
+
+        const adminClient = createClient(
+            supabaseUrl,
+            supabaseServiceRoleKey
         );
 
         // Get user - Explicitly pass token to avoid "Auth session missing"
@@ -56,8 +68,8 @@ serve(async (req) => {
 
         const { test_id, test_type, assignment_id }: StartTestRequest = await req.json();
 
-        // Get test details
-        const { data: test, error: testError } = await supabaseClient
+        // Get test details (Use Admin Client to ensure we can see it)
+        const { data: test, error: testError } = await adminClient
             .from('aptitude_tests')
             .select('*')
             .eq('id', test_id)
@@ -117,31 +129,53 @@ serve(async (req) => {
             }
         }
 
-        // Fetch available questions for this module and difficulty
-        const { data: availableQuestions } = await supabaseClient
+        // STRATEGY: 
+        // 1. Try to find questions explicitly linked to this test (created via Test Creator)
+        // 2. If none found, fallback to random questions from module (Practice Mode)
+
+        let questionIds: string[] = [];
+        let explicitQuestionsFound = false;
+
+        // 1. Check for specific questions (Use Admin Client to bypass RLS)
+        // NEW: specific column 'linked_test_id' is much more robust than tags
+        const { data: linkedQuestions } = await adminClient
             .from('aptitude_questions')
-            .select('id, question_text, options, difficulty')
-            .eq('module_id', test.module_id)
-            .eq('difficulty', test.difficulty)
+            .select('id')
+            .eq('linked_test_id', test_id)
             .eq('is_active', true);
 
-        if (!availableQuestions || availableQuestions.length === 0) {
-            console.error(`No questions found for module ${test.module_id} and difficulty ${test.difficulty}`);
-            return new Response(
-                JSON.stringify({ error: 'No questions available for this module yet. Please contact administrator.' }),
-                { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
+        if (linkedQuestions && linkedQuestions.length > 0) {
+            console.log(`Found ${linkedQuestions.length} specific questions for test ${test_id}`);
+            questionIds = linkedQuestions.map((q: any) => q.id);
+            explicitQuestionsFound = true;
+        } else {
+            console.log(`No specific questions found for ${test_id}, falling back to random module selection.`);
+
+            // 2. Fallback: Fetch available questions for this module and difficulty (Admin Client)
+            const { data: availableQuestions } = await adminClient
+                .from('aptitude_questions')
+                .select('id')
+                .eq('module_id', test.module_id)
+                .eq('difficulty', test.difficulty)
+                .eq('is_active', true);
+
+            if (!availableQuestions || availableQuestions.length === 0) {
+                console.error(`No questions found for module ${test.module_id} and difficulty ${test.difficulty}`);
+                return new Response(
+                    JSON.stringify({ error: 'No questions available for this module yet. Please contact administrator.' }),
+                    { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+                );
+            }
+
+            // Use available questions (pick random subsets)
+            const countToPick = Math.min(test.total_questions, availableQuestions.length);
+            console.log(`Available: ${availableQuestions.length}, Requested: ${test.total_questions}, Picking: ${countToPick}`);
+
+            questionIds = availableQuestions
+                .sort(() => Math.random() - 0.5) // Randomize selection
+                .slice(0, countToPick)
+                .map((q: any) => q.id);
         }
-
-        // Use available questions (pick random subsets)
-        // If we have fewer than requested, we just use all of them (as requested)
-        const countToPick = Math.min(test.total_questions, availableQuestions.length);
-        console.log(`Available: ${availableQuestions.length}, Requested: ${test.total_questions}, Picking: ${countToPick}`);
-
-        let questionIds = availableQuestions
-            .sort(() => Math.random() - 0.5) // Randomize selection
-            .slice(0, countToPick)
-            .map(q => q.id);
 
         // Calculate attempt number
         const { data: previousAttempts } = await supabaseClient

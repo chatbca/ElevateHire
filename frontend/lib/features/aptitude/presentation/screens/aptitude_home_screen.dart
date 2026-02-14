@@ -10,6 +10,8 @@ import '../controllers/aptitude_controller.dart';
 import 'module_detail_screen.dart';
 import 'assignments_list_screen.dart';
 import 'aptitude_sections.dart';
+import '../../../student/presentation/assessment_taking_screen.dart';
+import '../../domain/test_assignment.dart'; // Ensure this is imported for clean type usage
 
 class AptitudeHomeScreen extends ConsumerWidget {
   const AptitudeHomeScreen({super.key});
@@ -19,6 +21,9 @@ class AptitudeHomeScreen extends ConsumerWidget {
     final modulesAsync = ref.watch(aptitudeModulesProvider);
     final statsAsync = ref.watch(aptitudeStatsProvider);
     final assignmentsAsync = ref.watch(myAssignmentsProvider);
+    final pendingCourseAssessmentsAsync = ref.watch(
+      pendingCourseAssessmentsProvider,
+    );
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -108,6 +113,39 @@ class AptitudeHomeScreen extends ConsumerWidget {
                       )
                       .toList();
 
+                  // Merge System 2 Assessments
+                  pendingCourseAssessmentsAsync.whenData((assessments) {
+                    for (final assessment in assessments) {
+                      // Create a synthetic TestAssignment for System 2 assessment
+                      final syntheticAssignment = TestAssignment(
+                        id: assessment['id'], // assessmentId
+                        testId:
+                            assessment['lecture_id'], // Use lectureId as testId marker
+                        assignedToUser: 'me',
+                        assignedToBatch:
+                            assessment['course_id'], // Store courseId here for navigation
+                        assignedToDepartment: null,
+                        assignedBy: 'College Faculty',
+                        assignedByRole: 'college_faculty',
+                        organizationId: 'college', // Placeholder
+                        assignmentType: 'course_assessment',
+                        startDate: DateTime.now(),
+                        deadline: null,
+                        testTitle: assessment['title'],
+                        testDescription:
+                            'Course Assessment from ${assessment['course_title']}',
+                        durationMinutes:
+                            assessment['duration_minutes'] ??
+                            30, // Default if null
+                        totalQuestions: 0, // Unknown
+                        isAttempted: false,
+                        myScore: null,
+                        myStatus: 'pending',
+                      );
+                      collegeTests.add(syntheticAssignment);
+                    }
+                  });
+
                   if (activeAssignments.isEmpty) {
                     return Container(
                       padding: const EdgeInsets.all(20),
@@ -171,12 +209,32 @@ class AptitudeHomeScreen extends ConsumerWidget {
                               return PremiumTestCard(
                                 assignment: collegeTests[index],
                                 isRecruiter: false,
-                                onStart: () => _startAssignmentTest(
-                                  context,
-                                  ref,
-                                  collegeTests[index].id,
-                                  collegeTests[index].testId,
-                                ),
+                                onStart: () {
+                                  if (collegeTests[index].assignmentType ==
+                                      'course_assessment') {
+                                    // System 2 Navigation
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => AssessmentTakingScreen(
+                                          assessmentId: collegeTests[index].id,
+                                          courseId:
+                                              collegeTests[index]
+                                                  .assignedToBatch ??
+                                              '', // Retrieve courseId
+                                        ),
+                                      ),
+                                    );
+                                  } else {
+                                    // System 1 Navigation
+                                    _startAssignmentTest(
+                                      context,
+                                      ref,
+                                      collegeTests[index].id,
+                                      collegeTests[index].testId,
+                                    );
+                                  }
+                                },
                               );
                             },
                           ),

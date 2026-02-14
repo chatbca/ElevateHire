@@ -5,6 +5,7 @@ import '../../domain/aptitude_module.dart';
 import '../../domain/test_assignment.dart';
 
 import '../../domain/aptitude_test.dart';
+import '../../../student/data/learning_repository.dart';
 
 final aptitudeRepositoryProvider = Provider<AptitudeRepository>((ref) {
   return AptitudeRepository(Supabase.instance.client);
@@ -35,3 +36,8 @@ final aptitudeStatsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
   if (userId == null) return {};
   return ref.watch(aptitudeRepositoryProvider).getPerformanceStats(userId);
 });
+
+final pendingCourseAssessmentsProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+      return SupabaseLearningRepository().getPendingAssessmentsForStudent();
+    });

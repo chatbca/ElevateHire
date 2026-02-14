@@ -26,7 +26,6 @@ import '../../data/college_providers.dart';
 import '../../../interview/presentation/college/college_interview_dashboard.dart';
 import '../resume_hub/resume_hub_screen.dart'; // Resume Hub Import
 import 'manage_learning_courses_screen.dart';
-import '../analytics/college_analytics_screen.dart';
 import '../verification/certificate_verification_screen.dart';
 import '../jobs/placement_management_hub.dart';
 import '../../../shared/presentation/widgets/ai_assistant_widget.dart';
@@ -108,8 +107,8 @@ class _CollegeDashboardScreenState
     const NetworkScreen(),
     // 16. Notifications (Was 19)
     const Center(child: Text("Notifications Module")),
-    // 17. Analytics Dashboard (Was 20)
-    const CollegeAnalyticsScreen(),
+    // 17. Analytics Dashboard (REMOVED)
+    const SizedBox(),
     // 18. Placement Reports (Was 21)
     const Center(child: Text("Placement Reports Module")),
     // 19. Skill Analytics (Was 22)
@@ -293,11 +292,6 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
 
   @override
   Widget build(BuildContext context) {
-    final user = Supabase.instance.client.auth.currentUser;
-    final userName =
-        user?.userMetadata?['full_name'] ??
-        user?.email?.split('@')[0] ??
-        'College Admin';
     final collegeName = _orgData?['name'] ?? 'Loading...';
     final primaryColor = _getPrimaryColor();
     final isSetupComplete =
@@ -329,29 +323,24 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // 1. Welcome Text Section
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              collegeName,
-                              style: GoogleFonts.outfit(
-                                fontSize: 14,
-                                color: Colors.grey[600],
-                                fontWeight: FontWeight.w500,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Welcome, $userName',
-                              style: GoogleFonts.outfit(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                        Text(
+                          'ElevateHire',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            color: AppTheme.primaryColor,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Welcome, $collegeName',
+                          style: GoogleFonts.outfit(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 16),
                         // College Logo
@@ -370,7 +359,7 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                                 backgroundColor: primaryColor,
                                 child: _orgData?['logo_url'] == null
                                     ? Text(
-                                        userName[0].toUpperCase(),
+                                        collegeName[0].toUpperCase(),
                                         style: GoogleFonts.outfit(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
@@ -393,20 +382,20 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                collegeName,
+                                'ElevateHire'.toUpperCase(),
                                 style: GoogleFonts.outfit(
-                                  fontSize: 16,
-                                  color: Colors.grey[600],
-                                  fontWeight: FontWeight.w500,
+                                  fontSize: 12,
+                                  color: AppTheme.primaryColor,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.2,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 4),
                               Wrap(
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
-                                    'Welcome, $userName',
+                                    'Welcome, $collegeName',
                                     style: GoogleFonts.outfit(
                                       fontSize: 28,
                                       fontWeight: FontWeight.bold,
@@ -427,7 +416,7 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
-                                      'Admin Portal',
+                                      'College Portal',
                                       style: GoogleFonts.outfit(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
@@ -453,7 +442,7 @@ class _DashboardHomeContentState extends ConsumerState<_DashboardHomeContent> {
                             backgroundColor: primaryColor,
                             child: _orgData?['logo_url'] == null
                                 ? Text(
-                                    userName[0].toUpperCase(),
+                                    collegeName[0].toUpperCase(),
                                     style: GoogleFonts.outfit(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,

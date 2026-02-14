@@ -40,10 +40,14 @@ class _AddQuestionSheetState extends State<AddQuestionSheet> {
 
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted)
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e', style: GoogleFonts.outfit()),
+            backgroundColor: const Color(0xFFE04F5F),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -53,125 +57,248 @@ class _AddQuestionSheetState extends State<AddQuestionSheet> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        color: Color(0xFFF9FAFC),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-      padding: EdgeInsets.fromLTRB(
-        24,
-        24,
-        24,
-        MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              "Add New Question",
-              style: GoogleFonts.poppins(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            decoration: const BoxDecoration(
+              color: Color(0xFF1A1F36),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
             ),
-            const SizedBox(height: 24),
-
-            TextFormField(
-              controller: _questionController,
-              decoration: InputDecoration(
-                labelText: 'Question Text',
-                hintText: 'e.g., Explain the difference between...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              maxLines: 3,
-              validator: (v) => v!.isEmpty ? 'Required' : null,
-            ),
-            const SizedBox(height: 16),
-
-            TextFormField(
-              controller: _keywordsController,
-              decoration: InputDecoration(
-                labelText: 'Keywords (for AI grading)',
-                hintText: 'comma, separated, tags',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                prefixIcon: const Icon(Icons.tag),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            Row(
+            child: Row(
               children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _selectedDifficulty,
-                    decoration: InputDecoration(
-                      labelText: 'Difficulty',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Question Bank',
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFAFB5CF),
+                        letterSpacing: 1.1,
                       ),
                     ),
-                    items: ['Easy', 'Medium', 'Hard']
-                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                        .toList(),
-                    onChanged: (v) => setState(() => _selectedDifficulty = v!),
-                  ),
+                    Text(
+                      'Add New Question',
+                      style: GoogleFonts.outfit(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _selectedType,
-                    decoration: InputDecoration(
-                      labelText: 'Type',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: ['video', 'coding']
-                        .map(
-                          (e) => DropdownMenuItem(
-                            value: e,
-                            child: Text(e.toUpperCase()),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => _selectedType = v!),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 28,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 32),
+          ),
 
-            ElevatedButton(
-              onPressed: _isLoading ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue.shade800,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
+          Flexible(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                24,
+                24,
+                MediaQuery.of(context).viewInsets.bottom + 24,
               ),
-              child: _isLoading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      'Add to Question Bank',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildInputLabel("Question Content"),
+                    const SizedBox(height: 8),
+                    _buildTextField(
+                      controller: _questionController,
+                      hint:
+                          "e.g., Explain the concept of dependency injection in Flutter.",
+                      maxLines: 4,
+                      validator: (v) => v!.isEmpty ? 'Required' : null,
                     ),
+                    const SizedBox(height: 20),
+
+                    _buildInputLabel("Evaluation Keywords (Comma separated)"),
+                    const SizedBox(height: 8),
+                    _buildTextField(
+                      controller: _keywordsController,
+                      hint: "ioc, provider, decoupling, service locator",
+                      prefixIcon: Icons.tag_rounded,
+                    ),
+                    const SizedBox(height: 20),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildInputLabel("Difficulty Level"),
+                              const SizedBox(height: 8),
+                              _buildDropdown<String>(
+                                value: _selectedDifficulty,
+                                items: ['Easy', 'Medium', 'Hard'],
+                                onChanged: (v) =>
+                                    setState(() => _selectedDifficulty = v!),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildInputLabel("Format"),
+                              const SizedBox(height: 8),
+                              _buildDropdown<String>(
+                                value: _selectedType,
+                                items: ['video', 'coding'],
+                                displayMapper: (v) => v.toUpperCase(),
+                                onChanged: (v) =>
+                                    setState(() => _selectedType = v!),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+
+                    ElevatedButton(
+                      onPressed: _isLoading ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF1A1F36),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              'ADD TO QUESTION BANK',
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInputLabel(String label) {
+    return Text(
+      label.toUpperCase(),
+      style: GoogleFonts.outfit(
+        fontSize: 11,
+        fontWeight: FontWeight.bold,
+        color: const Color(0xFF5A6ACF),
+        letterSpacing: 1.0,
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    int maxLines = 1,
+    IconData? prefixIcon,
+    String? Function(String?)? validator,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE3E8EE)),
+      ),
+      child: TextFormField(
+        controller: controller,
+        maxLines: maxLines,
+        validator: validator,
+        style: GoogleFonts.outfit(fontSize: 15, color: const Color(0xFF1A1F36)),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: GoogleFonts.outfit(
+            color: const Color(0xFFB5BBD1),
+            fontSize: 14,
+          ),
+          prefixIcon: prefixIcon != null
+              ? Icon(prefixIcon, color: const Color(0xFFB5BBD1), size: 20)
+              : null,
+          contentPadding: const EdgeInsets.all(16),
+          border: InputBorder.none,
+          errorStyle: GoogleFonts.outfit(color: const Color(0xFFE04F5F)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDropdown<T>({
+    required T value,
+    required List<T> items,
+    required void Function(T?) onChanged,
+    String Function(T)? displayMapper,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE3E8EE)),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          isExpanded: true,
+          icon: const Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: Color(0xFFB5BBD1),
+          ),
+          style: GoogleFonts.outfit(
+            color: const Color(0xFF1A1F36),
+            fontSize: 15,
+          ),
+          items: items
+              .map(
+                (e) => DropdownMenuItem<T>(
+                  value: e,
+                  child: Text(
+                    displayMapper != null ? displayMapper(e) : e.toString(),
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: onChanged,
         ),
       ),
     );

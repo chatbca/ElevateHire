@@ -30,22 +30,30 @@ class _ManageCategoriesScreenState
         'name': _nameController.text,
         'type': _selectedType,
         'description': 'Practice questions for ${_nameController.text}',
-        'icon_name': 'folder', // Default
+        'icon_name': 'folder',
       });
       _nameController.clear();
-      // Refesh provider
       ref.invalidate(interviewCategoriesProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Category Added Successfully')),
+          SnackBar(
+            content: Text(
+              'Category Added Successfully',
+              style: GoogleFonts.outfit(),
+            ),
+            backgroundColor: const Color(0xFF1A1F36),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e', style: GoogleFonts.outfit()),
+            backgroundColor: const Color(0xFFE04F5F),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -61,9 +69,12 @@ class _ManageCategoriesScreenState
       ref.invalidate(interviewCategoriesProvider);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e', style: GoogleFonts.outfit()),
+            backgroundColor: const Color(0xFFE04F5F),
+          ),
+        );
       }
     }
   }
@@ -73,136 +84,373 @@ class _ManageCategoriesScreenState
     final categoriesAsync = ref.watch(interviewCategoriesProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Design Practice Sets')),
+      backgroundColor: const Color(0xFFF9FAFC),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Column(
           children: [
+            const SizedBox(height: 24),
             // Add New Category Section
-            Card(
-              elevation: 2,
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
               child: Padding(
-                padding: const EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(24.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Create New Practice Set',
-                      style: GoogleFonts.poppins(
+                      'Create Practice Set',
+                      style: GoogleFonts.outfit(
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: 18,
+                        color: const Color(0xFF1A1F36),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Organize your questions into themed topics.',
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        color: const Color(0xFF697386),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     Row(
                       children: [
                         Expanded(
-                          child: TextField(
-                            controller: _nameController,
-                            decoration: const InputDecoration(
-                              labelText: 'Topic Name (e.g., Python Advanced)',
-                              border: OutlineInputBorder(),
-                            ),
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "TOPIC NAME",
+                                style: GoogleFonts.outfit(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF5A6ACF),
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF0F2F5),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: TextField(
+                                  controller: _nameController,
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 14,
+                                    color: const Color(0xFF1A1F36),
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'e.g., Python Basics',
+                                    hintStyle: GoogleFonts.outfit(
+                                      color: const Color(0xFFB5BBD1),
+                                      fontSize: 13,
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 12,
+                                    ),
+                                    border: InputBorder.none,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        DropdownButton<String>(
-                          value: _selectedType,
-                          items: _types
-                              .map(
-                                (t) =>
-                                    DropdownMenuItem(value: t, child: Text(t)),
-                              )
-                              .toList(),
-                          onChanged: (val) =>
-                              setState(() => _selectedType = val!),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 1,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "TYPE",
+                                style: GoogleFonts.outfit(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF5A6ACF),
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF0F2F5),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: DropdownButtonHideUnderline(
+                                  child: DropdownButton<String>(
+                                    value: _selectedType,
+                                    isExpanded: true,
+                                    icon: const Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      color: Color(0xFFB5BBD1),
+                                      size: 18,
+                                    ),
+                                    style: GoogleFonts.outfit(
+                                      color: const Color(0xFF1A1F36),
+                                      fontSize: 13,
+                                    ),
+                                    items: _types
+                                        .map(
+                                          (t) => DropdownMenuItem(
+                                            value: t,
+                                            child: Text(t),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (val) =>
+                                        setState(() => _selectedType = val!),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     ElevatedButton.icon(
                       onPressed: _isLoading ? null : _addCategory,
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(Icons.add_rounded, size: 18),
                       label: _isLoading
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
                             )
-                          : const Text('Create Set'),
+                          : Text(
+                              'CREATE SET',
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.0,
+                              ),
+                            ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue[800],
+                        backgroundColor: const Color(0xFF1A1F36),
                         foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 32),
+
+            Row(
+              children: [
+                Text(
+                  'Existing Practice Sets',
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: const Color(0xFF1A1F36),
+                  ),
+                ),
+                const Spacer(),
+                const Icon(
+                  Icons.sort_rounded,
+                  size: 18,
+                  color: Color(0xFF697386),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
 
             // List Existing Categories
             Expanded(
               child: categoriesAsync.when(
                 data: (categories) {
-                  return ListView.builder(
+                  if (categories.isEmpty) return _buildEmptyState();
+
+                  return ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 24),
                     itemCount: categories.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final cat = categories[index];
-                      return ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.blue.shade50,
-                          child: Icon(
-                            Icons.folder,
-                            color: Colors.blue.shade800,
-                          ),
-                        ),
-                        title: Text(
-                          cat.name,
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: Text(cat.type),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(
-                                Icons.edit_note,
-                                color: Colors.blue,
-                              ),
-                              tooltip: 'Manage Questions',
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ManageQuestionsScreen(
-                                      initialCategoryId: cat.id,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
-                              ),
-                              onPressed: () => _deleteCategory(cat.id),
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.02),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
                             ),
                           ],
+                        ),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          leading: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF0F2F5),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.folder_copy_rounded,
+                              color: Color(0xFF5A6ACF),
+                              size: 22,
+                            ),
+                          ),
+                          title: Text(
+                            cat.name,
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: const Color(0xFF1A1F36),
+                            ),
+                          ),
+                          subtitle: Text(
+                            cat.type.toUpperCase(),
+                            style: GoogleFonts.outfit(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF5A6ACF),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.edit_note_rounded,
+                                  color: Color(0xFF5A6ACF),
+                                  size: 26,
+                                ),
+                                tooltip: 'Manage Questions',
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ManageQuestionsScreen(
+                                        initialCategoryId: cat.id,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: Color(0xFFE04F5F),
+                                  size: 24,
+                                ),
+                                onPressed: () =>
+                                    _confirmDelete(cat.id, cat.name),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, s) => Center(child: Text('Error: $e')),
+                loading: () => const Center(
+                  child: CircularProgressIndicator(color: Color(0xFF5A6ACF)),
+                ),
+                error: (e, s) => Center(
+                  child: Text('Error: $e', style: GoogleFonts.outfit()),
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.folder_off_outlined,
+            size: 48,
+            color: Colors.grey.withOpacity(0.3),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            "No Sets Created Yet",
+            style: GoogleFonts.outfit(
+              color: const Color(0xFF697386),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDelete(String id, String name) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(
+          "Delete Practice Set?",
+          style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          "All questions inside '$name' will also be deleted. This cannot be undone.",
+          style: GoogleFonts.outfit(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              "CANCEL",
+              style: GoogleFonts.outfit(
+                color: const Color(0xFF697386),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _deleteCategory(id);
+            },
+            child: Text(
+              "DELETE",
+              style: GoogleFonts.outfit(
+                color: const Color(0xFFE04F5F),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

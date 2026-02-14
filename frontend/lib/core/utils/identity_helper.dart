@@ -64,7 +64,10 @@ class IdentityHelper {
               .maybeSingle();
 
           if (response != null) {
-            enhancedUsers.add(response);
+            // Merge response with existing user data to preserve fields like connection_id
+            final mergedUser = Map<String, dynamic>.from(user);
+            mergedUser.addAll(response);
+            enhancedUsers.add(mergedUser);
             continue;
           }
         } catch (e) {

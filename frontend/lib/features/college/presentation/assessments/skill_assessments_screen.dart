@@ -284,7 +284,6 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
             onTap: () => _viewAssessmentDetails(assessment),
             onViewQuestions: () => _viewAssessmentQuestions(assessment),
             onEdit: () => _editAssessment(assessment),
-            onDuplicate: () => _duplicateAssessment(assessment),
             onDelete: () => _deleteAssessment(assessment),
           );
         },
@@ -293,13 +292,17 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
   }
 
   Future<void> _showCreateAssessmentDialog() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const CreateAssessmentScreen()),
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const CreateAssessmentScreen(),
     );
     // Refresh list and stats
-    await _fetchAssessments(); // Refresh local list
-    ref.invalidate(assessmentStatsProvider); // Refresh stats panel
+    if (mounted) {
+      await _fetchAssessments(); // Refresh local list
+      ref.invalidate(assessmentStatsProvider); // Refresh stats panel
+    }
   }
 
   Future<void> _showQuestionBankDialog() async {
@@ -312,13 +315,17 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
     ref.invalidate(assessmentStatsProvider);
   }
 
-  void _viewAssessmentDetails(Map<String, dynamic> assessment) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AssessmentDetailsScreen(assessment: assessment),
-      ),
+  void _viewAssessmentDetails(Map<String, dynamic> assessment) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AssessmentDetailsScreen(assessment: assessment),
     );
+    if (mounted) {
+      await _fetchAssessments();
+      ref.invalidate(assessmentStatsProvider);
+    }
   }
 
   void _viewAssessmentQuestions(Map<String, dynamic> assessment) {
@@ -330,14 +337,17 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
     );
   }
 
-  void _editAssessment(Map<String, dynamic> assessment) {
-    print('Edit assessment: ${assessment['title']}');
-  }
-
-  void _duplicateAssessment(Map<String, dynamic> assessment) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${assessment['title']} duplicated')),
+  void _editAssessment(Map<String, dynamic> assessment) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => CreateAssessmentScreen(assessment: assessment),
     );
+    if (mounted) {
+      await _fetchAssessments();
+      ref.invalidate(assessmentStatsProvider);
+    }
   }
 
   void _deleteAssessment(Map<String, dynamic> assessment) {
@@ -356,20 +366,34 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
           FilledButton(
             onPressed: () async {
               Navigator.pop(context);
+
+              // Optimistically remove from list
+              final previousList = List<Map<String, dynamic>>.from(
+                _allAssessments,
+              );
+              setState(() {
+                _allAssessments.removeWhere((a) => a['id'] == assessment['id']);
+              });
+
               try {
                 await ref
                     .read(collegeRepositoryProvider)
                     .deleteAssessment(assessment['id']);
+
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('${assessment['title']} deleted')),
                   );
-                  // Refresh locally
+                  // Refresh from server to be sure, but UI is already updated
                   await _fetchAssessments();
                   ref.invalidate(assessmentStatsProvider);
                 }
               } catch (e) {
+                // Revert optimistic update on error
                 if (mounted) {
+                  setState(() {
+                    _allAssessments = previousList;
+                  });
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('Error deleting assessment: $e')),
                   );

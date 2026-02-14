@@ -128,7 +128,7 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                     textAlign: TextAlign.center,
                   ),
                   Text(
-                    'Admin Portal',
+                    'College Portal',
                     style: GoogleFonts.outfit(
                       fontSize: 16,
                       fontWeight: FontWeight.w500,
@@ -192,13 +192,6 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                 _buildNavItem(15, 'My Network', Icons.network_locked_rounded),
 
                 // _buildNavItem(16, 'Notifications', Icons.notifications_rounded), // REMOVED
-                const SizedBox(height: 24),
-                _buildSectionHeader('Analytics & Reports'),
-                _buildNavItem(
-                  17,
-                  'Analytics Dashboard',
-                  Icons.bar_chart_rounded,
-                ),
 
                 // _buildNavItem(19, 'Skill Analytics', Icons.trending_up_rounded), // REMOVED
                 // _buildNavItem(20, 'NAAC Reports', Icons.folder_shared_rounded), // REMOVED
