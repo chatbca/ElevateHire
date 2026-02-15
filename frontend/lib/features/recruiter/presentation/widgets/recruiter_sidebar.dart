@@ -151,8 +151,8 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
             ),
           const SizedBox(height: 8),
           SizedBox(
-            width: 100,
-            height: 100,
+            width: 48,
+            height: 48,
             child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
           ),
         ],
@@ -189,7 +189,7 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
                 ),
               ),
             SizedBox(
-              width: 300,
+              width: 120,
               child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
             ),
             ShaderMask(

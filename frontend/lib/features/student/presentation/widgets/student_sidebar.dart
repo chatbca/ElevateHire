@@ -197,8 +197,8 @@ class _StudentSidebarState extends State<StudentSidebar>
               return Transform.scale(
                 scale: 1.0 + (_pulseController.value * 0.05),
                 child: SizedBox(
-                  width: 100,
-                  height: 100,
+                  width: 48,
+                  height: 48,
                   child: Image.asset(
                     'assets/images/logo.png',
                     fit: BoxFit.contain,
@@ -246,7 +246,7 @@ class _StudentSidebarState extends State<StudentSidebar>
                 return Transform.scale(
                   scale: 1.0 + (_pulseController.value * 0.03),
                   child: SizedBox(
-                    width: 300,
+                    width: 120,
                     child: Image.asset(
                       'assets/images/logo.png',
                       fit: BoxFit.contain,

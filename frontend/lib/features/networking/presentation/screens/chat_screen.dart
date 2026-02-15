@@ -185,12 +185,15 @@ class _ChatScreenState extends State<ChatScreen> {
                         : null,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    widget.targetUserName,
-                    style: GoogleFonts.outfit(
-                      color: Colors.black87,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                  Expanded(
+                    child: Text(
+                      widget.targetUserName,
+                      style: GoogleFonts.outfit(
+                        color: Colors.black87,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],

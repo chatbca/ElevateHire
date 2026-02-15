@@ -12,11 +12,14 @@ class RecruiterProfileView extends StatefulWidget {
   final String userName;
   final String? userAvatar;
 
+  final String? organizationId;
+
   const RecruiterProfileView({
     super.key,
-    required this.userId,
-    required this.userName,
+    this.userId = '',
+    this.userName = 'Company',
     this.userAvatar,
+    this.organizationId,
   });
 
   @override
@@ -68,19 +71,43 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
         _currentUserRole = currentUserData['role'] as String?;
       }
 
-      // Fetch recruiter profile with organization
-      final profileData = await _client
-          .from('profiles')
-          .select('*, organization:organizations(*)')
-          .eq('id', widget.userId)
-          .single();
+      String? orgId = widget.organizationId;
+      String lookupUserId = widget.userId;
 
-      // Fetch recruiter profile with organization (removed unused variable assignment)
-      _organization = profileData['organization'];
+      // Fetch recruiter profile if no direct orgId provided
+      if (orgId == null && lookupUserId.isNotEmpty) {
+        final profileData = await _client
+            .from('profiles')
+            .select('*, organization:organizations(*)')
+            .eq('id', lookupUserId)
+            .single();
 
-      if (_organization != null) {
-        final orgId = _organization!['id'];
+        _organization = profileData['organization'];
+        orgId = _organization?['id'];
+      } else if (orgId != null) {
+        // Fetch organization directly
+        final orgData = await _client
+            .from('organizations')
+            .select('*')
+            .eq('id', orgId)
+            .single();
+        _organization = orgData;
 
+        // If userId is missing, try to find an admin of this organization to show their related content (courses/posts)
+        if (lookupUserId.isEmpty) {
+          final adminRes = await _client
+              .from('profiles')
+              .select('id')
+              .eq('organization_id', orgId)
+              .limit(1)
+              .maybeSingle();
+          if (adminRes != null) {
+            lookupUserId = adminRes['id'];
+          }
+        }
+      }
+
+      if (orgId != null) {
         // Fetch jobs from this organization (wrapped in try-catch)
         try {
           final jobsData = await _client
@@ -101,7 +128,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
           final coursesData = await _client
               .from('learning_courses')
               .select('*')
-              .eq('provider_id', widget.userId)
+              .eq('provider_id', lookupUserId)
               .order('created_at', ascending: false)
               .limit(10);
           _courses = List<Map<String, dynamic>>.from(coursesData);
@@ -115,7 +142,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
           final postsData = await _client
               .from('posts')
               .select('*')
-              .eq('author_id', widget.userId)
+              .eq('author_id', lookupUserId)
               .order('created_at', ascending: false)
               .limit(5);
           _posts = List<Map<String, dynamic>>.from(postsData);

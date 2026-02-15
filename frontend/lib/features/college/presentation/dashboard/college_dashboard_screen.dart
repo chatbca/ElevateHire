@@ -11,7 +11,6 @@ import 'widgets/dashboard_stats_card.dart';
 // import 'widgets/student_snapshot_panel.dart'; // Can remove if unused, but kept for safe-delete/history
 import 'widgets/college_running_courses_panel.dart';
 import 'widgets/program_distribution_chart.dart';
-import '../team/team_management_screen.dart';
 import '../students/student_management_screen.dart';
 import '../students/student_management_debug.dart';
 import '../students/student_test_simple.dart';
@@ -74,8 +73,8 @@ class _CollegeDashboardScreenState
   final List<Widget> _screens = [
     // 0. Dashboard Home
     const _DashboardHomeContent(),
-    // 1. Team & Roles
-    const TeamManagementScreen(),
+    // 1. Team & Roles (REMOVED)
+    const SizedBox(),
     // 2. Students
     const StudentManagementScreen(),
     // 3. Placement Management Hub (was Placement Drives)

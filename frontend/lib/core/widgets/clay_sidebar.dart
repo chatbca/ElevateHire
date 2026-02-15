@@ -68,8 +68,8 @@ class _ClaySidebarState extends State<ClaySidebar> {
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  width: 100,
-                  height: 100,
+                  width: 48,
+                  height: 48,
                   child: Image.asset(
                     'assets/images/logo.png',
                     fit: BoxFit.contain,
@@ -108,7 +108,7 @@ class _ClaySidebarState extends State<ClaySidebar> {
                   ),
                   // Massive Logo
                   SizedBox(
-                    width: 300,
+                    width: 120,
                     child: Image.asset(
                       'assets/images/logo.png',
                       fit: BoxFit.contain,

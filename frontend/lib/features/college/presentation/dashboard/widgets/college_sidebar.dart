@@ -110,7 +110,7 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
                   ),
                   // Massive Logo
                   SizedBox(
-                    width: 300,
+                    width: 120,
                     child: Image.asset(
                       'assets/images/logo.png',
                       fit: BoxFit.contain,
@@ -150,11 +150,6 @@ class _CollegeSidebarState extends State<CollegeSidebar> {
               children: [
                 _buildSectionHeader('Core Management'),
                 _buildNavItem(0, 'Dashboard', Icons.dashboard_rounded),
-                _buildNavItem(
-                  1,
-                  'Team & Roles',
-                  Icons.supervised_user_circle_rounded,
-                ),
                 _buildNavItem(2, 'Students', Icons.people_alt_rounded),
 
                 const SizedBox(height: 24),

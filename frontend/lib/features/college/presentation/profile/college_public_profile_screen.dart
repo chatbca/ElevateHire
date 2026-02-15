@@ -32,7 +32,7 @@ class CollegePublicProfileScreen extends ConsumerStatefulWidget {
 
 class _CollegePublicProfileScreenState
     extends ConsumerState<CollegePublicProfileScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _client = Supabase.instance.client;
   bool _isLoading = true;
   String? _error;
@@ -149,48 +149,119 @@ class _CollegePublicProfileScreenState
 
       // 6. Fetch Network (Recruiters)
       try {
-        List<String> adminIds = [];
-        if (widget.organizationId != null) {
+        final orgId = widget.organizationId ?? _organization?['id'];
+
+        if (orgId != null) {
+          // A. Identify College Admin Profiles
           final admins = await _client
               .from('profiles')
               .select('id')
               .eq('organization_id', orgId);
-          adminIds = (admins as List).map((e) => e['id'] as String).toList();
-        } else if (adminId != null) {
-          adminIds = [adminId];
-        }
 
-        if (adminIds.isNotEmpty) {
-          final idsStr = adminIds.join(',');
-          // Robust search: requester OR receiver could be an admin
-          final connections = await _client
-              .from('connections')
-              .select('requester_id, receiver_id')
-              .eq('status', 'accepted')
-              .or('requester_id.in.($idsStr),receiver_id.in.($idsStr)');
+          final adminIds = (admins as List)
+              .map((e) => e['id'] as String)
+              .toList();
 
-          Set<String> connectedUserIds = {};
-          for (var c in connections) {
-            final req = c['requester_id'] as String;
-            final rec = c['receiver_id'] as String;
-            if (!adminIds.contains(req)) connectedUserIds.add(req);
-            if (!adminIds.contains(rec)) connectedUserIds.add(rec);
-          }
+          if (adminIds.isNotEmpty) {
+            // Robust connection search
+            final adminIdsStr = adminIds.join(',');
+            final connections = await _client
+                .from('connections')
+                .select('requester_id, receiver_id')
+                .eq('status', 'accepted')
+                .or(
+                  'requester_id.in.($adminIdsStr),receiver_id.in.($adminIdsStr)',
+                );
 
-          if (connectedUserIds.isNotEmpty) {
-            final networkData = await _client
-                .from('profiles')
-                .select('*, organizations(*)') // Join org
-                .inFilter('id', connectedUserIds.toList())
-                .eq('role', 'recruiter')
-                .limit(50);
-            _network = List<Map<String, dynamic>>.from(networkData);
+            final connectedUserIds = <String>{};
+            for (var c in connections) {
+              final req = c['requester_id'] as String;
+              final rec = c['receiver_id'] as String;
+              if (!adminIds.contains(req)) connectedUserIds.add(req);
+              if (!adminIds.contains(rec)) connectedUserIds.add(rec);
+            }
+
+            if (connectedUserIds.isNotEmpty) {
+              // B. Fetch Profiles
+              final networkData = await _client
+                  .from('profiles')
+                  .select('*, organizations(*)')
+                  .inFilter('id', connectedUserIds.toList())
+                  .eq('role', 'recruiter');
+
+              _network = List<Map<String, dynamic>>.from(networkData);
+
+              // C. Hiring Bar Analytics
+              // 1. Get all students of this college
+              try {
+                // 1. Fetch placement analytics via secure RPC (bypasses RLS)
+                final List<dynamic> stats = await _client.rpc(
+                  'get_college_placements',
+                  params: {'p_college_id': orgId},
+                );
+
+                // 2. Map results
+                Map<String, int> orgHires = {};
+                int maxHires = 1;
+
+                if (stats.isNotEmpty) {
+                  for (var item in stats) {
+                    final orgId = item['organization_id'] as String?;
+                    final count = item['hire_count'] as int?;
+                    if (orgId != null && count != null) {
+                      orgHires[orgId] = count;
+                    }
+                  }
+
+                  if (orgHires.isNotEmpty) {
+                    maxHires = orgHires.values.reduce((a, b) => a > b ? a : b);
+                    if (maxHires == 0) maxHires = 1;
+                  }
+                }
+
+                // 3. Assign stats to recruiters
+                for (var recruiter in _network) {
+                  final recOrgId = recruiter['organizations']?['id'];
+                  final hires = orgHires[recOrgId] ?? 0;
+                  recruiter['hires_count'] = hires;
+                  recruiter['hires_percentage'] = (hires / maxHires).clamp(
+                    0.0,
+                    1.0,
+                  );
+                }
+              } catch (e) {
+                debugPrint('Error fetching analytics: $e');
+                // Do not fail the whole network load, just leave stats as 0
+              }
+
+              // 3. Assign stats
+              for (var recruiter in _network) {
+                // Active Jobs
+                try {
+                  final countRes = await _client
+                      .from('jobs')
+                      .count(CountOption.exact)
+                      .eq('author_id', recruiter['id'])
+                      .eq('status', 'open');
+                  recruiter['active_jobs_count'] = countRes;
+                } catch (e) {
+                  recruiter['active_jobs_count'] = 0;
+                }
+
+                // Hiring Bar (assigned above in try block or default 0)
+                // final hires = orgHires[recOrgId] ?? 0; // Moved logic inside try block
+                // recruiter['hires_count'] = hires;
+                // recruiter['hires_percentage'] = (hires / maxHires).clamp(0.0, 1.0);
+              }
+            } else {
+              _network = [];
+            }
           }
         }
       } catch (e) {
         debugPrint('Error fetching network: $e');
+        _network = [];
       }
-
       if (mounted) setState(() => _isLoading = false);
     } catch (e) {
       if (mounted) {
@@ -423,7 +494,6 @@ class _CollegePublicProfileScreenState
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   if (hasTagline) ...[
-                                    const SizedBox(height: 6),
                                     Text(
                                       tagline,
                                       style: GoogleFonts.outfit(
@@ -845,8 +915,8 @@ class _CollegePublicProfileScreenState
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
         childAspectRatio: isMobile
-            ? 0.7
-            : 0.8, // Taller on mobile to prevent overflow
+            ? 0.55
+            : 0.7, // Taller on mobile to prevent overflow
       ),
       itemCount: _students.length,
       itemBuilder: (context, index) {
@@ -931,33 +1001,35 @@ class _CollegePublicProfileScreenState
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         // Name & Headline
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              name,
-                              style: GoogleFonts.outfit(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: Colors.black87,
+                        Flexible(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                style: GoogleFonts.outfit(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: Colors.black87,
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              headline,
-                              style: GoogleFonts.outfit(
-                                fontSize: 10,
-                                color: Colors.grey[600],
-                                height: 1.1,
+                              const SizedBox(height: 2),
+                              Text(
+                                headline,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 10,
+                                  color: Colors.grey[600],
+                                  height: 1.1,
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
 
                         // Contact & Socials (Ultra Compact)
@@ -972,19 +1044,18 @@ class _CollegePublicProfileScreenState
                                   children: [
                                     Icon(
                                       Icons.email_outlined,
-                                      size: 14, // Increased
+                                      size: 14,
                                       color: AppTheme.primaryColor.withOpacity(
                                         0.8,
-                                      ), // Blueish
+                                      ),
                                     ),
-                                    const SizedBox(width: 6),
+                                    const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
                                         email,
                                         style: GoogleFonts.outfit(
-                                          fontSize: 11.5, // Increased Font
-                                          color:
-                                              AppTheme.primaryColor, // Blueish
+                                          fontSize: 11.5,
+                                          color: AppTheme.primaryColor,
                                           fontWeight: FontWeight.w500,
                                         ),
                                         maxLines: 1,
@@ -999,16 +1070,23 @@ class _CollegePublicProfileScreenState
                             if ((linkedin != null && linkedin.isNotEmpty) ||
                                 (github != null && github.isNotEmpty) ||
                                 (portfolio != null && portfolio.isNotEmpty))
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  if (linkedin != null && linkedin.isNotEmpty)
-                                    _buildSocialIcon(Icons.link, linkedin),
-                                  if (github != null && github.isNotEmpty)
-                                    _buildSocialIcon(Icons.code, github),
-                                  if (portfolio != null && portfolio.isNotEmpty)
-                                    _buildSocialIcon(Icons.language, portfolio),
-                                ],
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    if (linkedin != null && linkedin.isNotEmpty)
+                                      _buildSocialIcon(Icons.link, linkedin),
+                                    if (github != null && github.isNotEmpty)
+                                      _buildSocialIcon(Icons.code, github),
+                                    if (portfolio != null &&
+                                        portfolio.isNotEmpty)
+                                      _buildSocialIcon(
+                                        Icons.language,
+                                        portfolio,
+                                      ),
+                                  ],
+                                ),
                               ),
                           ],
                         ),
@@ -1017,7 +1095,7 @@ class _CollegePublicProfileScreenState
                         if (userId != null)
                           SizedBox(
                             width: double.infinity,
-                            height: 26, // Compact Button
+                            height: 28,
                             child: ElevatedButton(
                               onPressed: () => _navigateToNetworkProfile(
                                 context,
@@ -1037,7 +1115,7 @@ class _CollegePublicProfileScreenState
                               child: Text(
                                 'View',
                                 style: GoogleFonts.outfit(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -1116,7 +1194,7 @@ class _CollegePublicProfileScreenState
         crossAxisCount: crossAxisCount,
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: isMobile ? 0.7 : 0.8, // Taller on mobile
+        childAspectRatio: isMobile ? 0.55 : 0.7, // Taller on mobile
       ),
       itemCount: _network.length,
       itemBuilder: (context, index) {
@@ -1224,14 +1302,66 @@ class _CollegePublicProfileScreenState
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            recruiterName,
-                            style: GoogleFonts.outfit(
-                              fontSize: 10,
-                              color: Colors.grey[600],
-                            ),
-                            textAlign: TextAlign.center,
+                          // Recruiter Name Removed as per request
+                          // const SizedBox(height: 4),
+                          // Text(
+                          //   recruiterName,
+                          //   style: GoogleFonts.outfit(
+                          //     fontSize: 12,
+                          //     color: Colors.grey[600],
+                          //   ),
+                          //   textAlign: TextAlign.center,
+                          //   maxLines: 1,
+                          //   overflow: TextOverflow.ellipsis,
+                          // ),
+
+                          // Hired Students Progress Bar
+                          const SizedBox(height: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Students Hired',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 11,
+                                      color: Colors.grey[600],
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${recruiter['hires_count'] ?? 0}',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: (recruiter['hires_count'] ?? 0) > 0
+                                          ? AppTheme.primaryColor
+                                          : Colors.grey[500],
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value:
+                                      (recruiter['hires_percentage'] as num?)
+                                          ?.toDouble() ??
+                                      0.0,
+                                  backgroundColor: Colors.grey[100],
+                                  valueColor: AlwaysStoppedAnimation(
+                                    (recruiter['hires_count'] ?? 0) > 0
+                                        ? AppTheme.primaryColor
+                                        : Colors.grey[300],
+                                  ),
+                                  minHeight: 6,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

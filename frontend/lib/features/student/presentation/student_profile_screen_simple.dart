@@ -118,6 +118,14 @@ class _StudentProfileScreenSimpleState
           return sp[key] ?? enrichedProfile[key];
         }
 
+        // Consolidated resume_url logic
+        String? consolidatedResumeUrl =
+            enrichedProfile['resume_url'] ?? sp['resume_url'];
+
+        // If still null, check job applications (we'd need a separate query for this in simple client side,
+        // but let's stick to the two main profile sources for now or fetch it if needed)
+        // For now, these two cover most cases.
+
         enrichedProfile.addAll({
           'phone': sp['phone'],
           'usn': sp['usn'],
@@ -140,7 +148,7 @@ class _StudentProfileScreenSimpleState
           'leetcode_username': sp['leetcode_username'],
           'hackerrank_username': sp['hackerrank_username'],
 
-          'resume_url': sp['resume_url'],
+          'resume_url': consolidatedResumeUrl,
           'is_verified': sp['is_verified'],
           'department': sp['college_departments'],
           'program': sp['college_programs'],

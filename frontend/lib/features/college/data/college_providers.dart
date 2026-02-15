@@ -378,6 +378,26 @@ class StudentsNotifier
       rethrow;
     }
   }
+
+  Future<void> deleteStudent(String studentId) async {
+    try {
+      await _repository.deleteStudent(studentId);
+
+      // Explicitly invalidate for the current college to force refresh
+      final college = await ref.read(currentCollegeProvider.future);
+      if (college != null) {
+        final collegeId = college['id'];
+        ref.invalidate(studentsProvider(collegeId));
+      } else {
+        // Fallback to family invalidation
+        ref.invalidate(studentsProvider);
+      }
+
+      ref.invalidate(studentStatsProvider);
+    } catch (e) {
+      rethrow;
+    }
+  }
 }
 
 final studentsNotifierProvider =

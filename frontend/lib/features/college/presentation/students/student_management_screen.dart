@@ -9,11 +9,12 @@ import '../../../networking/presentation/screens/chat_screen.dart';
 import 'widgets/student_card.dart';
 import 'widgets/student_stats_panel.dart';
 import 'widgets/bulk_actions_panel.dart';
-import 'widgets/invite_students_dialog.dart';
 import 'widgets/student_filters_panel.dart';
 import 'widgets/bulk_message_dialog.dart';
 import '../../data/college_providers.dart';
+import '../../data/student_export_service.dart';
 import '../verification/certificate_verification_screen.dart';
+import 'package:printing/printing.dart';
 
 class StudentManagementScreen extends ConsumerStatefulWidget {
   const StudentManagementScreen({super.key});
@@ -38,6 +39,7 @@ class _StudentManagementScreenState
   bool _sortAscending = true;
   final List<String> _selectedStudents = [];
   bool _showFilters = false;
+  final StudentExportService _exportService = StudentExportService();
 
   @override
   void initState() {
@@ -133,18 +135,6 @@ class _StudentManagementScreenState
                           },
                           icon: const Icon(Icons.refresh_rounded),
                           label: const Text('Refresh'),
-                        ),
-                        const SizedBox(width: 16),
-                        FilledButton.icon(
-                          onPressed: () => _showInviteStudentsDialog(),
-                          icon: const Icon(Icons.person_add_rounded),
-                          label: const Text('Invite Students'),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 16,
-                            ),
-                          ),
                         ),
                       ],
                     ),
@@ -337,12 +327,6 @@ class _StudentManagementScreenState
                                     color: Colors.grey[500],
                                   ),
                                   textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 24),
-                                FilledButton.icon(
-                                  onPressed: () => _showInviteStudentsDialog(),
-                                  icon: const Icon(Icons.person_add_rounded),
-                                  label: const Text('Invite Students'),
                                 ),
                               ],
                             ),
@@ -564,6 +548,52 @@ class _StudentManagementScreenState
     }
   }
 
+  Future<void> _deleteStudent(Map<String, dynamic> student) async {
+    try {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(
+            'Delete Student',
+            style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+          ),
+          content: Text(
+            'Are you sure you want to remove ${student['full_name']} from the system? This action will permanently delete all associated data.',
+            style: GoogleFonts.outfit(),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm == true) {
+        await ref
+            .read(studentsNotifierProvider.notifier)
+            .deleteStudent(student['id']);
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Student deleted')));
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error deleting student: $e')));
+      }
+    }
+  }
+
   Widget _buildStudentGrid(
     List<Map<String, dynamic>> allStudents,
     String filterStatus,
@@ -630,7 +660,7 @@ class _StudentManagementScreenState
           crossAxisCount: 3,
           crossAxisSpacing: 24,
           mainAxisSpacing: 24,
-          childAspectRatio: 1.1,
+          childAspectRatio: 1.05, // Adjusted from 0.85 for smaller cards
         ),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
@@ -653,6 +683,7 @@ class _StudentManagementScreenState
             },
             onMessage: () => _messageStudent(student),
             onVerify: !isVerified ? () => _verifyStudent(student) : null,
+            onDelete: () => _deleteStudent(student),
           );
         },
       ),
@@ -674,17 +705,47 @@ class _StudentManagementScreenState
     }
   }
 
-  void _showInviteStudentsDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => const InviteStudentsDialog(),
-    );
-  }
+  Future<void> _exportStudentData() async {
+    final college = ref.read(currentCollegeProvider).value;
+    final collegeName = college?['name'] ?? 'College';
+    final collegeId = college?['id'] ?? '';
 
-  void _exportStudentData() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Exporting student data...')));
+    if (collegeId.isEmpty) return;
+
+    try {
+      // Show loading indicator
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Generating PDF Report...')));
+
+      // Get all students for this college (filtered by current search/tab if possible,
+      // but simpler to just fetch all for the general export)
+      final allStudents = ref.read(studentsProvider(collegeId)).value ?? [];
+
+      if (allStudents.isEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('No students to export')));
+        return;
+      }
+
+      final pdfBytes = await _exportService.generateStudentReport(
+        students: allStudents,
+        collegeName: collegeName,
+        reportTitle: 'Complete Student Directory',
+      );
+
+      await Printing.sharePdf(
+        bytes: pdfBytes,
+        filename: '${collegeName.replaceAll(' ', '_')}_Students.pdf',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error generating PDF: $e')));
+      }
+    }
   }
 
   void _sendBulkMessage() {
@@ -697,14 +758,49 @@ class _StudentManagementScreenState
     );
   }
 
-  void _exportSelectedStudents() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Exporting ${_selectedStudents.length} selected students',
+  Future<void> _exportSelectedStudents() async {
+    final college = ref.read(currentCollegeProvider).value;
+    final collegeName = college?['name'] ?? 'College';
+    final collegeId = college?['id'] ?? '';
+
+    if (_selectedStudents.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No students selected')));
+      return;
+    }
+
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Exporting ${_selectedStudents.length} selected students...',
+          ),
         ),
-      ),
-    );
+      );
+
+      final allStudents = ref.read(studentsProvider(collegeId)).value ?? [];
+      final selectedData = allStudents
+          .where((s) => _selectedStudents.contains(s['id']))
+          .toList();
+
+      final pdfBytes = await _exportService.generateStudentReport(
+        students: selectedData,
+        collegeName: collegeName,
+        reportTitle: 'Selected Students Report',
+      );
+
+      await Printing.sharePdf(
+        bytes: pdfBytes,
+        filename: 'Selected_Students_Export.pdf',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error exporting students: $e')));
+      }
+    }
   }
 
   void _assignBulkTest() {

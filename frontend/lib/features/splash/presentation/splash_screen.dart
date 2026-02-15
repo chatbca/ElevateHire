@@ -36,8 +36,8 @@ class _SplashScreenState extends State<SplashScreen> {
               children: [
                 // Animated Logo
                 SizedBox(
-                      width: 300,
-                      height: 300,
+                      width: 200,
+                      height: 200,
                       child: Image.asset(
                         'assets/images/logo.png',
                         fit: BoxFit.contain,

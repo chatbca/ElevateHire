@@ -9,6 +9,7 @@ class StudentCard extends StatelessWidget {
   final Function(bool) onSelect;
   final VoidCallback onMessage;
   final VoidCallback? onVerify;
+  final VoidCallback? onDelete;
 
   const StudentCard({
     super.key,
@@ -18,6 +19,7 @@ class StudentCard extends StatelessWidget {
     required this.onSelect,
     required this.onMessage,
     this.onVerify,
+    this.onDelete,
   });
 
   @override
@@ -39,16 +41,16 @@ class StudentCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20), // More rounded for modern look
         border: Border.all(
-          color: isSelected ? AppTheme.primaryColor : Colors.grey[200]!,
+          color: isSelected ? AppTheme.primaryColor : Colors.grey[100]!,
           width: isSelected ? 2 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -56,30 +58,25 @@ class StudentCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16), // Reduced from 24
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header with selection and status
+                // Header with status and selection
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Checkbox(
-                      value: isSelected,
-                      onChanged: (value) => onSelect(value ?? false),
-                      visualDensity: VisualDensity.compact,
-                    ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
                         color: (isVerified ? Colors.green : Colors.orange)
                             .withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         isVerified ? 'VERIFIED' : 'PENDING',
@@ -90,25 +87,45 @@ class StudentCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    Transform.scale(
+                      scale: 0.9,
+                      child: Checkbox(
+                        value: isSelected,
+                        onChanged: (value) => onSelect(value ?? false),
+                        visualDensity: VisualDensity.compact,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
 
                 // Student Avatar and Name
                 Row(
                   children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: AppTheme.primaryColor.withValues(
-                        alpha: 0.1,
+                    Container(
+                      width: 48, // Reduced from 56
+                      height: 48,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppTheme.primaryColor.withValues(alpha: 0.1),
+                            AppTheme.primaryColor.withValues(alpha: 0.2),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Text(
-                        fullName.isNotEmpty ? fullName[0].toUpperCase() : '?',
-                        style: GoogleFonts.outfit(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryColor,
+                      child: Center(
+                        child: Text(
+                          fullName.isNotEmpty ? fullName[0].toUpperCase() : '?',
+                          style: GoogleFonts.outfit(
+                            fontSize: 20, // Reduced from 24
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryColor,
+                          ),
                         ),
                       ),
                     ),
@@ -120,18 +137,20 @@ class StudentCard extends StatelessWidget {
                           Text(
                             fullName,
                             style: GoogleFonts.outfit(
-                              fontSize: 16,
+                              fontSize: 16, // Reduced from 18
                               fontWeight: FontWeight.bold,
                               color: AppTheme.textColor,
+                              letterSpacing: -0.5,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           Text(
-                            usn,
+                            'USN: $usn',
                             style: GoogleFonts.outfit(
-                              fontSize: 12,
-                              color: Colors.grey[600],
+                              fontSize: 12, // Reduced from 13
+                              color: Colors.grey[500],
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
@@ -140,62 +159,50 @@ class StudentCard extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(height: 16),
-
+                const SizedBox(height: 16), // Reduced from 20
                 // Department and Batch
-                Text(
-                  _buildCourseInfo(),
-                  style: GoogleFonts.outfit(
-                    fontSize: 12,
-                    color: Colors.grey[600],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[50],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.school_outlined,
+                        size: 16,
+                        color: Colors.grey[500],
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _buildCourseInfo(),
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            color: Colors.grey[700],
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
 
                 // Email & Phone
-                Row(
-                  children: [
-                    Icon(
-                      Icons.email_outlined,
-                      size: 14,
-                      color: Colors.grey[500],
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        email.isNotEmpty ? email : 'No Email',
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          color: Colors.grey[700],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                _buildInfoTag(
+                  Icons.email_outlined,
+                  email.isNotEmpty ? email : 'No Email',
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.phone_outlined,
-                      size: 14,
-                      color: Colors.grey[500],
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        phone.isNotEmpty ? phone : 'No Phone',
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          color: Colors.grey[700],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 8),
+                _buildInfoTag(
+                  Icons.phone_outlined,
+                  phone.isNotEmpty ? phone : 'No Phone',
                 ),
 
                 const Spacer(),
@@ -204,37 +211,74 @@ class StudentCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      flex: 2,
+                      child: ElevatedButton.icon(
                         onPressed: onMessage,
-                        icon: const Icon(Icons.message_rounded, size: 14),
+                        icon: const Icon(Icons.message_rounded, size: 16),
                         label: const Text('Message'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          textStyle: GoogleFonts.outfit(fontSize: 11),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppTheme.textColor,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: BorderSide(color: Colors.grey[200]!),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          textStyle: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     if (onVerify != null) ...[
-                      const SizedBox(width: 8),
                       Expanded(
-                        child: OutlinedButton.icon(
+                        flex: 2,
+                        child: ElevatedButton.icon(
                           onPressed: onVerify,
                           icon: const Icon(
                             Icons.verified_user_outlined,
-                            size: 14,
+                            size: 16,
                           ),
                           label: const Text('Verify'),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            foregroundColor: Colors.green, // Distinct color
-                            side: const BorderSide(
-                              color: Colors.green,
-                            ), // Green border
-                            textStyle: GoogleFonts.outfit(fontSize: 11),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green.withValues(
+                              alpha: 0.1,
+                            ),
+                            foregroundColor: Colors.green,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            textStyle: GoogleFonts.outfit(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                     ],
+                    // Reject / Delete Button
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: IconButton(
+                        onPressed: onDelete,
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: Colors.red,
+                          size: 20,
+                        ),
+                        tooltip: 'Reject/Remove Student',
+                        padding: const EdgeInsets.all(10),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -242,6 +286,23 @@ class StudentCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildInfoTag(IconData icon, String text) {
+    return Row(
+      children: [
+        Icon(icon, size: 14, color: Colors.grey[400]),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: GoogleFonts.outfit(fontSize: 13, color: Colors.grey[600]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 

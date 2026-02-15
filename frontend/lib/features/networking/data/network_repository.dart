@@ -124,5 +124,17 @@ class NetworkRepository {
     }
   }
 
+  /// Fetches suggested connections (2nd-degree connections).
+  Future<List<Map<String, dynamic>>> getSuggestedConnections() async {
+    try {
+      final response = await _client.rpc('get_suggested_connections');
+      return List<Map<String, dynamic>>.from(response as List);
+    } catch (e) {
+      debugPrint('Error getting suggested connections: $e');
+      // Return empty list instead of throwing to prevent UI break
+      return [];
+    }
+  }
+
   // (Messaging methods will be added later)
 }

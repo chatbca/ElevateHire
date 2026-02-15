@@ -409,25 +409,15 @@ class CollegeRepository {
 
   Future<Map<String, dynamic>> getStudentStats(String collegeId) async {
     try {
-      print('Fetching student stats for college: $collegeId');
+      // 1. Get official stats from RPC for consistency with dashboard
+      final dashboardStats = await getCollegeDashboardStatsV2(collegeId);
+      final totalStudents = (dashboardStats['total_students'] ?? 0) as int;
+      final activeStudents = (dashboardStats['active_students'] ?? 0) as int;
+      final placementRate = (dashboardStats['placement_rate'] ?? 0) as int;
 
-      // Get students for this college
-      // Get students for this college using the RPC to exclude Admins correctly
-      final countResp = await _supabase.rpc(
-        'get_dashboard_student_count',
-        params: {'org_id': collegeId},
+      print(
+        'Found $totalStudents students and $placementRate% placement rate via RPC',
       );
-      final totalStudents = countResp as int;
-
-      // Still need the list for detailed stats (cgpa, placement, etc)
-      // fetch profiles but we won't use .length for totalStudents
-      final students = await _supabase
-          .from('profiles')
-          .select('id, profile_completion')
-          .eq('organization_id', collegeId);
-      // .eq('role', 'student'); // REMOVED: Count all for testing
-
-      print('Found $totalStudents students via RPC');
 
       if (totalStudents == 0) {
         return {
@@ -439,68 +429,54 @@ class CollegeRepository {
         };
       }
 
-      // Get student profiles one by one to avoid inFilter issues
-      List<Map<String, dynamic>> studentProfiles = [];
+      // 2. Fetch CGPA and Profile Completion in a single efficient query (joining student_profiles)
+      final profilesResp = await _supabase
+          .from('profiles')
+          .select('profile_completion, student_profiles(cgpa)')
+          .eq('organization_id', collegeId)
+          .neq('role', 'college_admin');
 
-      for (final student in students) {
-        try {
-          final profile = await _supabase
-              .from('student_profiles')
-              .select('placement_status, cgpa')
-              .eq('id', student['id'])
-              .maybeSingle();
+      final profiles = List<Map<String, dynamic>>.from(profilesResp);
 
-          if (profile != null) {
-            studentProfiles.add(profile);
-          }
-        } catch (e) {
-          print('Error fetching profile for student ${student['id']}: $e');
-        }
-      }
-
-      print('Found ${studentProfiles.length} student profiles for stats');
-
-      // Calculate real statistics
-      final placedStudents = studentProfiles
-          .where((p) => p['placement_status'] == 'placed')
-          .length;
-
-      final studentsWithCgpa = studentProfiles
-          .where((p) => p['cgpa'] != null && p['cgpa'] > 0)
+      // Average CGPA calculation
+      final validCgpas = profiles
+          .where((p) {
+            final sp = p['student_profiles'];
+            final cgpaValue = sp is List
+                ? (sp.isNotEmpty ? sp[0]['cgpa'] : null)
+                : (sp != null ? sp['cgpa'] : null);
+            return cgpaValue != null && (cgpaValue as num) > 0;
+          })
+          .map((p) {
+            final sp = p['student_profiles'];
+            return sp is List
+                ? (sp[0]['cgpa'] as num).toDouble()
+                : (sp['cgpa'] as num).toDouble();
+          })
           .toList();
-      final averageCgpa = studentsWithCgpa.isNotEmpty
-          ? studentsWithCgpa
-                    .map((p) => (p['cgpa'] as num).toDouble())
-                    .fold(0.0, (a, b) => a + b) /
-                studentsWithCgpa.length
+
+      final averageCgpa = validCgpas.isNotEmpty
+          ? validCgpas.fold(0.0, (a, b) => a + b) / validCgpas.length
           : 0.0;
 
-      final studentsWithCompletion = students
-          .where((s) => s['profile_completion'] != null)
+      // Average Completion calculation
+      final validCompletions = profiles
+          .where((p) => p['profile_completion'] != null)
+          .map((p) => (p['profile_completion'] as num).toInt())
           .toList();
-      final averageCompletion = studentsWithCompletion.isNotEmpty
-          ? studentsWithCompletion
-                    .map((s) => s['profile_completion'] as int)
-                    .fold(0, (a, b) => a + b) /
-                studentsWithCompletion.length
-          : 0;
 
-      final activeStudents = studentProfiles
-          .where(
-            (p) => (p['placement_status'] ?? 'seeking') != 'not_interested',
-          )
-          .length;
+      final averageCompletion = validCompletions.isNotEmpty
+          ? (validCompletions.fold(0, (a, b) => a + b) /
+                    validCompletions.length)
+                .round()
+          : 50;
 
       final stats = {
         'total_students': totalStudents,
         'active_students': activeStudents > 0 ? activeStudents : totalStudents,
-        'placement_rate': totalStudents > 0
-            ? (placedStudents / totalStudents * 100).round()
-            : 0,
+        'placement_rate': placementRate,
         'average_cgpa': averageCgpa,
-        'average_completion': averageCompletion > 0
-            ? averageCompletion
-            : 50, // Default if no completion data
+        'average_completion': averageCompletion,
       };
 
       print('Calculated stats: $stats');
@@ -525,6 +501,16 @@ class CollegeRepository {
         .from('student_profiles')
         .update(updates)
         .eq('id', studentId);
+  }
+
+  Future<void> deleteStudent(String studentId) async {
+    // Delete dependent records first due to NO ACTION constraints
+    await _supabase
+        .from('job_applications')
+        .delete()
+        .eq('student_id', studentId);
+    await _supabase.from('student_profiles').delete().eq('id', studentId);
+    await _supabase.from('profiles').delete().eq('id', studentId);
   }
 
   Future<void> sendBulkMessage(List<String> studentIds, String message) async {

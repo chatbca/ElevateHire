@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'dart:convert'; // Added for jsonDecode
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,6 +12,7 @@ import '../../../jobs/data/hiring_pipeline_repository.dart';
 import '../../../jobs/domain/job_application.dart';
 import '../../../jobs/domain/job_round.dart';
 import '../../../jobs/domain/round_submission.dart';
+import '../../../../features/networking/presentation/screens/network_profile_view.dart';
 
 class ApplicantDetailScreen extends ConsumerStatefulWidget {
   final String applicationId;
@@ -71,6 +72,108 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    if (_application == null) {
+      return const Scaffold(body: Center(child: Text('Application not found')));
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth > 900) {
+          return _buildDesktopLayout();
+        }
+        return _buildMobileLayout();
+      },
+    );
+  }
+
+  Widget _buildDesktopLayout() {
+    return Scaffold(
+      backgroundColor: Colors.grey[50], // Match overall theme background
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.start, // Align to top
+        children: [
+          // LEFT SIDEBAR: Submissions & Actions (Fixed Width)
+          Container(
+            width: 400, // Slightly wider for better readability
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border(right: BorderSide(color: Colors.grey.shade200)),
+            ),
+            child: Column(
+              children: [
+                // Clean Header for Sidebar
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Colors.grey.shade100),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+                        onPressed: () => Navigator.pop(context),
+                        tooltip: 'Back to Applications',
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Application Status',
+                        style: GoogleFonts.outfit(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Content: Submissions List
+                Expanded(
+                  child: _buildSubmissionsTab(), // Reusing the list builder
+                ),
+
+                // Footer: Action Bar (Always visible at bottom of sidebar)
+                if (_application!.isActive)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        top: BorderSide(color: Colors.grey.shade100),
+                      ),
+                    ),
+                    child: _buildSidebarActionBar(), // New compact action bar
+                  ),
+              ],
+            ),
+          ),
+
+          // RIGHT CONTENT: Student Profile (Expanded)
+          Expanded(
+            child: _application?.student == null
+                ? const Center(child: Text('Student profile not available'))
+                : NetworkProfileView(
+                    userId: _application!.student!['id'],
+                    userName:
+                        _application!.student!['full_name'] ?? 'Applicant',
+                    userAvatar: _application!.student!['profile_photo_url'],
+                    userRole: 'student',
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileLayout() {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(
@@ -97,721 +200,35 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
           ],
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _application == null
-          ? const Center(child: Text('Application not found'))
-          : TabBarView(
-              controller: _tabController,
-              children: [_buildProfileTab(), _buildSubmissionsTab()],
-            ),
+      body: TabBarView(
+        controller: _tabController,
+        // Swap order: Profile first on mobile standard
+        children: [
+          _application?.student == null
+              ? const Center(child: Text('Student profile not available'))
+              : NetworkProfileView(
+                  userId: _application!.student!['id'],
+                  userName: _application!.student!['full_name'] ?? 'Applicant',
+                  userAvatar: _application!.student!['profile_photo_url'],
+                  userRole: 'student',
+                ),
+          _buildSubmissionsTab(),
+        ],
+      ),
       bottomNavigationBar: _application != null && _application!.isActive
           ? _buildActionBar()
           : null,
     );
   }
 
-  Widget _buildProfileTab() {
-    final student = _application!.student;
-    if (student == null) {
-      return const Center(child: Text('Student profile not available'));
-    }
-
-    final profilePhoto =
-        student['profile_photo_url'] ??
-        student['profile_image_url'] ??
-        student['avatar_url'];
-    final skills = _parseList(student['skills']);
-    final projects = _parseList(student['projects']);
-    final academicHistory = _parseList(student['academic_history']);
-    final achievements = _parseList(student['achievements']);
-    final videoResponses =
-        _application!.videoResponses ?? _parseList(student['video_responses']);
-    final posts = _parseList(student['posts']);
-
-    // Fallback to student profile resume if application doesn't have one
-    final resumeUrl = _application!.resumeUrl ?? student['resume_url'];
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-      child: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 800),
-          padding: const EdgeInsets.all(32),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.08),
-                blurRadius: 24,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // --- Header Section (Resume Header) ---
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          (student['full_name'] ?? 'Candidate Name')
-                              .toUpperCase(),
-                          style: GoogleFonts.merriweather(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.5,
-                            color: AppTheme.primaryColor,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          student['headline'] ??
-                              student['job_title'] ??
-                              'Aspiring Professional',
-                          style: GoogleFonts.outfit(
-                            fontSize: 16,
-                            color: Colors.grey[700],
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        // Contact Info
-                        Wrap(
-                          spacing: 16,
-                          runSpacing: 8,
-                          children: [
-                            if (student['email'] != null)
-                              _buildResumeContactItem(
-                                Icons.email_outlined,
-                                student['email'],
-                              ),
-                            if (student['phone'] != null)
-                              _buildResumeContactItem(
-                                Icons.phone_outlined,
-                                student['phone'],
-                              ),
-                            if (student['address'] != null)
-                              _buildResumeContactItem(
-                                Icons.location_on_outlined,
-                                student['address'],
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        // Social Links
-                        Wrap(
-                          spacing: 12,
-                          children: [
-                            if (student['linkedin_url'] != null)
-                              _buildSocialButton(
-                                'LinkedIn',
-                                student['linkedin_url'],
-                                Colors.blue[800]!,
-                              ),
-                            if (student['github_url'] != null)
-                              _buildSocialButton(
-                                'GitHub',
-                                student['github_url'],
-                                Colors.black87,
-                              ),
-                            if (student['portfolio_url'] != null)
-                              _buildSocialButton(
-                                'Portfolio',
-                                student['portfolio_url'],
-                                Colors.teal,
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 24),
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.grey[200]!, width: 2),
-                      image: profilePhoto != null
-                          ? DecorationImage(
-                              image: NetworkImage(profilePhoto),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: profilePhoto == null
-                        ? Center(
-                            child: Text(
-                              (student['full_name'] ?? '?')
-                                  .substring(0, 1)
-                                  .toUpperCase(),
-                              style: GoogleFonts.merriweather(
-                                fontSize: 40,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey[400],
-                              ),
-                            ),
-                          )
-                        : null,
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 32),
-              const Divider(thickness: 1, color: Colors.black12),
-              const SizedBox(height: 32),
-
-              // --- Resume PDF Link ---
-              if (resumeUrl != null && resumeUrl.isNotEmpty) ...[
-                _buildResumeSectionTitle('RESUME DOCUMENT'),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () => _openResume(resumeUrl),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: AppTheme.primaryColor.withOpacity(0.3),
-                      ),
-                      borderRadius: BorderRadius.circular(8),
-                      color: AppTheme.primaryColor.withOpacity(0.05),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.picture_as_pdf,
-                          color: AppTheme.primaryColor,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'View Attached Resume',
-                          style: GoogleFonts.outfit(
-                            color: AppTheme.primaryColor,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.open_in_new,
-                          size: 16,
-                          color: AppTheme.primaryColor,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 32),
-              ] else ...[
-                _buildResumeSectionTitle('RESUME DOCUMENT'),
-                const SizedBox(height: 8),
-                Text(
-                  'No resume attached.',
-                  style: GoogleFonts.outfit(
-                    color: Colors.grey[500],
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-                const SizedBox(height: 32),
-              ],
-
-              // --- Video Responses ---
-              if (videoResponses.isNotEmpty) ...[
-                _buildResumeSectionTitle('VIDEO INTRODUCTION'),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 180,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: videoResponses.length,
-                    itemBuilder: (context, index) {
-                      final video = videoResponses[index];
-                      // Hande both 'video_url' and 'url' keys
-                      final videoUrl = video['video_url'] ?? video['url'];
-                      final question = video['question'] ?? 'Introduction';
-
-                      if (videoUrl == null) return const SizedBox.shrink();
-
-                      return Container(
-                        width: 200,
-                        margin: const EdgeInsets.only(right: 16),
-                        decoration: BoxDecoration(
-                          color: Colors.black87,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.play_circle_outline,
-                                  color: Colors.white,
-                                  size: 48,
-                                ),
-                                const SizedBox(height: 8),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                  ),
-                                  child: Text(
-                                    question,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () => _playVideo(videoUrl),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 32),
-              ],
-
-              // --- About ---
-              _buildResumeSectionTitle('PROFESSIONAL SUMMARY'),
-              const SizedBox(height: 12),
-              Text(
-                student['bio'] ??
-                    student['about'] ??
-                    'No professional summary provided.',
-                style: GoogleFonts.outfit(
-                  fontSize: 14,
-                  height: 1.6,
-                  color: Colors.grey[800],
-                ),
-              ),
-              const SizedBox(height: 32),
-
-              // --- Skills ---
-              _buildResumeSectionTitle('SKILLS'),
-              const SizedBox(height: 16),
-              if (skills.isNotEmpty)
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: skills.map<Widget>((skill) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: Colors.grey[300]!),
-                      ),
-                      child: Text(
-                        skill.toString(),
-                        style: GoogleFonts.outfit(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: Colors.grey[800],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                )
-              else
-                Text(
-                  'No skills listed.',
-                  style: GoogleFonts.outfit(
-                    color: Colors.grey[500],
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              const SizedBox(height: 32),
-
-              // --- Projects ---
-              _buildResumeSectionTitle('PROJECTS'),
-              const SizedBox(height: 16),
-              if (projects.isNotEmpty)
-                ...projects.map(
-                  (project) => Padding(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              project['title'] ?? project['name'] ?? 'Project',
-                              style: GoogleFonts.merriweather(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
-                              ),
-                            ),
-                            if (project['url'] != null ||
-                                project['project_url'] != null)
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.link,
-                                  size: 20,
-                                  color: Colors.blue,
-                                ),
-                                onPressed: () => _openUrl(
-                                  project['url'] ?? project['project_url'],
-                                ),
-                                tooltip: 'View Project',
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        if (project['description'] != null)
-                          Text(
-                            project['description'],
-                            style: GoogleFonts.outfit(
-                              fontSize: 13,
-                              height: 1.5,
-                              color: Colors.grey[700],
-                            ),
-                          ),
-                        if (project['technologies'] != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            'Tech: ${(_parseList(project['technologies'])).join(", ")}',
-                            style: GoogleFonts.outfit(
-                              fontSize: 12,
-                              color: Colors.grey[600],
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                )
-              else
-                Text(
-                  'No projects listed.',
-                  style: GoogleFonts.outfit(
-                    color: Colors.grey[500],
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              const SizedBox(height: 32),
-
-              // --- Posts ---
-              _buildResumeSectionTitle('POSTS'),
-              const SizedBox(height: 16),
-              if (posts.isNotEmpty)
-                ...posts.map(
-                  (post) => Padding(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (post['content'] != null)
-                          Text(
-                            post['content'],
-                            style: GoogleFonts.outfit(
-                              fontSize: 14,
-                              height: 1.5,
-                              color: Colors.grey[800],
-                            ),
-                          ),
-                        const SizedBox(height: 8),
-                        if (post['image_urls'] != null &&
-                            (post['image_urls'] as List).isNotEmpty)
-                          Container(
-                            height: 200,
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(top: 8),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              image: DecorationImage(
-                                image: NetworkImage(
-                                  (post['image_urls'] as List)[0],
-                                ),
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Posted on ${_formatDate(post['created_at'])}',
-                          style: GoogleFonts.outfit(
-                            fontSize: 12,
-                            color: Colors.grey[500],
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                Text(
-                  'No posts shared.',
-                  style: GoogleFonts.outfit(
-                    color: Colors.grey[500],
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              const SizedBox(height: 32),
-
-              // --- Education ---
-              _buildResumeSectionTitle('EDUCATION'),
-              const SizedBox(height: 16),
-              if (academicHistory.isNotEmpty)
-                ...academicHistory.map(
-                  (edu) => Padding(
-                    padding: const EdgeInsets.only(bottom: 20),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          margin: const EdgeInsets.only(top: 4, right: 12),
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                edu['degree'] ?? edu['course'] ?? 'Degree',
-                                style: GoogleFonts.merriweather(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(
-                                edu['institution'] ?? edu['college'] ?? '',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 14,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    edu['year']?.toString() ??
-                                        edu['duration'] ??
-                                        '',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 13,
-                                      color: Colors.grey[600],
-                                    ),
-                                  ),
-                                  if (edu['score'] != null ||
-                                      edu['cgpa'] != null)
-                                    Text(
-                                      'Grade: ${edu['score'] ?? edu['cgpa']}',
-                                      style: GoogleFonts.outfit(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.primaryColor,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                Text(
-                  'No academic history listed.',
-                  style: GoogleFonts.outfit(
-                    color: Colors.grey[500],
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-
-              // --- Achievements ---
-              if (achievements.isNotEmpty) ...[
-                const SizedBox(height: 32),
-                _buildResumeSectionTitle('ACHIEVEMENTS'),
-                const SizedBox(height: 16),
-                ...achievements.map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.star_outline,
-                          size: 18,
-                          color: Colors.amber,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item['title'] ?? item.toString(),
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              if (item is Map && item['description'] != null)
-                                Text(
-                                  item['description'],
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 13,
-                                    color: Colors.grey[600],
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
+  // Helper for Sidebar Actions to fit width
+  Widget _buildSidebarActionBar() {
+    // Reusing logic from _buildActionBar but optimized for vertical/sidebar width if needed
+    // Actually standard _buildActionBar is row-based, might be too wide for 400px if labels are long.
+    // Let's try reusing _buildActionBar but ensuring it wraps or fits.
+    return _buildActionBar();
   }
 
-  Widget _buildResumeSectionTitle(String title) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: GoogleFonts.outfit(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.2,
-            color: Colors.grey[500],
-          ),
-        ),
-        const SizedBox(height: 4),
-        Container(width: 40, height: 3, color: AppTheme.primaryColor),
-      ],
-    );
-  }
-
-  Widget _buildResumeContactItem(IconData icon, String text) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: Colors.grey[600]),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: GoogleFonts.outfit(fontSize: 13, color: Colors.grey[800]),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildInitialAvatar(Map<String, dynamic> student) {
-    return Container(
-      color: AppTheme.primaryColor.withOpacity(0.2),
-      child: Center(
-        child: Text(
-          (student['full_name'] ?? 'U')[0].toUpperCase(),
-          style: GoogleFonts.outfit(
-            fontSize: 48,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.primaryColor,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildContactChip(IconData icon, String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: Colors.grey[600]),
-          const SizedBox(width: 6),
-          Text(
-            text,
-            style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[700]),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSocialButton(String label, String url, Color color) {
-    IconData icon;
-    switch (label.toLowerCase()) {
-      case 'linkedin':
-        icon = Icons.work;
-        break;
-      case 'github':
-        icon = Icons.code;
-        break;
-      case 'portfolio':
-        icon = Icons.language;
-        break;
-      default:
-        icon = Icons.link;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: OutlinedButton.icon(
-        onPressed: () => _openUrl(url),
-        icon: Icon(icon, size: 18, color: color),
-        label: Text(label, style: TextStyle(color: color)),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: color.withOpacity(0.5)),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openResume(String url) async {
-    await _openUrl(url);
-  }
 
   Future<void> _openUrl(String url) async {
     try {

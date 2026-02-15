@@ -6,6 +6,8 @@ import '../../../../features/shared/presentation/widgets/org_identity_tile.dart'
 import '../../data/network_repository.dart';
 import 'chat_screen.dart';
 import 'network_profile_view.dart';
+import 'recruiter_profile_view.dart';
+import '../../../college/presentation/profile/college_public_profile_screen.dart';
 
 class NetworkScreen extends StatefulWidget {
   final VoidCallback? onBackPressed;
@@ -26,6 +28,7 @@ class _NetworkScreenState extends State<NetworkScreen>
   List<Map<String, dynamic>> _myConversations = [];
   List<Map<String, dynamic>> _myConnections = [];
   List<Map<String, dynamic>> _pendingRequests = [];
+  List<Map<String, dynamic>> _suggestedConnections = [];
 
   // Search State
   List<Map<String, dynamic>> _searchResults = [];
@@ -61,17 +64,20 @@ class _NetworkScreenState extends State<NetworkScreen>
       var conversations = await _repository.getMyConversations();
       var connections = await _repository.getMyConnections();
       var requests = await _repository.getPendingRequests();
+      var bio = await _repository.getSuggestedConnections();
 
       // Enhance with organizational identity logic (Recruiters & Colleges)
       conversations = await IdentityHelper.enhanceUserList(conversations);
       connections = await IdentityHelper.enhanceUserList(connections);
       requests = await IdentityHelper.enhanceUserList(requests);
+      bio = await IdentityHelper.enhanceUserList(bio);
 
       if (mounted) {
         setState(() {
           _myConversations = conversations;
           _myConnections = connections;
           _pendingRequests = requests;
+          _suggestedConnections = bio;
           _isLoading = false;
         });
       }
@@ -232,7 +238,33 @@ class _NetworkScreenState extends State<NetworkScreen>
                 _buildConnectionsList(isMobile: true),
                 _buildConversationsList(isMobile: true),
                 _buildRequestsList(),
-                _buildSearchTab(),
+                // Add search bar for mobile layout
+                Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: 'Search people...',
+                          prefixIcon: const Icon(Icons.search),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
+                          ),
+                          filled: true,
+                          fillColor: Colors.grey[100],
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                          ),
+                        ),
+                        onSubmitted: (_) => _handleSearch(),
+                        textInputAction: TextInputAction.search,
+                      ),
+                    ),
+                    Expanded(child: _buildSearchTab()),
+                  ],
+                ),
               ],
             ),
           ),
@@ -449,16 +481,190 @@ class _NetworkScreenState extends State<NetworkScreen>
     }
     return RefreshIndicator(
       onRefresh: _loadData,
-      child: GridView.builder(
-        padding: const EdgeInsets.all(24),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 220,
-          childAspectRatio: 0.8,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.all(24),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                'Your Connections',
+                style: GoogleFonts.outfit(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.only(left: 24, right: 24, bottom: 24),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 220,
+                childAspectRatio: 0.8,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => _buildConnectionCard(filtered[index]),
+                childCount: filtered.length,
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.all(24),
+            sliver: SliverToBoxAdapter(child: _buildSuggestedConnects()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSuggestedConnects() {
+    if (_suggestedConnections.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: 1),
+        const SizedBox(height: 24),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'People you may know',
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                // TODO: View all suggestions
+              },
+              child: Text(
+                'See all',
+                style: GoogleFonts.outfit(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
-        itemCount: filtered.length,
-        itemBuilder: (context, index) => _buildConnectionCard(filtered[index]),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 240,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _suggestedConnections.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 16),
+            itemBuilder: (context, index) {
+              final user = _suggestedConnections[index];
+              return _buildSuggestionCard(user);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSuggestionCard(Map<String, dynamic> user) {
+    final identity = IdentityHelper.getOrganizationalIdentity(user);
+    final name = identity['display_name'] ?? 'Unknown';
+    final avatar = identity['avatar_url'];
+    final role = identity['role_label'] ?? 'Member';
+    final mutuals = user['mutual_count'] ?? 0;
+
+    return Container(
+      width: 180,
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: () => _openProfile(user),
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 32,
+                  backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+                  child: avatar == null
+                      ? Text(name[0], style: const TextStyle(fontSize: 20))
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  name,
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  role,
+                  style: GoogleFonts.outfit(color: Colors.grey, fontSize: 11),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (mutuals > 0)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      '$mutuals mutual connections',
+                      style: GoogleFonts.outfit(
+                        color: Colors.grey[600],
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () =>
+                        _handleConnectFromSearch(user['user_id'] ?? user['id']),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: AppTheme.primaryColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    child: Text(
+                      'Connect',
+                      style: GoogleFonts.outfit(
+                        color: AppTheme.primaryColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -890,16 +1096,53 @@ class _NetworkScreenState extends State<NetworkScreen>
   }
 
   void _openProfile(Map<String, dynamic> user) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => NetworkProfileView(
-          userId: user['user_id'] ?? user['id'],
-          userName: user['full_name'] ?? 'User',
-          userAvatar: user['avatar_url'],
-          userRole: user['role'] ?? 'student',
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: MediaQuery.of(context).size.width > 900 ? 0 : 16,
+          vertical: MediaQuery.of(context).size.width > 900 ? 0 : 24,
+        ),
+        child: Container(
+          width: MediaQuery.of(context).size.width > 900
+              ? 1400
+              : double.infinity,
+          height: MediaQuery.of(context).size.height > 900
+              ? 850
+              : MediaQuery.of(context).size.height * 0.9,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: _buildProfileView(user),
         ),
       ),
     );
+  }
+
+  Widget _buildProfileView(Map<String, dynamic> user) {
+    final role = user['role'];
+    if (role == 'recruiter') {
+      return RecruiterProfileView(
+        userId: user['user_id'] ?? user['id'],
+        userName: user['full_name'] ?? 'User',
+        userAvatar: user['avatar_url'],
+      );
+    } else if (role == 'college' || role == 'college_admin') {
+      return CollegePublicProfileScreen(
+        userId: user['user_id'] ?? user['id'],
+        userName: user['full_name'] ?? 'College',
+        userAvatar: user['avatar_url'],
+      );
+    } else {
+      return NetworkProfileView(
+        userId: user['user_id'] ?? user['id'],
+        userName: user['full_name'] ?? 'User',
+        userAvatar: user['avatar_url'],
+        userRole: role ?? 'student',
+      );
+    }
   }
 }

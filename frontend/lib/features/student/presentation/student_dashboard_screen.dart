@@ -686,11 +686,45 @@ class _StudentDashboardHomeContentState
                               const SizedBox(width: 16),
                               GestureDetector(
                                 onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          const StudentProfileScreenSimple(),
+                                  showDialog(
+                                    context: context,
+                                    builder: (context) => Dialog(
+                                      insetPadding: EdgeInsets.symmetric(
+                                        horizontal:
+                                            MediaQuery.of(context).size.width >
+                                                900
+                                            ? 0
+                                            : 16,
+                                        vertical:
+                                            MediaQuery.of(context).size.width >
+                                                900
+                                            ? 0
+                                            : 24,
+                                      ),
+                                      child: Container(
+                                        width:
+                                            MediaQuery.of(context).size.width >
+                                                900
+                                            ? 1200
+                                            : double.infinity,
+                                        height:
+                                            MediaQuery.of(context).size.height >
+                                                900
+                                            ? 850
+                                            : MediaQuery.of(
+                                                    context,
+                                                  ).size.height *
+                                                  0.9,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            16,
+                                          ),
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child:
+                                            const StudentProfileScreenSimple(),
+                                      ),
                                     ),
                                   );
                                 },
@@ -1079,11 +1113,32 @@ class _StudentDashboardHomeContentState
                     const SizedBox(width: 16),
                     GestureDetector(
                       onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const StudentProfileScreenSimple(),
+                        showDialog(
+                          context: context,
+                          builder: (context) => Dialog(
+                            insetPadding: EdgeInsets.symmetric(
+                              horizontal:
+                                  MediaQuery.of(context).size.width > 900
+                                  ? 0
+                                  : 16,
+                              vertical: MediaQuery.of(context).size.width > 900
+                                  ? 0
+                                  : 24,
+                            ),
+                            child: Container(
+                              width: MediaQuery.of(context).size.width > 900
+                                  ? 1000
+                                  : double.infinity,
+                              height: MediaQuery.of(context).size.height > 900
+                                  ? 800
+                                  : MediaQuery.of(context).size.height * 0.9,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: const StudentProfileScreenSimple(),
+                            ),
                           ),
                         );
                       },

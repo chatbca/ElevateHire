@@ -5,6 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/navigation/navigation_service.dart';
 import '../../../../features/auth/presentation/auth_controller.dart';
+import '../../../../features/networking/presentation/screens/network_profile_view.dart';
+import '../../../../features/networking/presentation/screens/recruiter_profile_view.dart';
+import '../../../../features/college/presentation/profile/college_public_profile_screen.dart';
 
 // --- State Management ---
 
@@ -190,91 +193,96 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
       }
 
       // 1. Entity Search Logic (Search Profiles & Organizations)
-      if (reply.isEmpty &&
-          (query.contains("who is") ||
-              query.startsWith("search ") ||
-              query.contains("find ") ||
-              query.startsWith("open "))) {
-        final searchTerm = query
-            .replaceAll(RegExp(r'who is|search|find|profile|open'), '')
-            .trim();
+      if (reply.isEmpty && query.length >= 3) {
+        // Only ignore search for very common general commands to avoid DB noise
+        final isGeneralCommand =
+            query == "help" ||
+            query == "hi" ||
+            query == "hello" ||
+            query == "bye";
 
-        if (searchTerm.length >= 3) {
-          // Search Profiles
-          final profileRes = await Supabase.instance.client
-              .from('profiles')
-              .select('id, full_name, role')
-              .ilike('full_name', '%$searchTerm%')
-              .limit(1)
-              .maybeSingle();
+        if (!isGeneralCommand) {
+          final searchTerm = query
+              .replaceAll(RegExp(r'who is|search|find|profile|open'), '')
+              .trim();
 
-          if (profileRes != null) {
-            reply =
-                "I found ${profileRes['full_name']} (${profileRes['role']}). Would you like me to open their profile?";
-            // URL encode parameters to handle spaces and special chars
-            final name = Uri.encodeComponent(profileRes['full_name']);
-            final role = Uri.encodeComponent(profileRes['role']);
-            final id = profileRes['id'];
-            newPendingAction =
-                "/network-profile?userId=$id&userName=$name&userRole=$role";
-          } else {
-            // Search Organizations
-            final orgRes = await Supabase.instance.client
-                .from('organizations')
-                .select('id, name, type')
-                .ilike('name', '%$searchTerm%')
+          // If after removing prefixes we have a decent search term, or if original was just the name
+          final effectiveSearchTerm = searchTerm.isEmpty ? query : searchTerm;
+
+          if (effectiveSearchTerm.length >= 3) {
+            // Search Profiles
+            final profileRes = await Supabase.instance.client
+                .from('profiles')
+                .select('id, full_name, role, organization_id')
+                .ilike('full_name', '%$effectiveSearchTerm%')
                 .limit(1)
                 .maybeSingle();
 
-            if (orgRes != null) {
+            if (profileRes != null) {
               reply =
-                  "I found ${orgRes['name']} (${orgRes['type']}). Should I take you to their profile?";
-              final name = Uri.encodeComponent(orgRes['name']);
-              newPendingAction =
-                  "/college-public-profile?organizationId=${orgRes['id']}&userName=$name";
+                  "I found ${profileRes['full_name']} (${profileRes['role']}). Would you like me to open their profile?";
+              final name = Uri.encodeComponent(profileRes['full_name']);
+              final role = profileRes['role']?.toString().toLowerCase() ?? '';
+              final id = profileRes['id'];
+
+              final orgId = profileRes['organization_id'];
+
+              if (role == 'recruiter' || role == 'hr' || role == 'company') {
+                newPendingAction =
+                    "/recruiter-profile?userId=$id&userName=$name&organizationId=${orgId ?? ''}";
+              } else if (role == 'college' || role == 'college_admin') {
+                newPendingAction =
+                    "/college-public-profile?userId=$id&userName=$name";
+              } else {
+                newPendingAction =
+                    "/network-profile?userId=$id&userName=$name&userRole=$role";
+              }
             } else {
-              // Search Courses
-              final courseRes = await Supabase.instance.client
-                  .from('learning_courses')
-                  .select('id, title')
-                  .ilike('title', '%$searchTerm%')
+              // Search Organizations
+              final orgRes = await Supabase.instance.client
+                  .from('organizations')
+                  .select('id, name, type')
+                  .ilike('name', '%$effectiveSearchTerm%')
                   .limit(1)
                   .maybeSingle();
 
-              if (courseRes != null) {
+              if (orgRes != null) {
                 reply =
-                    "I found the course '**${courseRes['title']}**'. Would you like to view the details?";
-                // Pass full course object as arguments
-                // Query params are string-only, so we can't easily pass the full object via URL parsing
-                // We need a special handling in the listener for this.
-                // Or we can just encode the ID and fetch it again in the screen?
-                // But the screen expects an object.
-                // Let's use a special prefix action that the listener can handle differently?
-                // ACTUALLY, the listener parses URI. We can pass the object via a side-channel or
-                // just rely on the listener to handle a specific "object passing" mechanism?
-                // The current listener constructs URI.
-                // HACK: We will pass the ID in the URL, but realizing we can't pass the full object via query params easily.
-                // CHANGE: We will just pass the ID in the URL: /course-details?id=...
-                // AND updated main.dart to fetch if necessary?
-                // Wait, I updated main.dart to expect LearningCourse.fromJson(args).
-                // args in main.dart comes from NavigationService pushNamed arguments.
-                // The listener extracts arguments from the action string.
-                // Parsing detailed JSON from a URL query string is messy.
-                // Better approach: AI Listener should handle fetching if it sees /course-details?id=...
-                // OR: We store the found object in a temporary provider? verify?
-                // Let's stick to the URL params for ID, and update main.dart to Fetch if only ID is provided?
-                // No, I already updated main.dart to expect JSON.
-                // So I need to pass the JSON map to the key.
-                // But I can't put a huge JSON map in the action string.
-                // I will use a special action prefix "JSON_ACTION:"? No.
-                // I will use the `arguments` field in `pushNamed`.
-                // BUT the listener only receives the `action` STRING.
-                // So I must fetch the data IN THE LISTENER.
-                // So the action string will be `/course-details?id=...`
-                // And the listener will see this, FETCH the data, and THEN pushNamed.
+                    "I found ${orgRes['name']} (${orgRes['type']}). Should I take you to their profile?";
+                final name = Uri.encodeComponent(orgRes['name']);
+                final type = orgRes['type']?.toString().toLowerCase() ?? '';
+                final orgName = orgRes['name']?.toString().toLowerCase() ?? '';
+                final isCollegeType =
+                    type.contains('college') ||
+                    type.contains('university') ||
+                    type.contains('affiliated') ||
+                    type.contains('institute') ||
+                    orgName.contains('institute') ||
+                    orgName.contains('college') ||
+                    orgName.contains('university');
 
-                newPendingAction =
-                    "/course-details-fetch?id=${courseRes['id']}";
+                if (isCollegeType) {
+                  newPendingAction =
+                      "/college-public-profile?organizationId=${orgRes['id']}&userName=$name";
+                } else {
+                  newPendingAction =
+                      "/recruiter-profile?organizationId=${orgRes['id']}&userName=$name";
+                }
+              } else {
+                // Search Courses
+                final courseRes = await Supabase.instance.client
+                    .from('learning_courses')
+                    .select('id, title')
+                    .ilike('title', '%$effectiveSearchTerm%')
+                    .limit(1)
+                    .maybeSingle();
+
+                if (courseRes != null) {
+                  reply =
+                      "I found the course '**${courseRes['title']}**'. Would you like to view the details?";
+                  newPendingAction =
+                      "/course-details-fetch?id=${courseRes['id']}";
+                }
               }
             }
           }
@@ -645,7 +653,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
                     "I found ${orgRes['name']} (${orgRes['type']}). Should I take you to their profile?";
                 final name = Uri.encodeComponent(orgRes['name']);
                 newPendingAction =
-                    "/college-public-profile?organizationId=${orgRes['id']}&userName=$name";
+                    "/college-public-profile?organizationId=${orgRes['id']}&userName=$name&orgType=${orgRes['type']}";
               } else {
                 // Search Courses
                 final courseRes = await Supabase.instance.client
@@ -711,13 +719,58 @@ final aiAssistantProvider =
 
 // --- UI Widgets ---
 
-class AIAssistantWidget extends ConsumerWidget {
+class AIAssistantWidget extends ConsumerStatefulWidget {
   const AIAssistantWidget({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AIAssistantWidget> createState() => _AIAssistantWidgetState();
+}
+
+class _AIAssistantWidgetState extends ConsumerState<AIAssistantWidget> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToBottom() {
+    if (_scrollController.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final aiState = ref.watch(aiAssistantProvider);
     final notifier = ref.read(aiAssistantProvider.notifier);
+
+    // Auto-scroll when messages length changes
+    ref.listen<int>(aiAssistantProvider.select((s) => s.messages.length), (
+      prev,
+      next,
+    ) {
+      if (next > (prev ?? 0)) {
+        _scrollToBottom();
+      }
+    });
+
+    // Auto-scroll when loading state changes (typing indicator)
+    ref.listen<bool>(aiAssistantProvider.select((s) => s.isLoading), (
+      prev,
+      next,
+    ) {
+      if (next) {
+        _scrollToBottom();
+      }
+    });
 
     // Listen for AI Actions (like Navigation)
     ref.listen<String?>(aiAssistantProvider.select((s) => s.lastAction), (
@@ -728,6 +781,218 @@ class AIAssistantWidget extends ConsumerWidget {
         if (next.startsWith('/')) {
           final uri = Uri.parse(next);
           final route = uri.path;
+
+          if (route == '/network-profile') {
+            final userId = uri.queryParameters['userId'];
+            final userName = uri.queryParameters['userName'];
+            final userRole = uri.queryParameters['userRole'];
+            final userAvatar = uri
+                .queryParameters['userAvatar']; // Might need to check if available
+
+            if (userId != null && userName != null) {
+              Future.microtask(() {
+                if (context.mounted) {
+                  // Check if it's a recruiter or company to show RecruiterProfileView
+                  final role = userRole?.toLowerCase() ?? '';
+                  if (role == 'recruiter' ||
+                      role == 'company' ||
+                      role == 'hr') {
+                    showDialog(
+                      context: NavigationService.navigatorKey.currentContext!,
+                      builder: (context) => Dialog(
+                        insetPadding: EdgeInsets.symmetric(
+                          horizontal: MediaQuery.of(context).size.width > 900
+                              ? 0
+                              : 16,
+                          vertical: MediaQuery.of(context).size.width > 900
+                              ? 0
+                              : 24,
+                        ),
+                        child: Container(
+                          width: MediaQuery.of(context).size.width > 900
+                              ? 1200
+                              : double.infinity,
+                          height: MediaQuery.of(context).size.height > 900
+                              ? 850
+                              : MediaQuery.of(context).size.height * 0.9,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: RecruiterProfileView(
+                            userId: userId,
+                            userName: userName,
+                            userAvatar: userAvatar,
+                          ),
+                        ),
+                      ),
+                    );
+                  } else if (role == 'college' || role == 'college_admin') {
+                    showDialog(
+                      context: NavigationService.navigatorKey.currentContext!,
+                      builder: (context) => Dialog(
+                        insetPadding: EdgeInsets.symmetric(
+                          horizontal: MediaQuery.of(context).size.width > 900
+                              ? 0
+                              : 16,
+                          vertical: MediaQuery.of(context).size.width > 900
+                              ? 0
+                              : 24,
+                        ),
+                        child: Container(
+                          width: MediaQuery.of(context).size.width > 900
+                              ? 1200
+                              : double.infinity,
+                          height: MediaQuery.of(context).size.height > 900
+                              ? 850
+                              : MediaQuery.of(context).size.height * 0.9,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: CollegePublicProfileScreen(
+                            userId: userId,
+                            userName: userName,
+                            userAvatar: userAvatar,
+                          ),
+                        ),
+                      ),
+                    );
+                  } else {
+                    showDialog(
+                      context: NavigationService.navigatorKey.currentContext!,
+                      builder: (context) => Dialog(
+                        insetPadding: EdgeInsets.symmetric(
+                          horizontal: MediaQuery.of(context).size.width > 900
+                              ? 0
+                              : 16,
+                          vertical: MediaQuery.of(context).size.width > 900
+                              ? 0
+                              : 24,
+                        ),
+                        child: Container(
+                          width: MediaQuery.of(context).size.width > 900
+                              ? 1200
+                              : double.infinity,
+                          height: MediaQuery.of(context).size.height > 900
+                              ? 850
+                              : MediaQuery.of(context).size.height * 0.9,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: NetworkProfileView(
+                            userId: userId,
+                            userName: userName,
+                            userAvatar: userAvatar, // Pass if available
+                            userRole: userRole ?? 'student',
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                }
+              });
+            }
+            notifier.clearAction();
+            return;
+          }
+
+          if (route == '/college-public-profile') {
+            final organizationId = uri.queryParameters['organizationId'];
+            final userId = uri.queryParameters['userId'];
+            final userName = uri.queryParameters['userName'];
+
+            if (organizationId != null || userId != null) {
+              Future.microtask(() {
+                if (context.mounted) {
+                  showDialog(
+                    context: NavigationService.navigatorKey.currentContext!,
+                    builder: (context) => Dialog(
+                      insetPadding: EdgeInsets.symmetric(
+                        horizontal: MediaQuery.of(context).size.width > 900
+                            ? 0
+                            : 16,
+                        vertical: MediaQuery.of(context).size.width > 900
+                            ? 0
+                            : 24,
+                      ),
+                      child: Container(
+                        width: MediaQuery.of(context).size.width > 900
+                            ? 1200
+                            : double.infinity,
+                        height: MediaQuery.of(context).size.height > 900
+                            ? 850
+                            : MediaQuery.of(context).size.height * 0.9,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: CollegePublicProfileScreen(
+                          userId: userId ?? '',
+                          organizationId: organizationId,
+                          userName: userName ?? 'College',
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              });
+            }
+            notifier.clearAction();
+            return;
+          }
+
+          if (route == '/recruiter-profile') {
+            final organizationId = uri.queryParameters['organizationId'];
+            final userId = uri.queryParameters['userId'];
+            final userName = uri.queryParameters['userName'];
+
+            if (organizationId != null || userId != null) {
+              Future.microtask(() {
+                if (context.mounted) {
+                  showDialog(
+                    context: NavigationService.navigatorKey.currentContext!,
+                    builder: (context) => Dialog(
+                      insetPadding: EdgeInsets.symmetric(
+                        horizontal: MediaQuery.of(context).size.width > 900
+                            ? 0
+                            : 16,
+                        vertical: MediaQuery.of(context).size.width > 900
+                            ? 0
+                            : 24,
+                      ),
+                      child: Container(
+                        width: MediaQuery.of(context).size.width > 900
+                            ? 1200
+                            : double.infinity,
+                        height: MediaQuery.of(context).size.height > 900
+                            ? 850
+                            : MediaQuery.of(context).size.height * 0.9,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: RecruiterProfileView(
+                          organizationId: organizationId,
+                          userId: userId ?? '',
+                          userName: userName ?? 'Company',
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              });
+            }
+            notifier.clearAction();
+            return;
+          }
+
           dynamic arguments;
 
           if (route == '/course-details-fetch') {
@@ -872,6 +1137,7 @@ class AIAssistantWidget extends ConsumerWidget {
                     // Messages
                     Expanded(
                       child: ListView.builder(
+                        controller: _scrollController,
                         padding: const EdgeInsets.all(16),
                         itemCount:
                             aiState.messages.length +

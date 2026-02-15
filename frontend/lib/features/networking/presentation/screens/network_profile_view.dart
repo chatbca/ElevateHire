@@ -111,8 +111,8 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
     _tabController = TabController(length: tabCount, vsync: this);
   }
 
-  Future<void> _loadProfileData() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadProfileData({bool silent = false}) async {
+    if (!silent) setState(() => _isLoading = true);
     try {
       // 1. Fetch Basic Profile Details
       // Don't join immediately to avoid errors if relationship is broken
@@ -199,20 +199,18 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
       }
 
       try {
-        final connectionsResponse = await _supabase
-            .from('connections')
-            .select('id')
-            .eq('status', 'accepted')
-            .or(
-              'requester_id.eq.${widget.userId},receiver_id.eq.${widget.userId}',
-            );
+        final countResponse = await _supabase.rpc(
+          'get_user_connection_count',
+          params: {'p_user_id': widget.userId},
+        );
 
-        if (mounted)
-          setState(
-            () => _connectionCount = (connectionsResponse as List).length,
-          );
+        if (mounted) {
+          setState(() {
+            _connectionCount = int.tryParse(countResponse.toString()) ?? 0;
+          });
+        }
       } catch (e) {
-        debugPrint('Error fetching connection count: $e');
+        debugPrint('Error fetching connection count via RPC: $e');
       }
 
       // Redirect Colleges to CollegePublicProfileScreen
@@ -477,9 +475,6 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             Expanded(
               child: Builder(
                 builder: (context) {
-                  final width = MediaQuery.of(context).size.width;
-                  final isWide = width > 1000;
-
                   // Main Scrollable Content
                   final Widget scrollableContent = SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
@@ -537,137 +532,18 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                           _buildCertificatesList(),
                         ), // Certificates second
                         const SizedBox(height: 32),
+                        const SizedBox(height: 32),
                         _buildResumeSection('My Posts', _buildProfilePosts()),
+                        const SizedBox(height: 32),
+                        // Move Analytics section to the bottom
+                        _buildRightSidebar(),
                         const SizedBox(height: 32),
                       ],
                     ),
                   );
 
-                  if (isWide) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: scrollableContent),
-                        // Fixed Sidebar
-                        Container(
-                          width: 420, // Slimmed down for professional density
-                          decoration: BoxDecoration(
-                            border: Border(
-                              left: BorderSide(color: Colors.grey.shade200),
-                            ),
-                            color: Colors.white,
-                          ),
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(children: [_buildRightSidebar()]),
-                          ),
-                        ),
-                      ],
-                    );
-                  } else {
-                    // Mobile Portfolio View
-                    return Container(
-                      color:
-                          Colors.grey.shade50, // Subtle professional backdrop
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 24,
-                        ),
-                        child: Column(
-                          children: [
-                            if (_bio.isNotEmpty) ...[
-                              _buildResumeSection(
-                                'About',
-                                Text(
-                                  _bio,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 14,
-                                    color: Colors.black87,
-                                    height: 1.6,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 32),
-                            ],
-                            _buildResumeSection(
-                              'Education History',
-                              _buildEducationSection(),
-                            ),
-                            const SizedBox(height: 32),
-                            if (_studentProfileData != null) ...[
-                              _buildSkillsAndInterestsCard(),
-                              const SizedBox(height: 32),
-                            ],
-                            if (_selectedJobs.isNotEmpty) ...[
-                              _buildResumeSection(
-                                'Selected in Jobs',
-                                _buildSelectedJobsSection(),
-                              ),
-                              const SizedBox(height: 32),
-                            ],
-                            // DASHBOARD INSIGHTS (RESTORED COLLAPSIBLE)
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: Colors.grey.shade100),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.02),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              child: Theme(
-                                data: Theme.of(
-                                  context,
-                                ).copyWith(dividerColor: Colors.transparent),
-                                child: ExpansionTile(
-                                  leading: const Icon(
-                                    Icons.analytics_outlined,
-                                    color: AppTheme.primaryColor,
-                                  ),
-                                  title: Text(
-                                    'PROFESSIONAL INSIGHTS',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                      letterSpacing: 1.2,
-                                      color: AppTheme.primaryColor,
-                                    ),
-                                  ),
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        20,
-                                        0,
-                                        20,
-                                        20,
-                                      ),
-                                      child: _buildRightSidebar(),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 32),
-                            _buildResumeSection(
-                              'My Posts',
-                              _buildProfilePosts(),
-                            ),
-                            const SizedBox(height: 32),
-                            _buildResumeSection(
-                              'Projects',
-                              _buildProjectsList(),
-                            ),
-                            const SizedBox(height: 40),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
+                  // always return the scrollable content
+                  return scrollableContent;
                 },
               ),
             ),
@@ -802,6 +678,13 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
+              ),
+              IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: const Icon(Icons.refresh, color: Colors.white, size: 24),
+                onPressed: () => _loadProfileData(),
+                tooltip: 'Refresh Profile',
               ),
             ],
           ),
@@ -1081,7 +964,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           ),
 
         _buildHeaderStat(
-          "${_connectionCount} Connections",
+          "$_connectionCount ${_connectionCount == 1 ? 'Connection' : 'Connections'}",
           Icons.people_outline,
         ),
       ],
@@ -1262,7 +1145,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Primary Stat Cards Row
+        // Primary Stat Cards - Unified Horizontal Row
         Row(
           children: [
             Expanded(
@@ -1276,18 +1159,13 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             const SizedBox(width: 16),
             Expanded(
               child: _buildGradientStatCard(
-                'Tests Taken',
+                _aptitude.length == 1 ? 'Test Taken' : 'Tests Taken',
                 '${_aptitude.length}',
                 Icons.quiz_rounded,
                 col2, // Light Blue
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        // Secondary Stats Row
-        Row(
-          children: [
+            const SizedBox(width: 16),
             Expanded(
               child: _buildGradientStatCard(
                 'Courses',
@@ -1299,7 +1177,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             const SizedBox(width: 16),
             Expanded(
               child: _buildGradientStatCard(
-                'Mock Interviews',
+                interviewsTaken == 1 ? 'Mock Interview' : 'Mock Interviews',
                 '$interviewsTaken',
                 Icons.video_call_rounded,
                 col4, // Teal
@@ -1844,8 +1722,8 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
 
   Widget _buildRightSidebar() {
     return Container(
-      width: 320,
-      padding: const EdgeInsets.all(24),
+      width: double.infinity,
+      padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1940,11 +1818,17 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              _buildStatItem('Connections', '$_connectionCount'), // Real count
+              _buildStatItem(
+                _connectionCount == 1 ? 'Connection' : 'Connections',
+                '$_connectionCount',
+              ), // Real count
               // Removed Views
               if (!(widget.userRole == 'college' ||
                   widget.userRole == 'college_admin'))
-                _buildStatItem('Projects', _projects.length.toString()),
+                _buildStatItem(
+                  _projects.length == 1 ? 'Project' : 'Projects',
+                  _projects.length.toString(),
+                ),
             ],
           ),
 
@@ -2568,8 +2452,9 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
   }
 
   Widget _buildSkillsAndInterestsCard() {
-    final skills = _studentProfileData?['skills'];
-    final interests = _studentProfileData?['interests'];
+    final skills = _studentProfileData?['skills'] ?? _profileData?['skills'];
+    final interests =
+        _studentProfileData?['interests'] ?? _profileData?['interests'];
 
     final List<String> skillList = skills is List
         ? skills.map((e) => e.toString()).toList()
@@ -2578,14 +2463,17 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         ? interests.map((e) => e.toString()).toList()
         : [];
 
-    if (skillList.isEmpty && interestList.isEmpty)
+    /*
+    if (skillList.isEmpty && interestList.isEmpty) {
       return const SizedBox.shrink();
+    }
+    */
 
     return _buildResumeSection(
       'Skills & Interests',
       Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20), // Increased padding
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -2606,25 +2494,25 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               Text(
                 'Skills',
                 style: GoogleFonts.outfit(
-                  fontSize: 12,
+                  fontSize: 16, // Increased
                   fontWeight: FontWeight.bold,
-                  color: Colors.grey[600],
+                  color: Colors.grey[700],
                   letterSpacing: 0.5,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12), // Increased
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: skillList.take(6).map((skill) {
+                spacing: 8, // Increased
+                runSpacing: 8, // Increased
+                children: skillList.take(20).map((skill) {
                   return Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
+                      horizontal: 12,
+                      vertical: 8,
+                    ), // Increased
                     decoration: BoxDecoration(
                       color: AppTheme.primaryColor.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8), // Increased
                       border: Border.all(
                         color: AppTheme.primaryColor.withOpacity(0.1),
                       ),
@@ -2632,7 +2520,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                     child: Text(
                       skill,
                       style: GoogleFonts.outfit(
-                        fontSize: 11,
+                        fontSize: 14, // Increased
                         fontWeight: FontWeight.w500,
                         color: AppTheme.primaryColor,
                       ),
@@ -2642,36 +2530,36 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               ),
             ],
             if (skillList.isNotEmpty && interestList.isNotEmpty)
-              const SizedBox(height: 16),
+              const SizedBox(height: 24), // Increased
             if (interestList.isNotEmpty) ...[
               Text(
                 'Interests',
                 style: GoogleFonts.outfit(
-                  fontSize: 12,
+                  fontSize: 16, // Increased
                   fontWeight: FontWeight.bold,
-                  color: Colors.grey[600],
+                  color: Colors.grey[700],
                   letterSpacing: 0.5,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12), // Increased
               Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: interestList.take(6).map((interest) {
+                spacing: 8, // Increased
+                runSpacing: 8, // Increased
+                children: interestList.take(20).map((interest) {
                   return Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
+                      horizontal: 12,
+                      vertical: 8,
+                    ), // Increased
                     decoration: BoxDecoration(
                       color: Colors.orange.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8), // Increased
                       border: Border.all(color: Colors.orange.withOpacity(0.1)),
                     ),
                     child: Text(
                       interest,
                       style: GoogleFonts.outfit(
-                        fontSize: 11,
+                        fontSize: 14, // Increased
                         fontWeight: FontWeight.w500,
                         color: Colors.orange,
                       ),
