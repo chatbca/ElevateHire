@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../notifications/presentation/providers/notification_provider.dart';
 
-class StudentSidebar extends StatefulWidget {
+class StudentSidebar extends ConsumerStatefulWidget {
   final int selectedIndex;
   final Function(int) onItemSelected;
   final bool isCollapsed;
   final VoidCallback onToggleCollapse;
   final bool isMobile;
+  final VoidCallback? onNotificationTap;
 
   const StudentSidebar({
     super.key,
@@ -17,13 +20,14 @@ class StudentSidebar extends StatefulWidget {
     required this.isCollapsed,
     required this.onToggleCollapse,
     this.isMobile = false,
+    this.onNotificationTap,
   });
 
   @override
-  State<StudentSidebar> createState() => _StudentSidebarState();
+  ConsumerState<StudentSidebar> createState() => _StudentSidebarState();
 }
 
-class _StudentSidebarState extends State<StudentSidebar>
+class _StudentSidebarState extends ConsumerState<StudentSidebar>
     with TickerProviderStateMixin {
   int? _hoveredIndex;
   late AnimationController _pulseController;
@@ -93,41 +97,47 @@ class _StudentSidebarState extends State<StudentSidebar>
               children: [
                 _buildSectionHeader('Dashboard', 0),
                 _buildNavItem(0, 'Home', Icons.dashboard_rounded),
-                _buildNavItem(1, 'My Profile', Icons.person_rounded),
-                _buildNavItem(2, 'My Projects', Icons.work_outline_rounded),
-
-                const SizedBox(height: 24),
-                _buildSectionHeader('Career Tools', 2),
-                _buildNavItem(3, 'Resume Builder', Icons.description_rounded),
-                _buildNavItem(4, 'Job Applications', Icons.work_rounded),
-                _buildNavItem(5, 'Interview Prep', Icons.video_call_rounded),
-
-                const SizedBox(height: 24),
-                _buildSectionHeader('Learning & Growth', 5),
-                _buildNavItem(6, 'Learning Paths', Icons.school_rounded),
                 _buildNavItem(
-                  7,
+                  1,
+                  'Notifications',
+                  Icons.notifications_rounded,
+                  showBadge: true,
+                ),
+                _buildNavItem(2, 'My Profile', Icons.person_rounded),
+                _buildNavItem(3, 'My Projects', Icons.work_outline_rounded),
+
+                const SizedBox(height: 24),
+                _buildSectionHeader('Career Tools', 3),
+                _buildNavItem(4, 'Resume Builder', Icons.description_rounded),
+                _buildNavItem(5, 'Job Applications', Icons.work_rounded),
+                _buildNavItem(6, 'Interview Prep', Icons.video_call_rounded),
+
+                const SizedBox(height: 24),
+                _buildSectionHeader('Learning & Growth', 7),
+                _buildNavItem(7, 'Learning Paths', Icons.school_rounded),
+                _buildNavItem(
+                  8,
                   'Certifications',
                   Icons.workspace_premium_rounded,
                 ),
                 _buildNavItem(
-                  8,
+                  9,
                   'Practice Arena',
                   Icons.sports_esports_rounded,
                 ),
-                _buildNavItem(9, 'Aptitude Tests', Icons.quiz_rounded),
+                _buildNavItem(10, 'Aptitude Tests', Icons.quiz_rounded),
 
                 const SizedBox(height: 24),
-                _buildSectionHeader('Events & Opportunities', 9),
-                _buildNavItem(10, 'Events', Icons.event_rounded),
+                _buildSectionHeader('Events & Opportunities', 11),
+                _buildNavItem(11, 'Events', Icons.event_rounded),
 
                 const SizedBox(height: 24),
-                _buildSectionHeader('Connect', 10),
-                _buildNavItem(11, 'My Network', Icons.network_locked_rounded),
+                _buildSectionHeader('Connect', 12),
+                _buildNavItem(12, 'My Network', Icons.network_locked_rounded),
 
                 const SizedBox(height: 24),
-                _buildSectionHeader('Progress & Analytics', 11),
-                _buildNavItem(12, 'My Analytics', Icons.bar_chart_rounded),
+                _buildSectionHeader('Progress & Analytics', 13),
+                _buildNavItem(13, 'My Analytics', Icons.bar_chart_rounded),
 
                 const SizedBox(height: 24),
                 _buildSectionHeader('AI Assistant', 12),
@@ -144,7 +154,7 @@ class _StudentSidebarState extends State<StudentSidebar>
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: _buildNavItem(
-              13,
+              14,
               'Logout',
               Icons.logout_rounded,
               isDestructive: true,
@@ -321,6 +331,7 @@ class _StudentSidebarState extends State<StudentSidebar>
     String title,
     IconData icon, {
     bool isDestructive = false,
+    bool showBadge = false,
   }) {
     final isSelected = widget.selectedIndex == index;
     final isHovered = _hoveredIndex == index;
@@ -414,14 +425,48 @@ class _StudentSidebarState extends State<StudentSidebar>
                                   builder: (context, rotation, child) {
                                     return Transform.rotate(
                                       angle: rotation * (3.14159 / 180),
-                                      child: Icon(
-                                        icon,
-                                        size: 24,
-                                        color: isSelected
-                                            ? Colors.white
-                                            : isDestructive
-                                            ? Colors.red.shade400
-                                            : Colors.grey.shade600,
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          Icon(
+                                            icon,
+                                            size: 24,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : isDestructive
+                                                ? Colors.red.shade400
+                                                : Colors.grey.shade600,
+                                          ),
+                                          if (showBadge)
+                                            Positioned(
+                                              right: -2,
+                                              top: -2,
+                                              child: Consumer(
+                                                builder: (context, ref, _) {
+                                                  final unreadCount = ref.watch(
+                                                    unreadNotificationCountProvider,
+                                                  );
+                                                  if (unreadCount == 0)
+                                                    return const SizedBox.shrink();
+                                                  return Container(
+                                                    width: 10,
+                                                    height: 10,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.blue,
+                                                      shape: BoxShape.circle,
+                                                      border: Border.all(
+                                                        color: isSelected
+                                                            ? AppTheme
+                                                                  .primaryColor
+                                                            : Colors.white,
+                                                        width: 1.5,
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                        ],
                                       ),
                                     );
                                   },
@@ -438,14 +483,48 @@ class _StudentSidebarState extends State<StudentSidebar>
                                     builder: (context, rotation, child) {
                                       return Transform.rotate(
                                         angle: rotation * (3.14159 / 180),
-                                        child: Icon(
-                                          icon,
-                                          size: 22,
-                                          color: isSelected
-                                              ? Colors.white
-                                              : isDestructive
-                                              ? Colors.red.shade400
-                                              : Colors.grey.shade600,
+                                        child: Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            Icon(
+                                              icon,
+                                              size: 24,
+                                              color: isSelected
+                                                  ? Colors.white
+                                                  : isDestructive
+                                                  ? Colors.red.shade400
+                                                  : Colors.grey.shade600,
+                                            ),
+                                            if (showBadge)
+                                              Positioned(
+                                                right: -2,
+                                                top: -2,
+                                                child: Consumer(
+                                                  builder: (context, ref, _) {
+                                                    final unreadCount = ref.watch(
+                                                      unreadNotificationCountProvider,
+                                                    );
+                                                    if (unreadCount == 0)
+                                                      return const SizedBox.shrink();
+                                                    return Container(
+                                                      width: 10,
+                                                      height: 10,
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.blue,
+                                                        shape: BoxShape.circle,
+                                                        border: Border.all(
+                                                          color: isSelected
+                                                              ? AppTheme
+                                                                    .primaryColor
+                                                              : Colors.white,
+                                                          width: 1.5,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                              ),
+                                          ],
                                         ),
                                       );
                                     },

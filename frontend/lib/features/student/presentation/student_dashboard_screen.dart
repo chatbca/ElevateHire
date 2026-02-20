@@ -9,9 +9,14 @@ import 'certifications_screen.dart';
 import 'widgets/student_sidebar.dart';
 import 'projects/student_projects_screen.dart';
 
+import '../../notifications/presentation/widgets/notification_popover.dart';
+import '../../notifications/presentation/widgets/notification_overlay.dart';
+import '../../notifications/presentation/providers/notification_provider.dart';
+import '../../notifications/presentation/providers/popover_provider.dart';
+import '../../shared/presentation/widgets/ai_assistant_widget.dart';
+
 import 'widgets/recent_activities_panel.dart';
 import 'widgets/upcoming_events_panel.dart';
-// import 'widgets/quick_actions_panel.dart'; // Removed
 import 'widgets/social_feed_panel.dart';
 import '../../shared/presentation/widgets/messaging_preview_widget.dart';
 import '../../shared/presentation/widgets/connection_requests_widget.dart';
@@ -26,7 +31,6 @@ import '../../interview/presentation/practice_arena_screen.dart';
 import 'learning_catalog_screen.dart';
 import 'events/student_events_screen.dart';
 import 'analytics/student_analytics_screen.dart';
-import '../../shared/presentation/widgets/ai_assistant_widget.dart';
 
 class StudentDashboardScreen extends ConsumerStatefulWidget {
   final int? initialIndex;
@@ -56,7 +60,9 @@ class _StudentDashboardScreenState
   List<Widget> get _screens => [
     // 0. Dashboard Home
     const _StudentDashboardHomeContent(),
-    // 1. My Profile
+    // 1. Notifications (Handled via popover)
+    const SizedBox.shrink(),
+    // 2. My Profile
     Builder(
       builder: (context) {
         return const StudentProfileScreenSimple();
@@ -89,6 +95,7 @@ class _StudentDashboardScreenState
 
   @override
   Widget build(BuildContext context) {
+    _setupNotificationListener();
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 900;
@@ -105,10 +112,14 @@ class _StudentDashboardScreenState
                     isMobile: true, // New flag to hide collapse button
                     onToggleCollapse: () {}, // Noop in drawer
                     onItemSelected: (index) {
-                      if (index == 13) {
+                      if (index == 14) {
                         _handleLogout();
                       } else if (index == 99) {
                         ref.read(aiAssistantProvider.notifier).toggleOpen();
+                        Navigator.pop(context); // Close drawer
+                      } else if (index == 1) {
+                        // Toggle notification popover instead of navigating
+                        ref.read(notificationPopoverProvider.notifier).toggle();
                         Navigator.pop(context); // Close drawer
                       } else {
                         setState(() => _selectedIndex = index);
@@ -135,42 +146,95 @@ class _StudentDashboardScreenState
                   ),
                 )
               : null,
-          body: Row(
+          body: Stack(
             children: [
-              // Sidebar only on Desktop
-              if (!isMobile)
-                StudentSidebar(
-                  selectedIndex: _selectedIndex,
-                  isCollapsed: _isSidebarCollapsed,
-                  onToggleCollapse: () {
-                    setState(() => _isSidebarCollapsed = !_isSidebarCollapsed);
-                  },
-                  onItemSelected: (index) {
-                    if (index == 13) {
-                      _handleLogout();
-                    } else if (index == 99) {
-                      ref.read(aiAssistantProvider.notifier).toggleOpen();
-                    } else {
-                      setState(() => _selectedIndex = index);
-                    }
-                  },
-                ),
+              Row(
+                children: [
+                  // Sidebar only on Desktop
+                  if (!isMobile)
+                    StudentSidebar(
+                      selectedIndex: _selectedIndex,
+                      isCollapsed: _isSidebarCollapsed,
+                      onToggleCollapse: () {
+                        setState(
+                          () => _isSidebarCollapsed = !_isSidebarCollapsed,
+                        );
+                      },
+                      onItemSelected: (index) {
+                        if (index == 14) {
+                          _handleLogout();
+                        } else if (index == 99) {
+                          ref.read(aiAssistantProvider.notifier).toggleOpen();
+                        } else if (index == 1) {
+                          ref
+                              .read(notificationPopoverProvider.notifier)
+                              .toggle();
+                        } else {
+                          setState(() => _selectedIndex = index);
+                        }
+                      },
+                    ),
 
-              // Main Content
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: KeyedSubtree(
-                    key: ValueKey(_selectedIndex),
-                    child: _selectedIndex < _screens.length
-                        ? _screens[_selectedIndex]
-                        : _screens[0],
+                  // Main Content
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: KeyedSubtree(
+                        key: ValueKey(_selectedIndex),
+                        child: _selectedIndex < _screens.length
+                            ? _screens[_selectedIndex]
+                            : _screens[0],
+                      ),
+                    ),
                   ),
-                ),
+                ],
+              ),
+
+              // Notification Popover Overlay
+              Consumer(
+                builder: (context, ref, _) {
+                  final isPopoverOpen = ref.watch(notificationPopoverProvider);
+                  if (!isPopoverOpen) return const SizedBox.shrink();
+
+                  return Positioned(
+                    left: _isSidebarCollapsed ? 130 : 410,
+                    top: 100,
+                    child: NotificationPopover(
+                      onNavigate: (index) {
+                        setState(() => _selectedIndex = index);
+                      },
+                    ),
+                  );
+                },
               ),
             ],
           ),
         );
+      },
+    );
+  }
+
+  void _setupNotificationListener() {
+    ref.listen(notificationsStreamProvider, (previous, next) {
+      next.whenData((notifications) {
+        if (notifications.isNotEmpty) {
+          final latest = notifications.first;
+          if (latest.createdAt.isAfter(
+            DateTime.now().subtract(const Duration(seconds: 10)),
+          )) {
+            _showNotificationOverlay(latest);
+          }
+        }
+      });
+    });
+  }
+
+  void _showNotificationOverlay(notification) {
+    showNotificationOverlay(
+      context,
+      notification,
+      onTap: () {
+        ref.read(notificationPopoverProvider.notifier).open();
       },
     );
   }
@@ -652,24 +716,44 @@ class _StudentDashboardHomeContentState
                           Row(
                             children: [
                               IconButton(
-                                onPressed: () {},
+                                onPressed: () {
+                                  ref
+                                      .read(
+                                        notificationPopoverProvider.notifier,
+                                      )
+                                      .toggle();
+                                },
                                 icon: Stack(
                                   children: [
                                     const Icon(
                                       Icons.notifications_outlined,
                                       size: 28,
                                     ),
-                                    Positioned(
-                                      right: 2,
-                                      top: 2,
-                                      child: Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: const BoxDecoration(
-                                          color: Colors.red,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
+                                    Consumer(
+                                      builder: (context, ref, _) {
+                                        final unreadCount = ref.watch(
+                                          unreadNotificationCountProvider,
+                                        );
+                                        if (unreadCount == 0) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Positioned(
+                                          right: 2,
+                                          top: 2,
+                                          child: Container(
+                                            width: 10,
+                                            height: 10,
+                                            decoration: BoxDecoration(
+                                              color: Colors.blue,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: Colors.white,
+                                                width: 1.5,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ],
                                 ),
@@ -939,8 +1023,40 @@ class _StudentDashboardHomeContentState
                 Row(
                   children: [
                     IconButton(
-                      onPressed: () {},
-                      icon: const Icon(Icons.notifications_outlined, size: 28),
+                      onPressed: () {
+                        ref.read(notificationPopoverProvider.notifier).toggle();
+                      },
+                      icon: Stack(
+                        children: [
+                          const Icon(Icons.notifications_outlined, size: 28),
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final unreadCount = ref.watch(
+                                unreadNotificationCountProvider,
+                              );
+                              if (unreadCount == 0) {
+                                return const SizedBox.shrink();
+                              }
+                              return Positioned(
+                                right: 2,
+                                top: 2,
+                                child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(width: 8),
                     if (_studentProfile?['profile_photo_url'] != null)
@@ -1085,21 +1201,37 @@ class _StudentDashboardHomeContentState
                 Row(
                   children: [
                     IconButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        ref.read(notificationPopoverProvider.notifier).toggle();
+                      },
                       icon: Stack(
                         children: [
                           const Icon(Icons.notifications_outlined, size: 28),
-                          Positioned(
-                            right: 2,
-                            top: 2,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final unreadCount = ref.watch(
+                                unreadNotificationCountProvider,
+                              );
+                              if (unreadCount == 0) {
+                                return const SizedBox.shrink();
+                              }
+                              return Positioned(
+                                right: 2,
+                                top: 2,
+                                child: Container(
+                                  width: 10,
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),

@@ -8,6 +8,8 @@ import '../../../../features/auth/presentation/auth_controller.dart';
 import '../../../../features/networking/presentation/screens/network_profile_view.dart';
 import '../../../../features/networking/presentation/screens/recruiter_profile_view.dart';
 import '../../../../features/college/presentation/profile/college_public_profile_screen.dart';
+import '../../../../features/notifications/presentation/providers/popover_provider.dart';
+import '../../../../features/notifications/presentation/providers/notification_provider.dart';
 
 // --- State Management ---
 
@@ -325,7 +327,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
           } else {
             reply =
                 "To apply for jobs, head to the **Jobs** section. Want me to take you there?";
-            action = "/student-dashboard?index=4";
+            action = "/student-dashboard?index=5";
           }
         } else if (query.contains("test") || query.contains("assessment")) {
           reply =
@@ -334,7 +336,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
               "2. Select a topic (Aptitude, Tech, etc.).\n"
               "3. Start the quiz and track your score!\n\n"
               "Want to try a test now?";
-          action = "/interview-prep";
+          action = "/student-dashboard?index=9";
         }
       }
 
@@ -363,7 +365,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
           if (state.userRole == 'student') {
             reply =
                 "Taking you to the **Practice Arena**. This is where you can take mock tests and improve your proficiency scores!";
-            action = "/interview-prep";
+            action = "/student-dashboard?index=9";
           } else {
             reply =
                 "That section is mainly for students. Would you like to check out the **Question Bank** or **Placement Drives** instead?";
@@ -380,7 +382,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
           if (state.userRole == 'student') {
             reply =
                 "Opening **Learning Paths**. You'll find all modules and resources here.";
-            action = "/student-dashboard?index=6";
+            action = "/student-dashboard?index=7";
           } else if (state.userRole == 'recruiter') {
             reply = "Opening **Learning Content Manager**.";
             action = "/dashboard?index=5";
@@ -389,32 +391,62 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
             action = "/dashboard?index=22";
           }
         }
-        // Question Bank
-        else if (query.contains("bank") ||
-            query.contains("browse") ||
-            query.contains("all questions") ||
-            query.contains("interview questions")) {
-          reply =
-              "Heading to the **Question Bank**. You can browse through our entire collection of interview questions here.";
-          action = "/interview-question";
-        }
-        // Profile / Resume
-        else if (query.contains("profile") ||
-            query.contains("resume") ||
-            query.contains("my data") ||
-            query.contains("cv") ||
-            query.contains("about me")) {
+        // Interview Prep / Question Bank
+        else if (query.contains("interview") ||
+            query.contains("mock") ||
+            query.contains("bank") ||
+            query.contains("viva")) {
           if (state.userRole == 'student') {
             reply =
-                "Opening your **Profile**. You can manage your resume and academic history here.";
-            action = "/student-profile";
+                "Opening **Interview Prep**. You can practice with AI mock interviews and browse common questions here.";
+            action = "/student-dashboard?index=6";
+          } else {
+            reply =
+                "Heading to the **Question Bank**. You can browse through our collection of interview questions here.";
+            action = "/interview-question";
+          }
+        } else if (query.contains("resume") || query.contains("cv")) {
+          if (state.userRole == 'student') {
+            reply =
+                "Opening the **Resume Builder**. You can create and edit your professional resume here.";
+            action = "/student-dashboard?index=4";
           } else {
             reply =
                 "Opening your Dashboard where you can access your profile settings.";
             action = "/dashboard";
+          }
+        }
+        // Profile
+        else if (query.contains("profile") ||
+            query.contains("my data") ||
+            query.contains("about me")) {
+          if (state.userRole == 'student') {
+            reply =
+                "Opening your **Profile**. You can manage your academic history and personal details here.";
+            action = "/student-dashboard?index=2";
+          } else {
             reply =
                 "Opening your Dashboard where you can access your profile settings.";
             action = "/dashboard";
+          }
+        }
+        // Projects
+        else if (query.contains("project")) {
+          if (state.userRole == 'student') {
+            reply =
+                "Opening your **Projects**. You can showcase your work and add new projects here.";
+            action = "/student-dashboard?index=3";
+          }
+        }
+        // Aptitude
+        else if (query.contains("aptitude") ||
+            query.contains("test") ||
+            query.contains("quiz") ||
+            query.contains("reasoning")) {
+          if (state.userRole == 'student') {
+            reply =
+                "Opening the **Aptitude Arena**. Time to sharpen those reasoning and problem-solving skills!";
+            action = "/student-dashboard?index=10";
           }
         }
         // Identity
@@ -449,14 +481,14 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
                   reply += "\n• **${job['title']}** at $orgName";
                 }
                 reply += "\n\nWould you like to apply?";
-                action = "/student-dashboard?index=4";
+                action = "/student-dashboard?index=5";
               } else {
                 reply = "I couldn't find any recent job postings right now.";
               }
             } catch (e) {
               reply =
                   "I had trouble fetching the latest jobs. Please try viewing the Jobs tab directly.";
-              action = "/student-dashboard?index=4";
+              action = "/student-dashboard?index=5";
             }
           } else if (state.userRole == 'recruiter') {
             reply =
@@ -502,7 +534,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
                 reply += "\n• **${profile['full_name']}** (${profile['role']})";
               }
               reply += "\n\nSay hello in the Network tab!";
-              action = "/student-dashboard?index=11";
+              action = "/student-dashboard?index=12";
             } else {
               reply =
                   "I couldn't find any recent members matching your network.";
@@ -531,7 +563,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
           if (state.userRole == 'student') {
             reply =
                 "Taking you to the **Jobs** section. Good luck with your applications!";
-            action = "/student-dashboard?index=4";
+            action = "/student-dashboard?index=5";
           } else {
             reply =
                 "Opening your **Applications Manager**. You can track candidate applications here!";
@@ -550,7 +582,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
           if (state.userRole == 'student') {
             reply =
                 "Opening your **Network**. You can find and connect with recruiters and companies here!";
-            action = "/student-dashboard?index=11";
+            action = "/student-dashboard?index=12";
           } else {
             reply =
                 "Opening your **Professional Network**. Find potential candidates and partners here.";
@@ -564,7 +596,7 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
             query.contains("hackathon")) {
           if (state.userRole == 'student') {
             reply = "Checking upcoming **Events** for you.";
-            action = "/student-dashboard?index=10";
+            action = "/student-dashboard?index=11";
           } else if (state.userRole == 'recruiter') {
             reply =
                 "Opening **My Events**. You can post new events and manage existing ones here.";
@@ -588,6 +620,24 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
             query.contains("hiring")) {
           reply = "Opening the **Drives Management** section.";
           action = "/college-admin/drives";
+        }
+        // Notifications / Updates
+        else if (query.contains("notification") ||
+            query.contains("update") ||
+            query.contains("whats new") ||
+            query.contains("what's new") ||
+            query.contains("any news")) {
+          reply = "Checking your **Notifications** for you.";
+          action = "trigger_notifications";
+        }
+        // Clearing Notifications
+        else if ((query.contains("clear") ||
+                query.contains("delete") ||
+                query.contains("empty") ||
+                query.contains("remove")) &&
+            query.contains("notification")) {
+          reply = "Understood. **Clearing all your notifications** now.";
+          action = "clear_notifications";
         }
         // Help / Capabilities
         else if (query.contains("help") ||
@@ -778,6 +828,20 @@ class _AIAssistantWidgetState extends ConsumerState<AIAssistantWidget> {
       next,
     ) async {
       if (next != null) {
+        if (next == "trigger_notifications") {
+          ref.read(notificationPopoverProvider.notifier).open();
+          notifier.clearAction();
+          return;
+        }
+
+        if (next == "clear_notifications") {
+          ref
+              .read(notificationNotifierProvider.notifier)
+              .deleteAllNotifications();
+          notifier.clearAction();
+          return;
+        }
+
         if (next.startsWith('/')) {
           final uri = Uri.parse(next);
           final route = uri.path;
