@@ -9,7 +9,7 @@ const calculateScore = (transcript, durationSeconds, category, keywords) => {
         total: 0
     };
 
-    // 1. Confidence (Proxy: Duration & Flow)
+    // 1. Confidence (Duration based)
     // Ideal answer length: 60s - 180s
     if (durationSeconds < 30) {
         score.confidence = 4; // Too short
@@ -21,25 +21,38 @@ const calculateScore = (transcript, durationSeconds, category, keywords) => {
         score.confidence = 8; // Bit long
     }
 
-    // 2. Content (Keyword Matching)
-    // keywords: array of strings expected in the answer
-    let matchedKeywords = [];
-    if (keywords && keywords.length > 0 && transcript) {
-        const lowerTranscript = transcript.toLowerCase();
-        matchedKeywords = keywords.filter(k => lowerTranscript.includes(k.toLowerCase()));
-        const matchPercentage = matchedKeywords.length / keywords.length;
+    // 2. Content (Keyword Matching with Word Boundaries)
+    if (keywords && keywords.length > 0 && transcript && transcript.trim().length > 0) {
+        const normalizedTranscript = transcript.toLowerCase();
+        let matchedCount = 0;
 
-        if (matchPercentage > 0.8) score.content = 10;
-        else if (matchPercentage > 0.5) score.content = 8;
-        else if (matchPercentage > 0.2) score.content = 5;
-        else score.content = 3;
+        keywords.forEach(keyword => {
+            const normalizedKeyword = keyword.trim().toLowerCase();
+            if (normalizedKeyword.length === 0) return;
+
+            // Use word boundaries \b to ensure we match the whole word, not substrings
+            // In JS Regex, \b is a word boundary.
+            const regex = new RegExp(`\\b${normalizedKeyword}\\b`, 'i');
+            if (regex.test(normalizedTranscript)) {
+                matchedCount++;
+            }
+        });
+
+        const matchPercentage = matchedCount / keywords.length;
+
+        // Refined Content Score Thresholds
+        if (matchPercentage >= 0.8) score.content = 10;
+        else if (matchPercentage >= 0.6) score.content = 8;
+        else if (matchPercentage >= 0.4) score.content = 6;
+        else if (matchPercentage >= 0.2) score.content = 4;
+        else score.content = 2;
     } else {
-        // Fallback if no keywords provided or transcript missing
+        // Fallback if no transcript/keywords
         score.content = 5;
     }
 
     // 3. Structure (Basic Length/Sentence check)
-    if (transcript && transcript.split('.').length > 3) {
+    if (transcript && transcript.split(/[.!?]/).length > 3) {
         score.structure = 8;
     } else {
         score.structure = 5;
@@ -49,15 +62,17 @@ const calculateScore = (transcript, durationSeconds, category, keywords) => {
     // Content: 40%, Confidence: 30%, Structure: 30%
     score.total = Math.round(
         (score.content * 4) + (score.confidence * 3) + (score.structure * 3)
-    ); // Result is out of 100 directly effectively (e.g. 10*4 + 10*3 + 10*3 = 100)
+    );
 
     // Feedback Generation
     let feedback = [];
-    if (score.total > 80) feedback.push("Excellent answer! Great coverage of key points.");
-    else if (score.total > 60) feedback.push("Good attempt. Try to include more specific technical terms.");
-    else feedback.push("Needs improvement. Focus on structuring your answer and covering key topics.");
+    if (score.total >= 90) feedback.push("Outstanding response! You covered all key points with great structure.");
+    else if (score.total >= 70) feedback.push("Solid answer. You demonstrated good knowledge of the topic.");
+    else if (score.total >= 50) feedback.push("Good effort, but try to be more comprehensive and structured.");
+    else feedback.push("Needs improvement. Focus on including more relevant technical terms and practicing your delivery.");
 
-    if (durationSeconds < 30) feedback.push("Your answer was a bit too short. Elaborate more.");
+    if (durationSeconds < 30) feedback.push("Consider elongating your answer for more depth.");
+    if (durationSeconds > 180) feedback.push("Try to keep your answer concise and within 3 minutes.");
 
     return { score, feedback: feedback.join(' ') };
 };

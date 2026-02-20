@@ -13,6 +13,8 @@ import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'interview_providers.dart';
 import '../domain/interview_models.dart';
 import 'student/student_mocks_screen.dart';
+import '../../../core/theme/app_theme.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class LearningHubScreen extends ConsumerStatefulWidget {
   const LearningHubScreen({super.key});
@@ -30,29 +32,46 @@ class _LearningHubScreenState extends ConsumerState<LearningHubScreen>
     final categoriesAsync = ref.watch(interviewCategoriesProvider);
 
     return Scaffold(
+      backgroundColor: AppTheme.backgroundColor,
       appBar: AppBar(
         title: Text(
           'Learning Hub',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.bold,
+            color: AppTheme.textColor,
+          ),
         ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
         actions: [
-          TextButton.icon(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const StudentMocksScreen()),
-              );
-            },
-            icon: const Icon(Icons.assignment_turned_in, color: Colors.blue),
-            label: Text(
-              "Mock Exams",
-              style: GoogleFonts.poppins(
-                color: Colors.blue,
-                fontWeight: FontWeight.bold,
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: TextButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const StudentMocksScreen()),
+                );
+              },
+              icon: const Icon(Icons.assignment_turned_in_rounded, size: 20),
+              label: Text(
+                "Mock Exams",
+                style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                foregroundColor: AppTheme.secondaryColor,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
         ],
       ),
       body: categoriesAsync.when(
@@ -71,12 +90,48 @@ class _LearningHubScreenState extends ConsumerState<LearningHubScreen>
 
           return Column(
             children: [
-              TabBar(
-                controller: _tabController,
-                isScrollable: true,
-                labelColor: Colors.blue.shade800,
-                unselectedLabelColor: Colors.grey,
-                tabs: categories.map((c) => Tab(text: c.name)).toList(),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(25),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.03),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  isScrollable: true,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: Colors.grey[600],
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor: Colors.transparent,
+                  indicator: BoxDecoration(
+                    borderRadius: BorderRadius.circular(25),
+                    gradient: LinearGradient(
+                      colors: [AppTheme.primaryColor, AppTheme.secondaryColor],
+                    ),
+                  ),
+                  tabs: categories
+                      .map(
+                        (c) => Tab(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              c.name,
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
               ),
               Expanded(
                 child: TabBarView(
@@ -127,64 +182,98 @@ class _ContentList extends ConsumerWidget {
         }
 
         return ListView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           itemCount: contents.length,
           itemBuilder: (context, index) {
             final item = contents[index];
-            return Card(
-              margin: const EdgeInsets.only(bottom: 12),
-              elevation: 2,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: ExpansionTile(
-                leading: _buildIcon(item.type),
-                title: Text(
-                  item.title,
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  item.type,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                  ),
-                ),
-                childrenPadding: const EdgeInsets.all(16),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (item.description != null &&
-                      item.description!.isNotEmpty) ...[
-                    Text(
-                      "Description:",
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+            return Container(
+                  margin: const EdgeInsets.only(bottom: 20),
+                  decoration: AppTheme.clayDecoration,
+                  child: Theme(
+                    data: Theme.of(
+                      context,
+                    ).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      leading: _buildIcon(item.type),
+                      title: Text(
+                        item.title,
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: AppTheme.textColor,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.description!,
-                      style: GoogleFonts.poppins(fontSize: 14),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _openContent(context, item),
-                      icon: Icon(_getActionIcon(item.type)),
-                      label: Text(_getActionLabel(item.type)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue[50],
-                        foregroundColor: Colors.blue[800],
-                        elevation: 0,
+                      subtitle: Text(
+                        item.type,
+                        style: GoogleFonts.outfit(
+                          fontSize: 13,
+                          color: Colors.grey[500],
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
+                      iconColor: AppTheme.primaryColor,
+                      collapsedIconColor: Colors.grey[400],
+                      childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (item.description != null &&
+                            item.description!.isNotEmpty) ...[
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const SizedBox(height: 16),
+                          Text(
+                            "About this resource",
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: Colors.grey[400],
+                              letterSpacing: 1,
+                            ),
+                          ).animate().fadeIn(delay: 100.ms),
+                          const SizedBox(height: 8),
+                          Text(
+                            item.description!,
+                            style: GoogleFonts.outfit(
+                              fontSize: 14,
+                              color: AppTheme.textColor.withOpacity(0.8),
+                              height: 1.5,
+                            ),
+                          ).animate().fadeIn(delay: 200.ms),
+                          const SizedBox(height: 20),
+                        ],
+                        SizedBox(
+                          width: double.infinity,
+                          height: 50,
+                          child: ElevatedButton.icon(
+                            onPressed: () => _openContent(context, item),
+                            icon: Icon(_getActionIcon(item.type), size: 20),
+                            label: Text(
+                              _getActionLabel(item.type),
+                              style: GoogleFonts.outfit(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryColor
+                                  .withOpacity(0.1),
+                              foregroundColor: AppTheme.secondaryColor,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ).animate().scale(
+                          delay: 300.ms,
+                          curve: Curves.easeOutBack,
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            );
+                )
+                .animate()
+                .fadeIn(duration: 400.ms, delay: (index * 100).ms)
+                .slideX(begin: 0.2, end: 0, curve: Curves.easeOutCubic);
           },
         );
       },
@@ -211,19 +300,26 @@ class _ContentList extends ConsumerWidget {
     switch (type) {
       case 'Video':
       case 'YouTube':
-        icon = Icons.play_circle_fill;
-        color = Colors.red;
+        icon = Icons.play_circle_filled_rounded;
+        color = const Color(0xFFFF4D4D);
         break;
       case 'PDF':
-        icon = Icons.picture_as_pdf;
-        color = Colors.red.shade900;
+        icon = Icons.picture_as_pdf_rounded;
+        color = const Color(0xFFF44336);
         break;
       case 'Article':
       default:
-        icon = Icons.article;
-        color = Colors.blue;
+        icon = Icons.article_rounded;
+        color = AppTheme.secondaryColor;
     }
-    return Icon(icon, color: color, size: 32);
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(icon, color: color, size: 28),
+    );
   }
 
   Future<void> _openContent(BuildContext context, LearningContent item) async {
@@ -234,9 +330,8 @@ class _ContentList extends ConsumerWidget {
     if (!url.startsWith('http')) {
       try {
         debugPrint("DEBUG: Generating signed URL for path: $url");
-        // Assuming 'interview-videos' bucket as used in upload
         url = await Supabase.instance.client.storage
-            .from('interview-videos')
+            .from('learning-content')
             .createSignedUrl(item.url, 3600); // 1 hour expiry
         debugPrint("DEBUG: Generated Signed URL: $url");
       } catch (e) {
@@ -284,10 +379,10 @@ class _ContentList extends ConsumerWidget {
         _launchUrl(url);
       }
     } else if (item.type == 'PDF') {
-      // Use Robust In-App Viewer (Download Bytes first to avoid CORS)
+      // Use Robust In-App Viewer
       showDialog(
         context: context,
-        builder: (_) => _PdfViewerDialog(path: item.url),
+        builder: (_) => _PdfViewerDialog(path: url),
       );
     } else if (item.type == 'Video') {
       // Use in-app Video player
@@ -464,17 +559,40 @@ class _DraggableHeaderWrapper extends StatelessWidget {
         children: [
           // Header
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            color: Colors.grey[900],
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.grey[900]!.withOpacity(0.9),
+              border: Border(
+                bottom: BorderSide(color: Colors.white.withOpacity(0.1)),
+              ),
+            ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                const Icon(Icons.drag_handle, color: Colors.white54, size: 20),
+                const Icon(
+                  Icons.drag_handle_rounded,
+                  color: Colors.white24,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  "Resource Preview",
+                  style: GoogleFonts.outfit(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                   onPressed: () => Navigator.pop(context),
                   tooltip: "Close",
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
                 ),
               ],
             ),
@@ -509,11 +627,16 @@ class _PdfViewerDialogState extends State<_PdfViewerDialog> {
 
   Future<void> _loadPdf() async {
     try {
-      debugPrint("DEBUG: _PdfViewerDialog: Generating Signed URL...");
-      // 1. Generate Signed URL first
-      _signedUrl = await Supabase.instance.client.storage
-          .from('interview-videos')
-          .createSignedUrl(widget.path, 3600);
+      debugPrint("DEBUG: _PdfViewerDialog: Resolving URL for ${widget.path}");
+
+      if (widget.path.startsWith('http')) {
+        _signedUrl = widget.path;
+      } else {
+        debugPrint("DEBUG: _PdfViewerDialog: Generating Signed URL...");
+        _signedUrl = await Supabase.instance.client.storage
+            .from('learning-content')
+            .createSignedUrl(widget.path, 3600);
+      }
 
       debugPrint("DEBUG: Signed URL: $_signedUrl");
 
@@ -576,9 +699,13 @@ class _PdfViewerDialogState extends State<_PdfViewerDialog> {
               ),
               child: Row(
                 children: [
-                  const Text(
+                  Text(
                     "Document Viewer",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    style: GoogleFonts.outfit(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      color: AppTheme.textColor,
+                    ),
                   ),
                   const Spacer(),
                   if (_signedUrl != null)

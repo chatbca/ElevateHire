@@ -36,6 +36,20 @@ class InterviewRepository {
     return list.map((e) => LearningContent.fromJson(e)).toList();
   }
 
+  Future<void> addLearningContent({
+    required String categoryId,
+    required String title,
+    required String type,
+    required String url,
+  }) async {
+    await _supabase.from('interview_learning_content').insert({
+      'category_id': categoryId,
+      'title': title,
+      'type': type,
+      'content_url': url,
+    });
+  }
+
   Future<void> deleteLearningContent(String id) async {
     await _supabase.from('interview_learning_content').delete().eq('id', id);
   }
@@ -186,40 +200,53 @@ class InterviewRepository {
       score['confidence'] = 8;
     }
 
-    // 2. Content (Keyword Matching)
-    // For now, if no transcript is available (since we don't have STT yet),
-    // we give a default "average" content score or mock it.
+    // 2. Content (Keyword Matching with Word Boundaries)
     if (keywords != null &&
         keywords.isNotEmpty &&
         transcript != null &&
-        transcript.isNotEmpty) {
-      final lowerTranscript = transcript.toLowerCase();
-      final matched = keywords
-          .where((k) => lowerTranscript.contains(k.toLowerCase()))
-          .length;
-      final percentage = matched / keywords.length;
+        transcript.trim().isNotEmpty) {
+      final normalizedTranscript = transcript.toLowerCase();
+      int matchedCount = 0;
 
-      if (percentage > 0.8)
+      for (var keyword in keywords) {
+        final normalizedKeyword = keyword.trim().toLowerCase();
+        if (normalizedKeyword.isEmpty) continue;
+
+        // Use word boundaries \b to ensure we match the whole word, not substrings
+        final regex = RegExp('\\b$normalizedKeyword\\b', caseSensitive: false);
+        if (regex.hasMatch(normalizedTranscript)) {
+          matchedCount++;
+        }
+      }
+
+      final percentage = matchedCount / keywords.length;
+
+      // Refined Content Score Thresholds
+      if (percentage >= 0.8) {
         score['content'] = 10;
-      else if (percentage > 0.5)
+      } else if (percentage >= 0.6) {
         score['content'] = 8;
-      else if (percentage > 0.2)
-        score['content'] = 5;
-      else
-        score['content'] = 3;
+      } else if (percentage >= 0.4) {
+        score['content'] = 6;
+      } else if (percentage >= 0.2) {
+        score['content'] = 4;
+      } else {
+        score['content'] = 2;
+      }
     } else {
       // Default fallback if no transcript/keywords
       score['content'] = 5;
     }
 
     // 3. Structure (Sentence count proxy)
-    if (transcript != null && transcript.split('.').length > 3) {
+    if (transcript != null && transcript.split(RegExp(r'[.!?]')).length > 3) {
       score['structure'] = 8;
     } else {
       score['structure'] = 5;
     }
 
-    // Total Calculation
+    // Total Calculation (Weighted)
+    // Content: 40%, Confidence: 30%, Structure: 30%
     score['total'] =
         ((score['content'] * 4 +
                     score['confidence'] * 3 +
@@ -229,14 +256,28 @@ class InterviewRepository {
 
     // Feedback Generation
     List<String> feedbacks = [];
-    if (score['total'] > 8)
-      feedbacks.add("Excellent answer! Great coverage.");
-    else if (score['total'] > 6)
-      feedbacks.add("Good attempt. Try to be more specific.");
-    else
-      feedbacks.add("Needs improvement on structure and content.");
+    if (score['total'] >= 9) {
+      feedbacks.add(
+        "Outstanding response! You covered all key points with great structure.",
+      );
+    } else if (score['total'] >= 7) {
+      feedbacks.add(
+        "Solid answer. You demonstrated good knowledge of the topic.",
+      );
+    } else if (score['total'] >= 5) {
+      feedbacks.add(
+        "Good effort, but try to be more comprehensive and structured.",
+      );
+    } else {
+      feedbacks.add(
+        "Needs improvement. Focus on including more relevant technical terms and practicing your delivery.",
+      );
+    }
 
-    if (durationSeconds < 30) feedbacks.add("Your answer was too short.");
+    if (durationSeconds < 30)
+      feedbacks.add("Consider elongating your answer for more depth.");
+    if (durationSeconds > 180)
+      feedbacks.add("Try to keep your answer concise and within 3 minutes.");
 
     return {'score': score, 'feedback': feedbacks.join(' ')};
   }

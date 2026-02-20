@@ -173,13 +173,14 @@ class _ActiveMockSessionScreenState
 
               return questionsAsync.when(
                 data: (questions) {
-                  if (questions.isEmpty)
-                    return const Center(
+                  if (questions.isEmpty) {
+                    return Center(
                       child: Text(
                         "No questions.",
-                        style: TextStyle(color: Colors.white),
+                        style: GoogleFonts.outfit(color: Colors.white),
                       ),
                     );
+                  }
 
                   // INTRO LAYOUT
                   if (!_hasStarted) {
@@ -224,7 +225,7 @@ class _ActiveMockSessionScreenState
                               children: [
                                 Text(
                                   "Question ${_currentIndex + 1}",
-                                  style: GoogleFonts.poppins(
+                                  style: GoogleFonts.outfit(
                                     color: Colors.blueAccent,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -232,7 +233,7 @@ class _ActiveMockSessionScreenState
                                 const SizedBox(height: 8),
                                 Text(
                                   currentQ.questionText,
-                                  style: GoogleFonts.poppins(
+                                  style: GoogleFonts.outfit(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w500,
                                     color: Colors.white,
@@ -284,7 +285,7 @@ class _ActiveMockSessionScreenState
                                         _currentIndex == questions.length - 1
                                             ? "FINISH EXAM"
                                             : "NEXT QUESTION",
-                                        style: const TextStyle(
+                                        style: GoogleFonts.outfit(
                                           fontSize: 16,
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -333,13 +334,17 @@ class _ActiveMockSessionScreenState
               color: Colors.red,
               borderRadius: BorderRadius.circular(4),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.fiber_manual_record, color: Colors.white, size: 12),
-                SizedBox(width: 4),
+                const Icon(
+                  Icons.fiber_manual_record,
+                  color: Colors.white,
+                  size: 12,
+                ),
+                const SizedBox(width: 4),
                 Text(
                   "REC",
-                  style: TextStyle(
+                  style: GoogleFonts.outfit(
                     color: Colors.white,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
@@ -362,7 +367,7 @@ class _ActiveMockSessionScreenState
           const Spacer(),
           Text(
             "Q ${_currentIndex + 1} / $totalQ",
-            style: const TextStyle(color: Colors.white),
+            style: GoogleFonts.outfit(color: Colors.white),
           ),
         ],
       ),
@@ -386,7 +391,7 @@ class _ActiveMockSessionScreenState
             const SizedBox(height: 24),
             Text(
               "Ready to Start?",
-              style: GoogleFonts.poppins(
+              style: GoogleFonts.outfit(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
               ),
@@ -397,7 +402,7 @@ class _ActiveMockSessionScreenState
               "• No pauses. Ensure you are ready.\n"
               "• $totalQuestions Questions in $minutes Minutes.",
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: GoogleFonts.outfit(
                 fontSize: 16,
                 height: 1.5,
                 color: Colors.black54,
@@ -447,7 +452,11 @@ class _ActiveMockSessionScreenState
                   _isCameraInitialized
                       ? "START INTERVIEW"
                       : "Initializing Camera...",
-                  style: const TextStyle(fontSize: 18, color: Colors.white),
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),

@@ -652,7 +652,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Notes (Optional)',
+          'Answer Key Points (Used for AI Evaluation)',
           style: GoogleFonts.poppins(
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -664,8 +664,9 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
           onChanged: (val) => _lastWords = val,
           maxLines: 3,
           decoration: InputDecoration(
-            hintText: 'Add key points about your answer...',
-            hintStyle: GoogleFonts.poppins(fontSize: 12),
+            hintText:
+                'Enter keywords or summary that the AI should look for in your answer...',
+            hintStyle: GoogleFonts.poppins(fontSize: 11),
             filled: true,
             fillColor: const Color(0xFFF9FAFB),
             border: OutlineInputBorder(

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart' as material show Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:file_picker/file_picker.dart';
-import 'dart:io';
+import 'dart:typed_data';
 
 import '../interview_providers.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -22,7 +22,7 @@ class _ManageContentScreenState extends ConsumerState<ManageContentScreen>
   final _titleController = TextEditingController();
   final _youtubeUrlController = TextEditingController();
   String? _selectedCategoryId;
-  String? _selectedFilePath;
+  Uint8List? _selectedFileBytes;
   String? _selectedFileName;
   bool _isLoading = false;
 
@@ -44,12 +44,13 @@ class _ManageContentScreenState extends ConsumerState<ManageContentScreen>
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: extensions,
+      withData: true,
     );
 
     if (result != null) {
       if (mounted) {
         setState(() {
-          _selectedFilePath = result.files.single.path;
+          _selectedFileBytes = result.files.single.bytes;
           _selectedFileName = result.files.single.name;
         });
       }
@@ -76,38 +77,47 @@ class _ManageContentScreenState extends ConsumerState<ManageContentScreen>
       if (_tabController.index == 0) {
         type = "YouTube";
         url = _youtubeUrlController.text;
+        if (url.isEmpty) throw "Please enter a YouTube URL";
       } else if (_tabController.index == 1) {
         type = "Video";
-        if (_selectedFilePath == null) throw "Please select a video file";
-        final file = File(_selectedFilePath!);
+        if (_selectedFileBytes == null) throw "Please select a video file";
         final fileName =
             "${DateTime.now().millisecondsSinceEpoch}_${_selectedFileName}";
         await Supabase.instance.client.storage
-            .from('learning_content')
-            .upload("videos/$fileName", file);
+            .from('learning-content')
+            .uploadBinary(
+              "videos/$fileName",
+              _selectedFileBytes!,
+              fileOptions: const FileOptions(contentType: 'video/mp4'),
+            );
         url = Supabase.instance.client.storage
-            .from('learning_content')
+            .from('learning-content')
             .getPublicUrl("videos/$fileName");
       } else {
         type = "PDF";
-        if (_selectedFilePath == null) throw "Please select a PDF file";
-        final file = File(_selectedFilePath!);
+        if (_selectedFileBytes == null) throw "Please select a PDF file";
         final fileName =
             "${DateTime.now().millisecondsSinceEpoch}_${_selectedFileName}";
         await Supabase.instance.client.storage
-            .from('learning_content')
-            .upload("pdfs/$fileName", file);
+            .from('learning-content')
+            .uploadBinary(
+              "pdfs/$fileName",
+              _selectedFileBytes!,
+              fileOptions: const FileOptions(contentType: 'application/pdf'),
+            );
         url = Supabase.instance.client.storage
-            .from('learning_content')
+            .from('learning-content')
             .getPublicUrl("pdfs/$fileName");
       }
 
-      await Supabase.instance.client.from('learning_content').insert({
-        'category_id': _selectedCategoryId,
-        'title': _titleController.text,
-        'type': type,
-        'url': url,
-      });
+      await ref
+          .read(interviewRepositoryProvider)
+          .addLearningContent(
+            categoryId: _selectedCategoryId!,
+            title: _titleController.text,
+            type: type,
+            url: url,
+          );
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -117,7 +127,7 @@ class _ManageContentScreenState extends ConsumerState<ManageContentScreen>
         );
         _titleController.clear();
         _youtubeUrlController.clear();
-        _selectedFilePath = null;
+        _selectedFileBytes = null;
         _selectedFileName = null;
         ref.invalidate(learningContentProvider(_selectedCategoryId!));
       }
