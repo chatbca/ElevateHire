@@ -56,7 +56,7 @@ class ElevateHireApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
-      title: 'ElevateHire - College Dashboard',
+      title: 'ElevateHire',
       navigatorKey: NavigationService.navigatorKey,
       navigatorObservers: [RouteTrackingObserver.instance],
       theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
