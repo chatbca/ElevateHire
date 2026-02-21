@@ -775,9 +775,10 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
       }
 
       final job = application['jobs'];
-      final result = ResumeMatchingService().calculateMatch(
-        resumeText,
-        job['description'] ?? '',
+      final result = await ResumeMatchingService().calculateMatchWithAI(
+        resumeText: resumeText,
+        jobTitle: job['title'] ?? 'Unknown Job',
+        jobDescription: job['description'] ?? '',
         jobRequirements: job['requirements'],
       );
 
@@ -803,8 +804,8 @@ class _ApplicationsScreenState extends ConsumerState<ApplicationsScreen> {
     Map<String, dynamic> result,
   ) {
     final score = result['score'] as int;
-    final matched = result['matched'] as List<String>;
-    final missing = result['missing'] as List<String>;
+    final matched = List<String>.from(result['matched'] ?? []);
+    final missing = List<String>.from(result['missing'] ?? []);
     final candidateName = application['profiles']?['full_name'] ?? 'Candidate';
 
     Color scoreColor = score >= 70

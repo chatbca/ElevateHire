@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 import { ChatGoogleGenerativeAI } from "https://esm.sh/@langchain/google-genai";
-import { SystemMessage, HumanMessage, AIChatMessage } from "https://esm.sh/@langchain/core/messages";
+import { SystemMessage, HumanMessage, AIMessage } from "https://esm.sh/@langchain/core/messages";
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -12,6 +12,7 @@ interface ChatRequest {
     message: string;
     history?: { role: 'user' | 'assistant', content: string }[];
     currentPath?: string;
+    think?: boolean;
 }
 
 serve(async (req) => {
@@ -51,7 +52,7 @@ serve(async (req) => {
         const userRole = profile?.role || 'student';
         const userName = profile?.full_name || 'User';
 
-        const { message, history = [], currentPath }: ChatRequest = await req.json();
+        const { message, history = [], currentPath, think = false }: ChatRequest = await req.json();
 
         // Initialize Gemini via LangChain
         const model = new ChatGoogleGenerativeAI({
@@ -114,12 +115,15 @@ serve(async (req) => {
         };
 
         const systemPrompt = rolePrompts[userRole] || rolePrompts.student;
-        const fullSystemPrompt = `${systemPrompt}\n\nCURRENT CONTEXT:\n- Path: ${currentPath || 'Unknown'}\n\nACTION CONTROL:\n1. NAVIGATION: [NAVIGATE: /path]\n2. QUESTION PREVIEW: If the student wants to see a sample question, include [PREVIEW_QUESTION: any] in your response.`;
+        let fullSystemPrompt = `${systemPrompt}\n\nCURRENT CONTEXT:\n- Path: ${currentPath || 'Unknown'}\n\nACTION CONTROL:\n1. NAVIGATION: [NAVIGATE: /path]\n2. QUESTION PREVIEW: If the student wants to see a sample question, include [PREVIEW_QUESTION: any] in your response.`;
 
-        // Check if question preview is requested by AI (simulated reasoning)
+        if (think) {
+            fullSystemPrompt += `\n\nTHINK MODE ACTIVE:\n- You are in high-reasoning mode.\n- Provide detailed, step-by-step career guidance.\n- Use analytical frameworks (e.g., SWOT, SMART goals) if relevant.\n- Focus on LONG-TERM career strategy rather than just app navigation.`;
+        }
+
         const messages = [
             new SystemMessage(fullSystemPrompt),
-            ...history.map(m => m.role === 'user' ? new HumanMessage(m.content) : new AIChatMessage(m.content)),
+            ...history.map(m => m.role === 'user' ? new HumanMessage(m.content) : new AIMessage(m.content)),
             new HumanMessage(message)
         ];
 

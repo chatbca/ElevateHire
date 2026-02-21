@@ -94,10 +94,11 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
         'Analyzing Job: ${job.title}, Requirements: ${job.requirements?.length ?? 0} chars',
       );
 
-      final result = ResumeMatchingService().calculateMatch(
-        resumeText,
-        job.description, // Fallback / Context
-        jobRequirements: job.requirements, // PRIMARY SOURCE
+      final result = await ResumeMatchingService().calculateMatchWithAI(
+        resumeText: resumeText,
+        jobTitle: job.title,
+        jobDescription: job.description,
+        jobRequirements: job.requirements,
       );
 
       if (mounted) {
@@ -121,8 +122,8 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
 
   void _showMatchResultDialog(Job job, Map<String, dynamic> result) {
     final score = result['score'] as int;
-    final matched = result['matched'] as List<String>;
-    final missing = result['missing'] as List<String>;
+    final matched = List<String>.from(result['matched'] ?? []);
+    final missing = List<String>.from(result['missing'] ?? []);
 
     Color scoreColor = score >= 70
         ? Colors.green

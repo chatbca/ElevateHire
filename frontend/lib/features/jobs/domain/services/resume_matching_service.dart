@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'text_utils.dart';
+import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:http/http.dart' as http;
 
@@ -40,8 +42,91 @@ class ResumeMatchingService {
     }
   }
 
-  /// Calculates the match score (0-100) and details
-  /// Calculates the match score (0-100) and details
+  /// Calculates the match score (0-100) and details using OpenRouter AI
+  Future<Map<String, dynamic>> calculateMatchWithAI({
+    required String resumeText,
+    required String jobTitle,
+    required String jobDescription,
+    String? jobRequirements,
+  }) async {
+    try {
+      final apiKey = dotenv.env['OPENROUTER_API_KEY'];
+      if (apiKey == null || apiKey.isEmpty) {
+        throw Exception("OPENROUTER_API_KEY not found in .env");
+      }
+
+      final prompt =
+          """
+Analyze the fit between a student's resume and a job opening.
+JOB TITLE: $jobTitle
+JOB REQUIREMENTS: ${jobRequirements ?? 'See description'}
+JOB DESCRIPTION: $jobDescription
+
+STUDENT RESUME TEXT:
+$resumeText
+
+TASK:
+1. Calculate a semantic match score (0-100) based on how well the student's skills and experience align with the recruiter's requirements.
+2. Identify specific "matched" keywords or skills found in the resume.
+3. Identify "missing" critical requirements or skills mentioned in the job post but not found in the resume.
+
+RESPONSE FORMAT (STRICT JSON ONLY):
+{
+  "score": integer,
+  "matched": ["skill1", "skill2", ...],
+  "missing": ["skill1", "skill2", ...]
+}
+""";
+
+      final response = await http.post(
+        Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
+        headers: {
+          'Authorization': 'Bearer $apiKey',
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://elevatehire.app',
+          'X-Title': 'ElevateHire AI Matcher',
+        },
+        body: jsonEncode({
+          'model':
+              'google/gemini-2.0-flash-001', // High speed & accuracy for matching
+          'messages': [
+            {
+              'role': 'system',
+              'content':
+                  'You are a professional HR Tech recruiter specializing in technical skill gap analysis. Return only valid JSON.',
+            },
+            {'role': 'user', 'content': prompt},
+          ],
+          'temperature': 0.3, // Lower temp for more deterministic evaluation
+        }),
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception("OpenRouter AI Error: ${response.statusCode}");
+      }
+
+      final data = jsonDecode(response.body);
+      final content = data['choices'][0]['message']['content'] as String;
+
+      // Extract JSON if model includes markdown markers
+      final jsonMatch = RegExp(r'\{[\s\S]*\}').firstMatch(content);
+      if (jsonMatch == null) {
+        throw Exception("AI did not return valid JSON results.");
+      }
+
+      return jsonDecode(jsonMatch.group(0)!);
+    } catch (e) {
+      debugPrint("AI Match Error: $e");
+      // Fallback to local logic if AI fails
+      return calculateMatch(
+        resumeText,
+        jobDescription,
+        jobRequirements: jobRequirements,
+      );
+    }
+  }
+
+  /// Calculates the match score (0-100) and details (Local Heuristic)
   Map<String, dynamic> calculateMatch(
     String resumeText,
     String jobDescription, {
@@ -49,6 +134,7 @@ class ResumeMatchingService {
     List<String>? jobSkills,
   }) {
     final Set<String> resumeTokens = TextUtils.tokenize(resumeText);
+    // ... rest of the original logic
 
     // 1. Build the "Target Set" of tokens (What we are looking for)
     Set<String> targetTokens = {};

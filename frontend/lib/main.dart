@@ -62,7 +62,16 @@ class ElevateHireApp extends ConsumerWidget {
       theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
       initialRoute: '/',
       builder: (context, child) {
-        return Stack(children: [child!, const AIAssistantWidget()]);
+        return Stack(
+          children: [
+            child!,
+            Overlay(
+              initialEntries: [
+                OverlayEntry(builder: (context) => const AIAssistantWidget()),
+              ],
+            ),
+          ],
+        );
       },
       routes: {
         '/': (context) => const AuthWrapper(),

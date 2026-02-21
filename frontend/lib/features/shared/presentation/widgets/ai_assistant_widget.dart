@@ -10,6 +10,9 @@ import '../../../../features/networking/presentation/screens/recruiter_profile_v
 import '../../../../features/college/presentation/profile/college_public_profile_screen.dart';
 import '../../../../features/notifications/presentation/providers/popover_provider.dart';
 import '../../../../features/notifications/presentation/providers/notification_provider.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // --- State Management ---
 
@@ -34,6 +37,7 @@ class AIAssistantState {
   final String? lastAction;
   final String? pendingAction;
   final String? userRole;
+  final bool isThinkMode;
 
   AIAssistantState({
     this.messages = const [],
@@ -42,6 +46,7 @@ class AIAssistantState {
     this.lastAction,
     this.pendingAction,
     this.userRole,
+    this.isThinkMode = false,
   });
 
   AIAssistantState copyWith({
@@ -53,6 +58,7 @@ class AIAssistantState {
     String? pendingAction,
     bool clearPendingAction = false,
     String? userRole,
+    bool? isThinkMode,
   }) {
     return AIAssistantState(
       messages: messages ?? this.messages,
@@ -63,6 +69,7 @@ class AIAssistantState {
           ? null
           : (pendingAction ?? this.pendingAction),
       userRole: userRole ?? this.userRole,
+      isThinkMode: isThinkMode ?? this.isThinkMode,
     );
   }
 }
@@ -88,6 +95,22 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
 
   void toggleOpen() {
     state = state.copyWith(isOpen: !state.isOpen);
+  }
+
+  void toggleThinkMode() {
+    state = state.copyWith(isThinkMode: !state.isThinkMode);
+
+    // Add a system message explaining the change
+    final explainer = state.isThinkMode
+        ? "Think Mode ACTIVATED. 🧠\n\nI'll now use advanced reasoning (Gemini-2.0-Flash) to help you with complex career strategy, roadmaps, and in-depth advice."
+        : "Think Mode DEACTIVATED. ⚡\n\nReturning to fast navigation and quick app assistance mode.";
+
+    state = state.copyWith(
+      messages: [
+        ...state.messages,
+        ChatMessage(text: explainer, isUser: false),
+      ],
+    );
   }
 
   void clearAction() {
@@ -120,8 +143,183 @@ class AIAssistantNotifier extends Notifier<AIAssistantState> {
       return;
     }
 
-    // 100% Local Logic
-    await _handleLocalRules(text);
+    // Use Edge Function if Think Mode is ON
+    if (state.isThinkMode) {
+      await _handleLLMRequest(text, currentPath);
+    } else {
+      // 100% Local Logic
+      await _handleLocalRules(text);
+    }
+  }
+
+  Future<void> _handleLLMRequest(String text, String? currentPath) async {
+    try {
+      final apiKey = dotenv.env['OPENROUTER_API_KEY'];
+      if (apiKey == null || apiKey.isEmpty) {
+        throw Exception("OPENROUTER_API_KEY not found in .env");
+      }
+
+      // Fetch User context
+      await _fetchUserRole();
+      final userName =
+          Supabase
+              .instance
+              .client
+              .auth
+              .currentUser
+              ?.userMetadata?['full_name'] ??
+          'User';
+      final role = state.userRole ?? 'student';
+
+      final rolePrompts = {
+        'student':
+            'You are ElevateAI Career Coach. Student: $userName. Help them find app sections: /interview-prep, /interview-learning, /student-profile, /dashboard.',
+        'college_admin':
+            'You are ElevateAI Admin Assistant. Admin: $userName. Sections: /college-admin/registrations, /college-admin/drives.',
+        'recruiter':
+            'You are ElevateAI Recruiter Assistant. Recruiter: $userName. Sections: /recruiter/search, /recruiter/jobs, /recruiter/applications.',
+      };
+
+      const String navigationAtlas = """
+NAVIGATION ATLAS (ONLY USE THESE INDICES):
+- Student Portal:
+  - Profile: /student-dashboard?index=2
+  - Projects: /student-dashboard?index=3
+  - Resume Builder: /student-dashboard?index=4
+  - Jobs: /student-dashboard?index=5
+  - Interview Prep: /student-dashboard?index=6
+  - Learning Paths: /student-dashboard?index=7
+  - Practice Arena: /student-dashboard?index=9
+  - Aptitude Arena: /student-dashboard?index=10
+  - Events: /student-dashboard?index=11
+  - Network: /student-dashboard?index=12
+
+- Recruiter Portal:
+  - Jobs Manager: /dashboard?index=1
+  - Applications: /dashboard?index=2
+  - Learning Manager: /dashboard?index=5
+  - Professional Network: /dashboard?index=6
+  - Global Search: /recruiter/search
+
+- College Admin Portal:
+  - Learning Manager: /dashboard?index=22
+  - Placement Drives: /college-admin/drives
+  - Registrations: /college-admin/registrations
+""";
+
+      String systemInstructions =
+          "${rolePrompts[role] ?? rolePrompts['student']!}\n\n"
+          "$navigationAtlas\n\n"
+          "CURRENT CONTEXT:\n- Path: ${currentPath ?? 'Unknown'}\n\n"
+          "GUIDELINES:\n- NEVER hallucinate indices. ONLY use the Navigation Atlas above.\n"
+          "- Use [NAVIGATE: /path] for navigation.\n"
+          "- Use [PREVIEW_QUESTION: any] to show a sample question.";
+
+      if (state.isThinkMode) {
+        systemInstructions +=
+            "\n\nTHINK MODE ACTIVE: Provide detailed, analytical career strategy. Be verbose and strategic.";
+      }
+
+      // Map history to OpenRouter (OpenAI-compatible) format
+      final history = state.messages
+          .where((m) => m.text.length < 500)
+          .toList()
+          .reversed
+          .take(10)
+          .toList()
+          .reversed
+          .map((m) {
+            return {'role': m.isUser ? 'user' : 'assistant', 'content': m.text};
+          })
+          .toList();
+
+      final messages = [
+        {'role': 'system', 'content': systemInstructions},
+        ...history,
+        {'role': 'user', 'content': text},
+      ];
+
+      final response = await http.post(
+        Uri.parse('https://openrouter.ai/api/v1/chat/completions'),
+        headers: {
+          'Authorization': 'Bearer $apiKey',
+          'Content-Type': 'application/json',
+          'HTTP-Referer': 'https://elevatehire.app', // Required by OpenRouter
+          'X-Title': 'ElevateHire AI',
+        },
+        body: jsonEncode({
+          'model':
+              'google/gemini-2.0-flash-001', // High reliability on OpenRouter
+          'messages': messages,
+          'temperature': 0.7,
+        }),
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception(
+          "OpenRouter Error (${response.statusCode}): ${response.body}",
+        );
+      }
+
+      final data = jsonDecode(response.body);
+      final reply = data['choices'][0]['message']['content'] as String;
+
+      // Handle custom commands
+      String? action;
+      if (reply.contains('[NAVIGATE:')) {
+        final match = RegExp(r'\[NAVIGATE: (.*?)\]').firstMatch(reply);
+        if (match != null) {
+          action = match.group(1);
+        }
+      }
+
+      Map<String, dynamic>? questionData;
+      if (reply.contains('[PREVIEW_QUESTION:')) {
+        final qResponse = await Supabase.instance.client
+            .from('aptitude_questions')
+            .select('id, question_text, options, difficulty')
+            .limit(1)
+            .maybeSingle();
+
+        if (qResponse != null) {
+          questionData = qResponse;
+        }
+      }
+
+      state = state.copyWith(
+        messages: [
+          ...state.messages,
+          ChatMessage(
+            text: reply.replaceAll(RegExp(r'\[NAVIGATE: .*?\]'), '').trim(),
+            isUser: false,
+            question: questionData,
+          ),
+        ],
+        isLoading: false,
+        lastAction: action,
+        clearLastAction: action == null,
+      );
+    } catch (e) {
+      debugPrint("Client-Side AI Error: $e");
+      String errorMsg = "I'm having trouble thinking: $e";
+
+      if (e.toString().contains('GEMINI_API_KEY not found') ||
+          e.toString().contains('apiKey == null')) {
+        errorMsg =
+            "Missing Gemini API Key! Please add GEMINI_API_KEY=your_key to your frontend's .env file and restart the app.";
+      } else if (e.toString().contains('invalid API key')) {
+        errorMsg =
+            "Invalid Gemini API Key! Please check your key in Google AI Studio and update your .env file.";
+      }
+
+      state = state.copyWith(
+        messages: [
+          ...state.messages,
+          ChatMessage(text: errorMsg, isUser: false),
+        ],
+        isLoading: false,
+      );
+    }
   }
 
   Future<void> _fetchUserRole() async {
@@ -1141,59 +1339,121 @@ class _AIAssistantWidgetState extends ConsumerState<AIAssistantWidget> {
                         children: [
                           const CircleAvatar(
                             backgroundColor: Colors.white,
+                            radius: 18,
                             child: Icon(
                               Icons.auto_awesome_rounded,
                               color: AppTheme.primaryColor,
+                              size: 20,
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'Elevate AI',
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 18,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.2),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      'BETA',
-                                      style: GoogleFonts.outfit(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 10,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        'ElevateAI',
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withOpacity(0.2),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        'BETA',
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: const BoxDecoration(
+                                        color: Colors.greenAccent,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      aiState.isThinkMode
+                                          ? 'Deep Reasoning'
+                                          : 'Online',
+                                      style: GoogleFonts.outfit(
+                                        color: aiState.isThinkMode
+                                            ? Colors.orangeAccent
+                                            : Colors.white70,
+                                        fontSize: 11,
+                                        fontWeight: aiState.isThinkMode
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Think Mode Toggle Switch
+                          Column(
+                            children: [
+                              Transform.scale(
+                                scale: 0.7,
+                                child: Switch(
+                                  value: aiState.isThinkMode,
+                                  onChanged: (_) => notifier.toggleThinkMode(),
+                                  activeColor: Colors.orangeAccent,
+                                  activeTrackColor: Colors.orangeAccent
+                                      .withOpacity(0.5),
+                                  inactiveThumbColor: Colors.white,
+                                  inactiveTrackColor: Colors.white.withOpacity(
+                                    0.3,
                                   ),
-                                ],
+                                ),
                               ),
                               Text(
-                                'Your Career Sidekick',
+                                'THINK',
                                 style: GoogleFonts.outfit(
-                                  color: Colors.white70,
-                                  fontSize: 12,
+                                  color: aiState.isThinkMode
+                                      ? Colors.orangeAccent
+                                      : Colors.white70,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ],
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 4),
                           IconButton(
                             onPressed: notifier.toggleOpen,
-                            icon: const Icon(Icons.close, color: Colors.white),
+                            icon: const Icon(
+                              Icons.close,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
                           ),
                         ],
                       ),
