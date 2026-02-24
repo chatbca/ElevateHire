@@ -73,10 +73,48 @@ The application is decomposed into the following core components to ensure maint
 3.  **Supabase Client Service**: A singleton provider ensuring a single persistent connection to the backend.
 4.  **Local Rule Engine**: Heuristic-based logic for the AI Career Assistant that parses natural language queries into system actions.
 
-## 5.6 Data Flow Architecture
+## 5.5 Modular Architecture Principles
+ElevateHire adheres to a feature-driven modular architecture, ensuring that each subsystem is isolated, testable, and maintainable. This approach facilitates horizontal scaling of development teams and simplifies the integration of new career-focused tools.
+
+## 5.6 System Structure Chart
+The following chart illustrates the hierarchical functional modules and their specific sub-functions within the ElevateHire ecosystem, organized by user portals and shared assistance modules.
+
+```mermaid
+graph TD
+    EH[ElevateHire]
+    
+    %% Main Portals
+    EH --- SP[Student Portal]
+    EH --- CP[College Portal]
+    EH --- RP[Recruiter Portal]
+    EH --- NIAM[Networking & Intelligent Assistant Module]
+
+    %% Student Portal Sub-functions
+    SP --- SP1[Profile Management]
+    SP --- SP2[Career Tools]
+    SP --- SP3[Learning & Growth]
+    SP --- SP4[Analytics]
+
+    %% College Portal Sub-functions
+    CP --- CP1[Student Management]
+    CP --- CP2[Placement Operations]
+    CP --- CP3[Content & Course Management]
+    CP --- CP4[Test & Practice Management]
+
+    %% Recruiter Portal Sub-functions
+    RP --- RP1[Recruitment Flow Management]
+    RP --- RP2[Course Management]
+
+    %% Networking & Intelligent Assistant Sub-functions
+    NIAM --- NIAM1[Inter Connection Chat]
+    NIAM --- NIAM2[Feeds & Posts]
+    NIAM --- NIAM3[Intelligent Chat & Navigation Assistant]
+```
+
+## 5.7 Data Flow Architecture
 The following diagrams illustrate the flow of information through ElevateHire. We use a hierarchical approach, starting with the high-level Context Diagram (Level-0) and then decomposing it into the modular interactions (Level-1).
 
-### 5.6.1 Level-0 Data Flow Diagram (Context Diagram)
+### 5.7.1 Level-0 Data Flow Diagram (Context Diagram)
 The Context Diagram defines the system boundary and its interactions with external actors.
 
 ```mermaid
@@ -99,7 +137,7 @@ graph LR
     SYS -- "Placement Trends & Student Outcomes" --> C
 ```
 
-### 5.6.2 Level-1 Data Flow Diagram (Decomposed DFD)
+### 5.7.2 Level-1 Data Flow Diagram (Decomposed DFD)
 The Level-1 DFD illustrates the internal movement of data between core modules and data persistence layers.
 
 ```mermaid
@@ -147,7 +185,7 @@ flowchart TD
     M5 -- "Bulk Email/Push" --> STU & REC & COL
 ```
 
-## 5.7 Structure of the Software Package
+## 5.8 Structure of the Software Package
 The codebase follows a standardized directory structure to support team scalability:
 
 ```text

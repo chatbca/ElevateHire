@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'application_timeline_screen.dart';
 import '../../resume/data/resume_providers.dart';
+import '../../resume/data/resume_data_service.dart';
 import '../data/job_repository.dart';
 import '../domain/job_model.dart';
 import '../domain/services/resume_matching_service.dart';
@@ -619,7 +620,13 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Resume uploaded successfully!')),
+            SnackBar(
+              content: const Text('Resume uploaded successfully!'),
+              action: SnackBarAction(
+                label: 'AI SCAN',
+                onPressed: () => _handleAIScanResume(publicUrl),
+              ),
+            ),
           );
         }
       }
@@ -628,6 +635,64 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error uploading resume: $e')));
+      }
+    }
+  }
+
+  Future<void> _handleAIScanResume(String url) async {
+    try {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('AI is scanning your resume...')),
+        );
+      }
+
+      final ResumeDataService dataService = ref.read(resumeDataServiceProvider);
+      final extractedData = await dataService.parseResumeFromPdf(url);
+
+      if (extractedData != null) {
+        if (mounted) {
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('AI Analysis Complete'),
+              content: const Text(
+                'AI has extracted your details, skills, and projects. Would you like to update your ElevateHire profile with this information?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Maybe Later'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Update Profile'),
+                ),
+              ],
+            ),
+          );
+
+          if (confirmed == true) {
+            await dataService.persistExtractedData(extractedData);
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Profile updated successfully!')),
+              );
+            }
+          }
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('AI could not scan this resume.')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('AI Scan Error: $e')));
       }
     }
   }

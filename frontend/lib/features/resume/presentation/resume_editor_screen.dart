@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/resume_repository.dart';
 import '../data/resume_providers.dart';
 import 'resume_provider.dart';
@@ -20,18 +21,101 @@ class ResumeEditorScreen extends ConsumerStatefulWidget {
 }
 
 class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
+  bool _syncChecked = false;
+
   @override
   void initState() {
     super.initState();
     // Defer state update to next frame to avoid build conflicts
-    Future.microtask(() {
-      ref
+    Future.microtask(() async {
+      // Check if the user already has a saved resume in the DB.
+      // If yes, load it (so their previous edits are restored).
+      // Only create a brand-new project when no saved record exists.
+      String projectIdToLoad = 'new';
+      try {
+        final db = Supabase.instance.client;
+        final userId = db.auth.currentUser?.id;
+        if (userId != null) {
+          final existing = await db
+              .from('resumes')
+              .select('id')
+              .eq('user_id', userId)
+              .order('updated_at', ascending: false)
+              .limit(1)
+              .maybeSingle();
+          if (existing != null && existing['id'] != null) {
+            projectIdToLoad = existing['id'] as String;
+          }
+        }
+      } catch (e) {
+        debugPrint('[ResumeEditor] Could not find existing resume: $e');
+      }
+
+      await ref
           .read(resumeProjectProvider.notifier)
-          .loadProject(
-            'new',
-            templateId: widget.templateId,
-          ); // Pass selected template ID
+          .loadProject(projectIdToLoad, templateId: widget.templateId);
+
+      if (!_syncChecked && mounted) {
+        _syncChecked = true;
+        _possiblyPromptAISync();
+      }
     });
+  }
+
+  Future<void> _possiblyPromptAISync() async {
+    // Small delay to ensure UI is ready
+    await Future.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
+
+    final resumeUrl = await ref.read(resumeUrlProvider.future);
+    if (resumeUrl == null) return;
+
+    if (!mounted) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.auto_awesome, color: Colors.purple),
+            SizedBox(width: 8),
+            Text('Auto-Fill with AI?'),
+          ],
+        ),
+        content: const Text(
+          'We found an uploaded resume in your profile. Would you like to use AI to automatically fill your experience, education, and other details from it?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Skip'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.purple,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Auto-Fill Now'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('AI is analyzing your resume...'),
+          duration: Duration(seconds: 4),
+        ),
+      );
+      await ref.read(resumeProjectProvider.notifier).importFromPdf(resumeUrl);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Auto-fill complete!')));
+      }
+    }
   }
 
   @override

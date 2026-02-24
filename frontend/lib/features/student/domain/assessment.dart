@@ -64,6 +64,36 @@ class Assessment {
       'feedback_template': feedbackTemplate,
     };
   }
+
+  Assessment copyWith({
+    String? id,
+    String? sectionId,
+    String? title,
+    String? description,
+    AssessmentType? type,
+    double? passingCriteria,
+    double? weightage,
+    int? attemptsAllowed,
+    bool? isAutoEvaluated,
+    List<AssessmentQuestion>? questions,
+    String? feedbackTemplate,
+    DateTime? createdAt,
+  }) {
+    return Assessment(
+      id: id ?? this.id,
+      sectionId: sectionId ?? this.sectionId,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      type: type ?? this.type,
+      passingCriteria: passingCriteria ?? this.passingCriteria,
+      weightage: weightage ?? this.weightage,
+      attemptsAllowed: attemptsAllowed ?? this.attemptsAllowed,
+      isAutoEvaluated: isAutoEvaluated ?? this.isAutoEvaluated,
+      questions: questions ?? this.questions,
+      feedbackTemplate: feedbackTemplate ?? this.feedbackTemplate,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 }
 
 enum AssessmentType {

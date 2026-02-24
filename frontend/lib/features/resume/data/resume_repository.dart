@@ -904,16 +904,217 @@ class ClassicTemplate extends ResumeTemplate {
 
     pdf.addPage(
       pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.symmetric(horizontal: 40, vertical: 40),
         build: (pw.Context context) {
-          // Placeholder for classic
-          return pw.Center(
-            child: pw.Text('Resume: ${project.title} (Classic Template)'),
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              for (final section in project.sections)
+                if (section.isVisible) ...[
+                  _buildSection(section, project.design),
+                  pw.SizedBox(height: 12),
+                ],
+            ],
           );
         },
       ),
     );
 
     return pdf.save();
+  }
+
+  pw.Widget _buildSection(ResumeSection section, GlobalDesign design) {
+    if (section is HeaderSection) {
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.center,
+        children: [
+          pw.Text(
+            section.fullName.toUpperCase(),
+            style: pw.TextStyle(
+              fontSize: 20,
+              fontWeight: pw.FontWeight.bold,
+              letterSpacing: 1.2,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            [
+              section.email,
+              section.phone,
+              section.location ?? '',
+              section.linkedin ?? '',
+            ].where((s) => s.isNotEmpty).join('  |  '),
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Divider(thickness: 0.5, color: PdfColors.black),
+        ],
+      );
+    }
+
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          section.title.toUpperCase(),
+          style: pw.TextStyle(
+            fontSize: 12,
+            fontWeight: pw.FontWeight.bold,
+            letterSpacing: 1.1,
+          ),
+        ),
+        pw.SizedBox(height: 2),
+        pw.Divider(thickness: 0.5, color: PdfColors.black),
+        pw.SizedBox(height: 4),
+        if (section is SummarySection)
+          pw.Text(
+            section.text,
+            style: const pw.TextStyle(fontSize: 10),
+            textAlign: pw.TextAlign.justify,
+          )
+        else if (section is ExperienceSection)
+          ...section.items.map((item) => _buildExperienceItem(item))
+        else if (section is EducationSection)
+          ...section.items.map((item) => _buildEducationItem(item))
+        else if (section is ProjectSection)
+          ...section.items.map((item) => _buildProjectItem(item))
+        else if (section is SkillsSection)
+          pw.Text(
+            section.skills.join(', '),
+            style: const pw.TextStyle(fontSize: 10),
+          )
+        else if (section is CertificateSection)
+          ...section.items.map(
+            (item) => pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text(
+                  '${item.name} (${item.issuer})',
+                  style: const pw.TextStyle(fontSize: 10),
+                ),
+                pw.Text(item.date, style: const pw.TextStyle(fontSize: 10)),
+              ],
+            ),
+          )
+        else if (section is LanguagesSection)
+          pw.Text(
+            section.items.map((l) => '${l.name} (${l.proficiency})').join(', '),
+            style: const pw.TextStyle(fontSize: 10),
+          )
+        else if (section is VolunteeringSection)
+          ...section.items.map((item) => _buildExperienceItem(item)),
+      ],
+    );
+  }
+
+  pw.Widget _buildExperienceItem(ExperienceItem item) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 6),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                item.company,
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '${item.startDate} - ${item.isCurrent ? "Present" : item.endDate}',
+                style: pw.TextStyle(fontStyle: pw.FontStyle.italic),
+              ),
+            ],
+          ),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(item.role, style: const pw.TextStyle(fontSize: 10)),
+              pw.Text(item.location, style: const pw.TextStyle(fontSize: 10)),
+            ],
+          ),
+          if (item.description.isNotEmpty) ...[
+            pw.SizedBox(height: 2),
+            pw.Text(
+              item.description,
+              style: const pw.TextStyle(fontSize: 10),
+              textAlign: pw.TextAlign.justify,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  pw.Widget _buildEducationItem(EducationItem item) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 4),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                item.school,
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '${item.startDate} - ${item.endDate}',
+                style: pw.TextStyle(fontStyle: pw.FontStyle.italic),
+              ),
+            ],
+          ),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                '${item.degree}${item.grade != null ? " ($item.grade)" : ""}',
+                style: const pw.TextStyle(fontSize: 10),
+              ),
+              pw.Text(item.location, style: const pw.TextStyle(fontSize: 10)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  pw.Widget _buildProjectItem(ProjectItem item) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 4),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(
+                item.name,
+                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+              ),
+              pw.Text(
+                '${item.startDate} - ${item.endDate}',
+                style: pw.TextStyle(fontStyle: pw.FontStyle.italic),
+              ),
+            ],
+          ),
+          pw.Text(
+            '${item.role}${item.link.isNotEmpty ? " | $item.link" : ""}',
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+          if (item.description.isNotEmpty) ...[
+            pw.SizedBox(height: 2),
+            pw.Text(
+              item.description,
+              style: const pw.TextStyle(fontSize: 10),
+              textAlign: pw.TextAlign.justify,
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
 
@@ -1005,8 +1206,11 @@ class ResumeRepository {
             );
       }
 
-      // Get Public URL
-      final url = _supabase.storage.from('resumes').getPublicUrl(fileName);
+      // Get Public URL with cache-busting timestamp so re-uploads
+      // always load fresh content instead of the browser-cached old file.
+      final baseUrl = _supabase.storage.from('resumes').getPublicUrl(fileName);
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final url = '$baseUrl?v=$ts';
 
       // Update User Profile
       await _supabase

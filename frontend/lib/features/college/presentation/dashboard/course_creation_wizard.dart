@@ -131,18 +131,16 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
       if (user != null) {
         final profile = await Supabase.instance.client
             .from('profiles')
-            .select('full_name, role, college_name, company_name')
+            .select('full_name, role, organization_id')
             .eq('id', user.id)
             .single();
 
         setState(() {
-          if (profile['role'] == 'college') {
-            _providerName = profile['college_name'] ?? 'Unknown College';
-          } else if (profile['role'] == 'recruiter') {
-            _providerName = profile['company_name'] ?? 'Unknown Company';
-          } else {
-            _providerName = profile['full_name'] ?? 'ElevateHire';
-          }
+          // Use full_name as the primary provider name
+          _providerName = profile['full_name'] ?? 'ElevateHire';
+
+          // If we wanted to be more specific, we could fetch organization name using organization_id
+          // but for now, full_name is a safe and existing field.
         });
       }
     } catch (e) {
@@ -1644,16 +1642,21 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
               .updateManagementMetadata(course.id, course.managementMetadata!);
         }
       } else {
-        await ref.read(learningRepositoryProvider).addCourse(course);
+        final newCourseId = await ref
+            .read(learningRepositoryProvider)
+            .addCourse(course);
         if (_domainType == 'IT' && course.itMetadata != null) {
           await ref
               .read(learningRepositoryProvider)
-              .updateITMetadata(course.id, course.itMetadata!);
+              .updateITMetadata(newCourseId, course.itMetadata!);
         }
         if (_domainType == 'Management' && course.managementMetadata != null) {
           await ref
               .read(learningRepositoryProvider)
-              .updateManagementMetadata(course.id, course.managementMetadata!);
+              .updateManagementMetadata(
+                newCourseId,
+                course.managementMetadata!,
+              );
         }
       }
 

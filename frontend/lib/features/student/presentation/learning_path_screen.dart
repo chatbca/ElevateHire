@@ -296,12 +296,12 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                               end: Alignment.bottomRight,
                               colors: [
                                 Color(
-                                  (course.title.hashCode * 0xFFFFFF).toInt(),
-                                ).withOpacity(0.9),
+                                  (course.title.hashCode.abs() & 0xFFFFFF),
+                                ).withOpacity(0.9).withValues(alpha: 0.9),
                                 Color(
-                                  ((course.title.hashCode + 1) * 0xFFFFFF)
-                                      .toInt(),
-                                ).withOpacity(0.7),
+                                  ((course.title.hashCode + 1).abs() &
+                                      0xFFFFFF),
+                                ).withOpacity(0.7).withValues(alpha: 0.7),
                               ],
                             ),
                           ),
@@ -396,9 +396,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                   (progressData['progress_percent'] as num? ??
                                           0.0)
                                       .toDouble();
-                              print(
-                                'DEBUG: Course Progress: $progress',
-                              ); // Debugging
+                              // Removed debug print
                               if (progress >= 1.0) {
                                 // 100% complete
                                 return Container(

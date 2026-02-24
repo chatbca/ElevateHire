@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../student/data/learning_repository.dart';
 import '../../../student/domain/learning_course.dart';
@@ -37,6 +35,7 @@ class _AssessmentBuilderScreenState
   final _attemptsController = TextEditingController();
 
   bool _isAutoEvaluated = true;
+  bool _isSaving = false;
   List<AssessmentQuestion> _questions = [];
   int _currentStep = 0;
 
@@ -104,7 +103,7 @@ class _AssessmentBuilderScreenState
               children: [
                 Expanded(
                   child: FilledButton(
-                    onPressed: details.onStepContinue,
+                    onPressed: _isSaving ? null : details.onStepContinue,
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 18),
                       backgroundColor: AppTheme.primaryColor,
@@ -112,13 +111,24 @@ class _AssessmentBuilderScreenState
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: Text(
-                      _currentStep == 2 ? 'Save Assessment' : 'Continue',
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            _currentStep == 2 ? 'Save Assessment' : 'Continue',
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                   ),
                 ),
                 if (_currentStep > 0) ...[
@@ -818,6 +828,7 @@ class _AssessmentBuilderScreenState
   }
 
   Future<void> _saveAssessment() async {
+    setState(() => _isSaving = true);
     try {
       final assessment = Assessment(
         id:
@@ -843,9 +854,21 @@ class _AssessmentBuilderScreenState
       );
 
       if (!uuidPattern.hasMatch(widget.section.id)) {
-        throw Exception(
-          'Invalid section ID: "${widget.section.id}". Please save the module first before creating assessments.',
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Cannot save assessment: The module must be saved first. Please click "Save Changes" on the previous screen.',
+            ),
+            backgroundColor: Colors.orange,
+            action: SnackBarAction(
+              label: 'OK',
+              onPressed: () {},
+              textColor: Colors.white,
+            ),
+          ),
         );
+        setState(() => _isSaving = false);
+        return;
       }
 
       // Save to database and get the real assessment ID
@@ -853,22 +876,8 @@ class _AssessmentBuilderScreenState
           .read(learningRepositoryProvider)
           .createAssessment(assessment);
 
-      // Create a lecture entry linked to this assessment
-      final client = Supabase.instance.client;
-      await client.from('learning_course_lectures').insert({
-        'section_id': widget.section.id,
-        'title': assessment.title,
-        'content_type': assessment.type == AssessmentType.quiz
-            ? 'quiz'
-            : 'assignment',
-        'duration_minutes': 30,
-        'content_url': assessmentId, // Link lecture to assessment
-        'order_index': 999, // Place at end
-        'description': assessment.description,
-      });
-
-      // Call callback
-      widget.onSave(assessment);
+      // Call callback with updated assessment
+      widget.onSave(assessment.copyWith(id: assessmentId));
 
       // Show success and go back
       if (mounted) {
@@ -882,6 +891,7 @@ class _AssessmentBuilderScreenState
       }
     } catch (e) {
       if (mounted) {
+        setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error creating assessment: $e'),

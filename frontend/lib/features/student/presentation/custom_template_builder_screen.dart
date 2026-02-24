@@ -8,10 +8,12 @@ class CustomTemplateBuilderScreen extends ConsumerStatefulWidget {
   const CustomTemplateBuilderScreen({super.key});
 
   @override
-  ConsumerState<CustomTemplateBuilderScreen> createState() => _CustomTemplateBuilderScreenState();
+  ConsumerState<CustomTemplateBuilderScreen> createState() =>
+      _CustomTemplateBuilderScreenState();
 }
 
-class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuilderScreen> {
+class _CustomTemplateBuilderScreenState
+    extends ConsumerState<CustomTemplateBuilderScreen> {
   // Template customization options
   String _selectedLayout = 'two_column';
   Color _primaryColor = Colors.blue;
@@ -107,19 +109,19 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
                   children: [
                     _buildSectionTitle('Layout Style'),
                     _buildLayoutSelector(),
-                    
+
                     const SizedBox(height: 32),
                     _buildSectionTitle('Color Scheme'),
                     _buildColorSelector(),
-                    
+
                     const SizedBox(height: 32),
                     _buildSectionTitle('Typography'),
                     _buildTypographySelector(),
-                    
+
                     const SizedBox(height: 32),
                     _buildSectionTitle('Design Options'),
                     _buildDesignOptions(),
-                    
+
                     const SizedBox(height: 32),
                     _buildSectionTitle('Skills Display'),
                     _buildSkillsOptions(),
@@ -128,7 +130,7 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
               ),
             ),
           ),
-          
+
           // Right Panel - Live Preview
           Expanded(
             flex: 3,
@@ -202,7 +204,9 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isSelected ? _primaryColor.withValues(alpha: 0.1) : Colors.grey[50],
+                  color: isSelected
+                      ? _primaryColor.withValues(alpha: 0.1)
+                      : Colors.grey[50],
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected ? _primaryColor : Colors.grey[300]!,
@@ -226,7 +230,9 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
                             style: GoogleFonts.outfit(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: isSelected ? _primaryColor : Colors.black87,
+                              color: isSelected
+                                  ? _primaryColor
+                                  : Colors.black87,
                             ),
                           ),
                           Text(
@@ -367,10 +373,7 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
             border: OutlineInputBorder(),
           ),
           items: _fontOptions.map((font) {
-            return DropdownMenuItem(
-              value: font,
-              child: Text(font),
-            );
+            return DropdownMenuItem(value: font, child: Text(font));
           }).toList(),
           onChanged: (value) {
             if (value != null) {
@@ -535,7 +538,9 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
                 if (_showProfilePicture) ...[
                   CircleAvatar(
                     radius: 25,
-                    backgroundColor: _showColoredHeader ? Colors.white : _primaryColor,
+                    backgroundColor: _showColoredHeader
+                        ? Colors.white
+                        : _primaryColor,
                     child: Icon(
                       Icons.person_rounded,
                       color: _showColoredHeader ? _primaryColor : Colors.white,
@@ -548,19 +553,21 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Neelanjan V',
+                        'Your Name',
                         style: _getTextStyle(
                           fontSize: _headerSize,
                           fontWeight: FontWeight.bold,
-                          color: _showColoredHeader ? Colors.white : Colors.black87,
+                          color: _showColoredHeader
+                              ? Colors.white
+                              : Colors.black87,
                         ),
                       ),
                       Text(
-                        'Software Developer',
+                        'Your Professional Headline',
                         style: _getTextStyle(
                           fontSize: _bodySize + 2,
-                          color: _showColoredHeader 
-                              ? Colors.white.withValues(alpha: 0.9) 
+                          color: _showColoredHeader
+                              ? Colors.white.withValues(alpha: 0.9)
                               : Colors.grey[600],
                         ),
                       ),
@@ -570,9 +577,9 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
               ],
             ),
           ),
-          
+
           const SizedBox(height: 16),
-          
+
           // Content Preview
           Expanded(
             child: _selectedLayout == 'two_column'
@@ -582,20 +589,29 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
                       // Left Column
                       Expanded(
                         flex: 1,
-                        child: _buildPreviewSection('Skills', _buildSkillsPreview()),
+                        child: _buildPreviewSection(
+                          'Skills',
+                          _buildSkillsPreview(),
+                        ),
                       ),
                       const SizedBox(width: 16),
                       // Right Column
                       Expanded(
                         flex: 2,
-                        child: _buildPreviewSection('Experience', _buildExperiencePreview()),
+                        child: _buildPreviewSection(
+                          'Experience',
+                          _buildExperiencePreview(),
+                        ),
                       ),
                     ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildPreviewSection('Experience', _buildExperiencePreview()),
+                      _buildPreviewSection(
+                        'Experience',
+                        _buildExperiencePreview(),
+                      ),
                       const SizedBox(height: 12),
                       _buildPreviewSection('Skills', _buildSkillsPreview()),
                     ],
@@ -630,13 +646,13 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
   }
 
   Widget _buildSkillsPreview() {
-    final skills = ['Flutter', 'React', 'Node.js', 'Python', 'MongoDB'];
-    
+    final skills = ['Skill 1', 'Skill 2', 'Skill 3', 'Skill 4', 'Skill 5'];
+
     // Safety check to ensure skills array is not empty
     if (skills.isEmpty) {
       return const Text('No skills to display');
     }
-    
+
     if (_skillsLayout == 'tags') {
       return Wrap(
         spacing: 6,
@@ -702,12 +718,7 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
         children: skills.map((skill) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(
-              '• $skill',
-              style: _getTextStyle(
-                fontSize: _bodySize,
-              ),
-            ),
+            child: Text('• $skill', style: _getTextStyle(fontSize: _bodySize)),
           );
         }).toList(),
       );
@@ -719,26 +730,20 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Full Stack Developer',
+          'Job Title',
           style: _getTextStyle(
             fontSize: _bodySize + 1,
             fontWeight: FontWeight.bold,
           ),
         ),
         Text(
-          'Tech Solutions Pvt Ltd • 2022 - Present',
-          style: _getTextStyle(
-            fontSize: _bodySize,
-            color: _accentColor,
-          ),
+          'Company Name • Start – End',
+          style: _getTextStyle(fontSize: _bodySize, color: _accentColor),
         ),
         const SizedBox(height: 4),
         Text(
-          'Developed and maintained web applications using modern technologies. Led a team of developers in creating scalable solutions.',
-          style: _getTextStyle(
-            fontSize: _bodySize - 1,
-            height: 1.4,
-          ),
+          'A brief description of your responsibilities and achievements in this role.',
+          style: _getTextStyle(fontSize: _bodySize - 1, height: 1.4),
         ),
       ],
     );
@@ -771,14 +776,15 @@ class _CustomTemplateBuilderScreenState extends ConsumerState<CustomTemplateBuil
   }
 
   void _createCustomTemplate() {
-    // For now, we'll use the modern template as base
-    // In a real implementation, you'd create a custom template class
+    // Map the selected layout to an existing template ID
+    // 'two_column' and 'creative' map to 'modern'; 'single_column' maps to 'classic'
+    final templateId = _selectedLayout == 'single_column'
+        ? 'classic'
+        : 'modern';
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const ResumeEditorScreen(
-          templateId: 'modern', // This would be a custom template ID
-        ),
+        builder: (context) => ResumeEditorScreen(templateId: templateId),
       ),
     );
   }

@@ -47,119 +47,6 @@ class ResumeProject {
     );
   }
 
-  factory ResumeProject.withExampleData(String userId) {
-    return ResumeProject(
-      id: const Uuid().v4(),
-      userId: userId,
-      title: 'Example Resume',
-      design: GlobalDesign.dflt(),
-      sections: [
-        HeaderSection.create()
-          ..fullName = 'Neelanjan V'
-          ..email = 'neelanjan.v@example.com'
-          ..phone = '+91 98765 43210'
-          ..location = 'Bangalore, India'
-          ..linkedin = 'linkedin.com/in/neelanjanv'
-          ..portfolio = 'neelanjan.dev'
-          ..photoUrl = 'https://i.pravatar.cc/300?u=neelanjan',
-        SummarySection.create()
-          ..text =
-              'Detail-oriented Software Developer with passion for building scalable web and mobile applications. Proficient in Flutter, React, and Cloud technologies. Dedicated to writing clean, maintainable code and solving complex problems.',
-        ExperienceSection.create()
-          ..items = [
-            ExperienceItem.create()
-              ..company = 'Innovative Tech'
-              ..role = 'Flutter Developer'
-              ..location = 'Bangalore'
-              ..startDate = 'Jun 2024'
-              ..endDate = 'Present'
-              ..description =
-                  '• Developing cross-platform mobile applications for diverse clients.\n• Optimizing app performance and ensuring strict adherence to design specifications.',
-            ExperienceItem.create()
-              ..company = 'Campus Startup'
-              ..role = 'Frontend Intern'
-              ..location = 'Remote'
-              ..startDate = 'Jan 2024'
-              ..endDate = 'May 2024'
-              ..description =
-                  '• Collaborated on a React-based dashboard for student analytics.\n• Implemented responsive UI components and integrated REST APIs.',
-          ],
-        EducationSection.create()
-          ..items = [
-            EducationItem.create()
-              ..school = 'Institute of Technology'
-              ..degree = 'B.Tech in Computer Science'
-              ..location = 'Bangalore'
-              ..startDate = '2021'
-              ..endDate = '2025'
-              ..grade = '8.5 CGPA',
-          ],
-        ProjectSection.create()
-          ..items = [
-            ProjectItem.create()
-              ..name = 'E-Commerce Platform'
-              ..role = 'Full Stack Developer'
-              ..startDate = 'Jan 2023'
-              ..endDate = 'May 2023'
-              ..link = 'github.com/johndoe/shop'
-              ..description =
-                  'Built a fully functional e-commerce site with product search, cart, and stripe payments using MERN stack.',
-            ProjectItem.create()
-              ..name = 'Weather App'
-              ..role = 'Mobile Developer'
-              ..startDate = 'Oct 2022'
-              ..endDate = 'Dec 2022'
-              ..link = 'github.com/johndoe/weather'
-              ..description =
-                  'Created a weather application using Flutter and OpenWeatherMap API, featuring real-time updates and location-based forecasts.',
-          ],
-        SkillsSection.create()
-          ..skills = [
-            'Flutter',
-            'Dart',
-            'React',
-            'JavaScript',
-            'Node.js',
-            'Python',
-            'SQL',
-            'Git',
-            'Firebase',
-          ],
-        LanguagesSection.create()
-          ..items = [
-            LanguageItem.create()
-              ..name = 'English'
-              ..proficiency = 'Native',
-            LanguageItem.create()
-              ..name = 'Spanish'
-              ..proficiency = 'Intermediate',
-          ],
-        CertificateSection.create()
-          ..items = [
-            CertificateItem.create()
-              ..name = 'AWS Certified Cloud Practitioner'
-              ..issuer = 'Amazon Web Services'
-              ..date = '2023',
-            CertificateItem.create()
-              ..name = 'Google Data Analytics Professional Certificate'
-              ..issuer = 'Coursera'
-              ..date = '2022',
-          ],
-        VolunteeringSection.create()
-          ..items = [
-            ExperienceItem.create()
-              ..company = 'Local Animal Shelter'
-              ..role = 'Volunteer'
-              ..startDate = '2021'
-              ..endDate = 'Present'
-              ..description =
-                  'Assisted in daily care of animals and organized adoption events.',
-          ],
-      ],
-      lastModified: DateTime.now(),
-    );
-  }
-
   ResumeProject copyWith({
     String? title,
     GlobalDesign? design,
@@ -172,6 +59,32 @@ class ResumeProject {
       design: design ?? this.design,
       sections: sections ?? this.sections.map((s) => s.copy()).toList(),
       lastModified: DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'userId': userId,
+    'title': title,
+    'design': design.toJson(),
+    'sections': sections.map((s) => s.toJson()).toList(),
+    'lastModified': lastModified.toIso8601String(),
+  };
+
+  factory ResumeProject.fromJson(Map<String, dynamic> json) {
+    return ResumeProject(
+      id: json['id'] as String,
+      userId: json['userId'] as String,
+      title: json['title'] as String? ?? 'Untitled Resume',
+      design: GlobalDesign.fromJson(json['design'] as Map<String, dynamic>),
+      sections: (json['sections'] as List<dynamic>)
+          .map(
+            (s) => ResumeSectionSerializer.fromJson(s as Map<String, dynamic>),
+          )
+          .toList(),
+      lastModified:
+          DateTime.tryParse(json['lastModified'] as String? ?? '') ??
+          DateTime.now(),
     );
   }
 }
@@ -231,6 +144,30 @@ class GlobalDesign {
       templateId: templateId ?? this.templateId,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'fontParam': fontParam,
+    'baseFontSize': baseFontSize,
+    'primaryColor': primaryColor.toARGB32(),
+    'secondaryColor': secondaryColor.toARGB32(),
+    'backgroundColor': backgroundColor.toARGB32(),
+    'pageMargin': pageMargin,
+    'sectionSpacing': sectionSpacing,
+    'templateId': templateId,
+  };
+
+  factory GlobalDesign.fromJson(Map<String, dynamic> json) {
+    return GlobalDesign(
+      fontParam: json['fontParam'] as String? ?? 'Inter',
+      baseFontSize: (json['baseFontSize'] as num?)?.toDouble() ?? 10.0,
+      primaryColor: Color(json['primaryColor'] as int? ?? 0xFF2563EB),
+      secondaryColor: Color(json['secondaryColor'] as int? ?? 0xFF1E40AF),
+      backgroundColor: Color(json['backgroundColor'] as int? ?? 0xFFFFFFFF),
+      pageMargin: (json['pageMargin'] as num?)?.toDouble() ?? 20.0,
+      sectionSpacing: (json['sectionSpacing'] as num?)?.toDouble() ?? 15.0,
+      templateId: json['templateId'] as String? ?? 'modern',
+    );
+  }
 }
 
 abstract class ResumeSection {
@@ -249,6 +186,17 @@ abstract class ResumeSection {
   });
 
   ResumeSection copy();
+  Map<String, dynamic> toJson();
+
+  /// Shared base fields — call super.toJson() and merge in subclass.
+  Map<String, dynamic> _baseJson() => {
+    'id': id,
+    'title': title,
+    'type': type.name,
+    'isVisible': isVisible,
+    'marginTop': style.marginTop,
+    'marginBottom': style.marginBottom,
+  };
 }
 
 class SectionStyle {
@@ -309,6 +257,18 @@ class HeaderSection extends ResumeSection {
       photoUrl: photoUrl,
     );
   }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._baseJson(),
+    'fullName': fullName,
+    'email': email,
+    'phone': phone,
+    'linkedin': linkedin,
+    'portfolio': portfolio,
+    'location': location,
+    'photoUrl': photoUrl,
+  };
 }
 
 class SummarySection extends ResumeSection {
@@ -342,6 +302,9 @@ class SummarySection extends ResumeSection {
       text: text,
     );
   }
+
+  @override
+  Map<String, dynamic> toJson() => {..._baseJson(), 'text': text};
 }
 
 class ExperienceSection extends ResumeSection {
@@ -376,6 +339,12 @@ class ExperienceSection extends ResumeSection {
       items: items.map((e) => e.copy()).toList(),
     );
   }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._baseJson(),
+    'items': items.map((e) => e.toJson()).toList(),
+  };
 }
 
 class ExperienceItem {
@@ -415,6 +384,28 @@ class ExperienceItem {
       description: description,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'company': company,
+    'role': role,
+    'location': location,
+    'startDate': startDate,
+    'endDate': endDate,
+    'isCurrent': isCurrent,
+    'description': description,
+  };
+
+  factory ExperienceItem.fromJson(Map<String, dynamic> json) => ExperienceItem(
+    id: json['id'] as String? ?? const Uuid().v4(),
+    company: json['company'] as String? ?? '',
+    role: json['role'] as String? ?? '',
+    location: json['location'] as String? ?? '',
+    startDate: json['startDate'] as String? ?? '',
+    endDate: json['endDate'] as String? ?? '',
+    isCurrent: json['isCurrent'] as bool? ?? false,
+    description: json['description'] as String? ?? '',
+  );
 }
 
 class EducationSection extends ResumeSection {
@@ -449,6 +440,12 @@ class EducationSection extends ResumeSection {
       items: items.map((e) => e.copy()).toList(),
     );
   }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._baseJson(),
+    'items': items.map((e) => e.toJson()).toList(),
+  };
 }
 
 class EducationItem {
@@ -485,6 +482,26 @@ class EducationItem {
       grade: grade,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'school': school,
+    'degree': degree,
+    'location': location,
+    'startDate': startDate,
+    'endDate': endDate,
+    'grade': grade,
+  };
+
+  factory EducationItem.fromJson(Map<String, dynamic> json) => EducationItem(
+    id: json['id'] as String? ?? const Uuid().v4(),
+    school: json['school'] as String? ?? '',
+    degree: json['degree'] as String? ?? '',
+    location: json['location'] as String? ?? '',
+    startDate: json['startDate'] as String? ?? '',
+    endDate: json['endDate'] as String? ?? '',
+    grade: json['grade'] as String?,
+  );
 }
 
 class SkillsSection extends ResumeSection {
@@ -519,6 +536,9 @@ class SkillsSection extends ResumeSection {
       skills: List.from(skills),
     );
   }
+
+  @override
+  Map<String, dynamic> toJson() => {..._baseJson(), 'skills': skills};
 }
 
 class ProjectSection extends ResumeSection {
@@ -546,6 +566,12 @@ class ProjectSection extends ResumeSection {
     style: style,
     items: items.map((e) => e.copy()).toList(),
   );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._baseJson(),
+    'items': items.map((e) => e.toJson()).toList(),
+  };
 }
 
 class ProjectItem {
@@ -578,6 +604,26 @@ class ProjectItem {
     link: link,
     description: description,
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'role': role,
+    'startDate': startDate,
+    'endDate': endDate,
+    'link': link,
+    'description': description,
+  };
+
+  factory ProjectItem.fromJson(Map<String, dynamic> json) => ProjectItem(
+    id: json['id'] as String? ?? const Uuid().v4(),
+    name: json['name'] as String? ?? '',
+    role: json['role'] as String? ?? '',
+    startDate: json['startDate'] as String? ?? '',
+    endDate: json['endDate'] as String? ?? '',
+    link: json['link'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+  );
 }
 
 class CertificateSection extends ResumeSection {
@@ -605,6 +651,12 @@ class CertificateSection extends ResumeSection {
     style: style,
     items: items.map((e) => e.copy()).toList(),
   );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._baseJson(),
+    'items': items.map((e) => e.toJson()).toList(),
+  };
 }
 
 class CertificateItem {
@@ -631,6 +683,23 @@ class CertificateItem {
     date: date,
     link: link,
   );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'issuer': issuer,
+    'date': date,
+    'link': link,
+  };
+
+  factory CertificateItem.fromJson(Map<String, dynamic> json) =>
+      CertificateItem(
+        id: json['id'] as String? ?? const Uuid().v4(),
+        name: json['name'] as String? ?? '',
+        issuer: json['issuer'] as String? ?? '',
+        date: json['date'] as String? ?? '',
+        link: json['link'] as String? ?? '',
+      );
 }
 
 class LanguagesSection extends ResumeSection {
@@ -658,6 +727,12 @@ class LanguagesSection extends ResumeSection {
     style: style,
     items: items.map((e) => e.copy()).toList(),
   );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._baseJson(),
+    'items': items.map((e) => e.toJson()).toList(),
+  };
 }
 
 class LanguageItem {
@@ -671,6 +746,18 @@ class LanguageItem {
 
   LanguageItem copy() =>
       LanguageItem(id: id, name: name, proficiency: proficiency);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'proficiency': proficiency,
+  };
+
+  factory LanguageItem.fromJson(Map<String, dynamic> json) => LanguageItem(
+    id: json['id'] as String? ?? const Uuid().v4(),
+    name: json['name'] as String? ?? '',
+    proficiency: json['proficiency'] as String? ?? '',
+  );
 }
 
 class VolunteeringSection extends ResumeSection {
@@ -698,4 +785,112 @@ class VolunteeringSection extends ResumeSection {
     style: style,
     items: items.map((e) => e.copy()).toList(),
   );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ..._baseJson(),
+    'items': items.map((e) => e.toJson()).toList(),
+  };
+}
+
+// ---------- Polymorphic deserializer ----------
+
+class ResumeSectionSerializer {
+  static ResumeSection fromJson(Map<String, dynamic> json) {
+    final typeStr = json['type'] as String? ?? '';
+    final style = SectionStyle(
+      marginTop: (json['marginTop'] as num?)?.toDouble(),
+      marginBottom: (json['marginBottom'] as num?)?.toDouble(),
+    );
+    final id = json['id'] as String? ?? const Uuid().v4();
+    final title = json['title'] as String? ?? '';
+    final isVisible = json['isVisible'] as bool? ?? true;
+
+    switch (typeStr) {
+      case 'header':
+        return HeaderSection(
+          id: id,
+          title: title,
+          style: style,
+          fullName: json['fullName'] as String? ?? '',
+          email: json['email'] as String? ?? '',
+          phone: json['phone'] as String? ?? '',
+          linkedin: json['linkedin'] as String?,
+          portfolio: json['portfolio'] as String?,
+          location: json['location'] as String?,
+          photoUrl: json['photoUrl'] as String?,
+        )..isVisible = isVisible;
+      case 'summary':
+        return SummarySection(
+          id: id,
+          title: title,
+          style: style,
+          text: json['text'] as String? ?? '',
+        )..isVisible = isVisible;
+      case 'experience':
+        return ExperienceSection(
+          id: id,
+          title: title,
+          style: style,
+          items: (json['items'] as List<dynamic>? ?? [])
+              .map((e) => ExperienceItem.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        )..isVisible = isVisible;
+      case 'education':
+        return EducationSection(
+          id: id,
+          title: title,
+          style: style,
+          items: (json['items'] as List<dynamic>? ?? [])
+              .map((e) => EducationItem.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        )..isVisible = isVisible;
+      case 'skills':
+        return SkillsSection(
+          id: id,
+          title: title,
+          style: style,
+          skills: List<String>.from(json['skills'] as List? ?? []),
+        )..isVisible = isVisible;
+      case 'projects':
+        return ProjectSection(
+          id: id,
+          title: title,
+          style: style,
+          items: (json['items'] as List<dynamic>? ?? [])
+              .map((e) => ProjectItem.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        )..isVisible = isVisible;
+      case 'certificates':
+        return CertificateSection(
+          id: id,
+          title: title,
+          style: style,
+          items: (json['items'] as List<dynamic>? ?? [])
+              .map((e) => CertificateItem.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        )..isVisible = isVisible;
+      case 'languages':
+        return LanguagesSection(
+          id: id,
+          title: title,
+          style: style,
+          items: (json['items'] as List<dynamic>? ?? [])
+              .map((e) => LanguageItem.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        )..isVisible = isVisible;
+      case 'volunteering':
+        return VolunteeringSection(
+          id: id,
+          title: title,
+          style: style,
+          items: (json['items'] as List<dynamic>? ?? [])
+              .map((e) => ExperienceItem.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        )..isVisible = isVisible;
+      default:
+        return SummarySection(id: id, title: title, style: style)
+          ..isVisible = isVisible;
+    }
+  }
 }

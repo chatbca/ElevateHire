@@ -100,10 +100,11 @@ class LearningCourse {
       tags: List<String>.from(json['tags'] ?? []),
       thumbnailAsset: json['thumbnail_url'] ?? '',
       sections:
-          (json['sections'] as List?)
-              ?.map((e) => CourseSection.fromJson(e))
-              .toList() ??
-          [],
+          ((json['sections'] as List?)
+                    ?.map((e) => CourseSection.fromJson(e))
+                    .toList() ??
+                [])
+            ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex)),
     );
   }
 
@@ -127,6 +128,7 @@ class LearningCourse {
       'skill_points': skillPoints,
       'tags': tags,
       'thumbnail_url': thumbnailAsset,
+      'order_index': 0, // Top level course order if needed
     };
   }
 
@@ -291,6 +293,7 @@ class ManagementCourseMetadata {
 class CourseSection {
   final String id;
   final String title;
+  final int orderIndex;
   final String? description;
   final String? moduleType; // Theory, Practice, Assessment
   final double? estimatedHours;
@@ -304,6 +307,7 @@ class CourseSection {
   CourseSection({
     required this.id,
     required this.title,
+    this.orderIndex = 0,
     this.description,
     this.moduleType,
     this.estimatedHours,
@@ -317,13 +321,15 @@ class CourseSection {
 
   factory CourseSection.fromJson(Map<String, dynamic> json) {
     var lecturesList =
-        (json['lectures'] as List?)
-            ?.map((e) => CourseLecture.fromJson(e))
-            .toList() ??
-        [];
+        ((json['lectures'] as List?)
+                  ?.map((e) => CourseLecture.fromJson(e))
+                  .toList() ??
+              [])
+          ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
     return CourseSection(
       id: json['id'] ?? '',
       title: json['title'] ?? '',
+      orderIndex: json['order_index'] ?? 0,
       description: json['description'],
       moduleType: json['module_type'],
       estimatedHours: (json['estimated_hours'] as num?)?.toDouble(),
@@ -337,11 +343,28 @@ class CourseSection {
       lectures: lecturesList,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'order_index': orderIndex,
+      'description': description,
+      'module_type': moduleType,
+      'estimated_hours': estimatedHours,
+      'is_mandatory': isMandatory,
+      'unlock_rule': unlockRule,
+      'skills_covered': skillsCovered,
+      'assessment_required': assessmentRequired,
+      'completion_criteria': completionCriteria,
+    };
+  }
 }
 
 class CourseLecture {
   final String id;
   final String title;
+  final int orderIndex;
   final String? description;
   final String type; // video, article, quiz
   final String? sourceType; // youtube, gdrive, uploaded, external
@@ -354,6 +377,7 @@ class CourseLecture {
   CourseLecture({
     required this.id,
     required this.title,
+    this.orderIndex = 0,
     this.description,
     required this.type,
     this.sourceType,
@@ -368,6 +392,7 @@ class CourseLecture {
     return CourseLecture(
       id: json['id'] ?? '',
       title: json['title'] ?? '',
+      orderIndex: json['order_index'] ?? 0,
       description: json['description'],
       type: json['content_type'] ?? 'video',
       sourceType: json['source_type'],
@@ -375,5 +400,19 @@ class CourseLecture {
       contentUrl: json['content_url'] ?? '',
       isMandatory: json['is_mandatory'] ?? true,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'order_index': orderIndex,
+      'description': description,
+      'content_type': type,
+      'source_type': sourceType,
+      'duration_minutes': durationMinutes,
+      'content_url': contentUrl,
+      'is_mandatory': isMandatory,
+    };
   }
 }

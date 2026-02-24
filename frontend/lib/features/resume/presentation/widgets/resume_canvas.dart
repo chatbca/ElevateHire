@@ -188,11 +188,22 @@ class ResumeCanvas extends ConsumerWidget {
         fontParam: 'Times New Roman',
         baseFontSize: design.baseFontSize,
         primaryColor: Colors.black,
-        secondaryColor: Colors.black87,
+        secondaryColor: Colors.black,
         backgroundColor: design.backgroundColor,
         pageMargin: design.pageMargin,
         sectionSpacing: design.sectionSpacing,
         templateId: 'ivy',
+      );
+    } else if (design.templateId == 'classic') {
+      design = GlobalDesign(
+        fontParam: 'Georgia', // Professional serif fallback
+        baseFontSize: design.baseFontSize,
+        primaryColor: Colors.black,
+        secondaryColor: Colors.black,
+        backgroundColor: design.backgroundColor,
+        pageMargin: design.pageMargin,
+        sectionSpacing: design.sectionSpacing,
+        templateId: 'classic',
       );
     }
 
@@ -247,22 +258,27 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isClassic = design.templateId == 'classic';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title.toUpperCase(),
           style: TextStyle(
-            fontSize: design.baseFontSize * 1.4,
+            fontSize: design.baseFontSize * (isClassic ? 1.2 : 1.4),
             fontWeight: FontWeight.bold,
-            color: design.secondaryColor,
+            color: isClassic ? Colors.black : design.secondaryColor,
             fontFamily: design.fontParam,
+            letterSpacing: isClassic ? 1.1 : null,
           ),
         ),
         Container(
           margin: const EdgeInsets.symmetric(vertical: 4),
-          height: 1,
-          color: design.secondaryColor.withOpacity(0.5),
+          height: 0.5,
+          color: isClassic
+              ? Colors.black
+              : design.secondaryColor.withOpacity(0.5),
         ),
       ],
     );
@@ -290,49 +306,70 @@ class _HeaderWidget extends StatelessWidget {
       }
     }
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final isClassic = design.templateId == 'classic';
+
+    return Column(
       children: [
-        if (imageProvider != null)
-          Padding(
-            padding: const EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              radius: 40,
-              backgroundImage: imageProvider,
-              backgroundColor: design.primaryColor.withOpacity(0.1),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: isClassic
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.start,
+          children: [
+            if (imageProvider != null && !isClassic)
+              Padding(
+                padding: const EdgeInsets.only(right: 16.0),
+                child: CircleAvatar(
+                  radius: 40,
+                  backgroundImage: imageProvider,
+                  backgroundColor: design.primaryColor.withOpacity(0.1),
+                ),
+              ),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: isClassic
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isClassic
+                        ? section.fullName.toUpperCase()
+                        : section.fullName,
+                    style: TextStyle(
+                      fontSize: design.baseFontSize * (isClassic ? 2.0 : 2.4),
+                      fontWeight: FontWeight.bold,
+                      color: design.primaryColor,
+                      fontFamily: design.fontParam,
+                      letterSpacing: isClassic ? 1.2 : null,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    [
+                          section.email,
+                          section.phone,
+                          section.location ?? '',
+                          section.linkedin ?? '',
+                          section.portfolio ?? '',
+                        ]
+                        .where((s) => s.isNotEmpty)
+                        .join(isClassic ? '  |  ' : ' | '),
+                    textAlign: isClassic ? TextAlign.center : TextAlign.start,
+                    style: TextStyle(
+                      fontSize: design.baseFontSize,
+                      color: Colors.black87,
+                      fontFamily: design.fontParam,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                section.fullName,
-                style: TextStyle(
-                  fontSize: design.baseFontSize * 2.4,
-                  fontWeight: FontWeight.bold,
-                  color: design.primaryColor,
-                  fontFamily: design.fontParam,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                [
-                  section.email,
-                  section.phone,
-                  section.location ?? '',
-                  section.linkedin ?? '',
-                  section.portfolio ?? '',
-                ].where((s) => s.isNotEmpty).join(' | '),
-                style: TextStyle(
-                  fontSize: design.baseFontSize,
-                  color: Colors.black87,
-                  fontFamily: design.fontParam,
-                ),
-              ),
-            ],
-          ),
+          ],
         ),
+        if (isClassic) ...[
+          const SizedBox(height: 8),
+          const Divider(thickness: 0.5, color: Colors.black),
+        ],
       ],
     );
   }

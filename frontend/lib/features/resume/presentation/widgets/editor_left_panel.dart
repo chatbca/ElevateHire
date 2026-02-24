@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/resume_model.dart';
 import '../resume_provider.dart';
+import '../../data/resume_providers.dart';
 
 class EditorLeftPanel extends ConsumerWidget {
   const EditorLeftPanel({super.key});
@@ -32,6 +33,122 @@ class EditorLeftPanel extends ConsumerWidget {
 }
 
 class _StructureTab extends ConsumerWidget {
+  Widget _buildImportSyncSection(BuildContext context, WidgetRef ref) {
+    final resumeUrl = ref.watch(resumeUrlProvider).asData?.value;
+    final project = ref.watch(resumeProjectProvider);
+    if (project == null) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Smart Sync',
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Colors.blue.shade700,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ElevatedButton.icon(
+            onPressed: () async {
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Import from Profile?'),
+                  content: const Text(
+                    'This will overwrite your current Personal Details, Summary, Skills, and Projects with data from your ElevateHire profile.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Import'),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirmed == true) {
+                await ref
+                    .read(resumeProjectProvider.notifier)
+                    .importFromProfile();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Profile data imported!')),
+                  );
+                }
+              }
+            },
+            icon: const Icon(Icons.person_outline, size: 18),
+            label: const Text('Import from Profile'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blue.shade50,
+              foregroundColor: Colors.blue.shade700,
+              elevation: 0,
+            ),
+          ),
+          if (resumeUrl != null) ...[
+            const SizedBox(height: 4),
+            ElevatedButton.icon(
+              onPressed: () async {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('AI Sync with Uploaded Resume?'),
+                    content: const Text(
+                      'This uses AI to extract structured info from your existing PDF resume. It may take a few seconds and will update multiple sections.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Sync with AI'),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirmed == true) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('AI is analyzing your resume...'),
+                      duration: Duration(seconds: 5),
+                    ),
+                  );
+                  await ref
+                      .read(resumeProjectProvider.notifier)
+                      .importFromPdf(resumeUrl);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Resume data synced via AI!'),
+                      ),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              label: const Text('Sync with Uploaded PDF'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.purple.shade50,
+                foregroundColor: Colors.purple.shade700,
+                elevation: 0,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final project = ref.watch(resumeProjectProvider);
@@ -40,6 +157,8 @@ class _StructureTab extends ConsumerWidget {
 
     return Column(
       children: [
+        _buildImportSyncSection(context, ref),
+        const Divider(),
         Padding(
           padding: const EdgeInsets.all(8.0),
           child: Text(

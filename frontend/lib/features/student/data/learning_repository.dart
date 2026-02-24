@@ -67,6 +67,12 @@ class SupabaseLearningRepository {
             '*, sections:learning_course_sections(*, lectures:learning_course_lectures(*))',
           )
           .filter('provider_id', 'in', providerIds)
+          .order('order_index', referencedTable: 'learning_course_sections')
+          .order(
+            'order_index',
+            referencedTable:
+                'learning_course_sections.learning_course_lectures',
+          )
           .order('created_at', ascending: false);
 
       final List<dynamic> data = response as List<dynamic>;
@@ -108,6 +114,12 @@ class SupabaseLearningRepository {
             '*, sections:learning_course_sections(*, lectures:learning_course_lectures(*))',
           )
           .eq('is_published', true)
+          .order('order_index', referencedTable: 'learning_course_sections')
+          .order(
+            'order_index',
+            referencedTable:
+                'learning_course_sections.learning_course_lectures',
+          )
           .order('created_at', ascending: false);
 
       final List<dynamic> data = response as List<dynamic>;
@@ -164,7 +176,13 @@ class SupabaseLearningRepository {
           .select(
             '*, sections:learning_course_sections(*, lectures:learning_course_lectures(*))',
           )
-          .filter('id', 'in', courseIds);
+          .filter('id', 'in', courseIds)
+          .order('order_index', referencedTable: 'learning_course_sections')
+          .order(
+            'order_index',
+            referencedTable:
+                'learning_course_sections.learning_course_lectures',
+          );
 
       final courses = (response as List)
           .map((json) {
@@ -242,11 +260,16 @@ class SupabaseLearningRepository {
           '*, sections:learning_course_sections(*, lectures:learning_course_lectures(*))',
         )
         .eq('id', id)
+        .order('order_index', referencedTable: 'learning_course_sections')
+        .order(
+          'order_index',
+          referencedTable: 'learning_course_sections.learning_course_lectures',
+        )
         .single();
     return LearningCourse.fromJson(response);
   }
 
-  Future<void> addCourse(LearningCourse course) async {
+  Future<String> addCourse(LearningCourse course) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw Exception('User not logged in');
 
@@ -261,7 +284,7 @@ class SupabaseLearningRepository {
         .select('id')
         .single();
 
-    final courseId = courseRes['id'];
+    final courseId = courseRes['id'] as String;
 
     // 2. Insert Sections & Lectures
     for (var i = 0; i < course.sections.length; i++) {
@@ -293,6 +316,7 @@ class SupabaseLearningRepository {
         });
       }
     }
+    return courseId;
   }
 
   Future<void> updateCourse(LearningCourse course) async {
@@ -301,38 +325,87 @@ class SupabaseLearningRepository {
 
     // 1. Update Course Details
     final courseData = course.toJson();
-    // Remove fields that shouldn't be updated or are managed elsewhere
     courseData.remove('id');
     courseData.remove('created_at');
-    courseData.remove('provider_id'); // Keep original provider
+    courseData.remove('provider_id');
 
     await _client
         .from('learning_courses')
         .update(courseData)
         .eq('id', course.id);
 
-    // 2. Handle Sections & Lectures (Simple Add/Update strategy)
-    // For now, we will UPSERT sections and lectures.
-    // Ideally, we'd handle deletions, but that risks deleting user progress.
+    // 2. Cleanup orphaned sections and lectures
+    // Fetch current state in DB
+    final existingSections = await _client
+        .from('learning_course_sections')
+        .select(
+          'id, lectures:learning_course_lectures(id, content_type, content_url)',
+        )
+        .eq('course_id', course.id);
 
+    final List<dynamic> dbSections = existingSections as List<dynamic>;
+
+    // Track valid IDs from the incoming course object
+    final incomingSectionIds = course.sections
+        .where((s) => s.id.length > 20)
+        .map((s) => s.id)
+        .toSet();
+
+    final incomingLectureIds = course.sections
+        .expand((s) => s.lectures)
+        .where((l) => l.id.length > 20)
+        .map((l) => l.id)
+        .toSet();
+
+    // Delete orphaned sections (CASCADE handles lectures and assessments linked to section_id)
+    for (final dbSection in dbSections) {
+      if (!incomingSectionIds.contains(dbSection['id'])) {
+        await _client
+            .from('learning_course_sections')
+            .delete()
+            .eq('id', dbSection['id']);
+      } else {
+        // Section is kept, check for orphaned lectures within it
+        final dbLectures = dbSection['lectures'] as List<dynamic>;
+        for (final dbLecture in dbLectures) {
+          if (!incomingLectureIds.contains(dbLecture['id'])) {
+            // If it's an assessment, we might need to delete from learning_course_assessments
+            if ((dbLecture['content_type'] == 'quiz' ||
+                    dbLecture['content_type'] == 'assignment') &&
+                dbLecture['content_url'] != null) {
+              // Validate that content_url is a valid UUID before deleting
+              final uuidPattern = RegExp(
+                r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+                caseSensitive: false,
+              );
+              if (uuidPattern.hasMatch(dbLecture['content_url'])) {
+                await _client
+                    .from('learning_course_assessments')
+                    .delete()
+                    .eq('id', dbLecture['content_url']);
+              }
+            }
+
+            // Delete the lecture
+            await _client
+                .from('learning_course_lectures')
+                .delete()
+                .eq('id', dbLecture['id']);
+          }
+        }
+      }
+    }
+
+    // 3. Simple Add/Update strategy for remaining/new items
     for (var i = 0; i < course.sections.length; i++) {
       final section = course.sections[i];
-
-      // If ID is numeric/temp (from DateTime), it's new. Use insert.
-      // If ID is UUID (from DB), usage depends.
-      // Supabase 'upsert' works if we provide the primary key.
-
       final sectionData = {
         'course_id': course.id,
         'title': section.title,
         'order_index': i,
       };
 
-      // Check if it's a real UUID (simple length check or try-catch)
-      // Assuming existing IDs are valid UUIDs, new ones are timestamps.
-      bool isNewSection =
-          section.id.length < 20; // Timestamp is usually ~13 digits
-
+      bool isNewSection = section.id.length < 20;
       dynamic sectionId = section.id;
 
       if (isNewSection) {

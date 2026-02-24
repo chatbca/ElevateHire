@@ -1122,7 +1122,16 @@ class _ModuleManagementScreenState
       final updatedCourse = widget.course.copyWith(sections: _sections);
       await ref.read(learningRepositoryProvider).updateCourse(updatedCourse);
 
+      // Refresh data from DB to get real UUIDs
+      final freshCourse = await ref
+          .read(learningRepositoryProvider)
+          .getCourseById(widget.course.id);
+
       if (mounted) {
+        setState(() {
+          _sections = freshCourse.sections;
+        });
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Changes saved successfully!'),
