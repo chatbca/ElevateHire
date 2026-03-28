@@ -235,7 +235,7 @@ class _ManageQuestionsScreenState extends ConsumerState<ManageQuestionsScreen> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -278,7 +278,7 @@ class _ManageQuestionsScreenState extends ConsumerState<ManageQuestionsScreen> {
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -317,9 +317,9 @@ class _ManageQuestionsScreenState extends ConsumerState<ManageQuestionsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -365,7 +365,7 @@ class _ManageQuestionsScreenState extends ConsumerState<ManageQuestionsScreen> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),
@@ -384,9 +384,9 @@ class _ManageQuestionsScreenState extends ConsumerState<ManageQuestionsScreen> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: diffColor.withOpacity(0.1),
+                    color: diffColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: diffColor.withOpacity(0.2)),
+                    border: Border.all(color: diffColor.withValues(alpha: 0.2)),
                   ),
                   child: Text(
                     q.difficulty.toUpperCase(),

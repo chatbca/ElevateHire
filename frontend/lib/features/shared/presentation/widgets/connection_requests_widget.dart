@@ -70,7 +70,7 @@ class _ConnectionRequestsWidgetState
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF2575FC).withOpacity(0.15),
+            color: const Color(0xFF2575FC).withValues(alpha: 0.15),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -84,7 +84,7 @@ class _ConnectionRequestsWidgetState
           ],
         ),
         border: Border.all(
-          color: const Color(0xFF2575FC).withOpacity(0.1),
+          color: const Color(0xFF2575FC).withValues(alpha: 0.1),
           width: 1.5,
         ),
       ),
@@ -141,7 +141,7 @@ class _ConnectionRequestsWidgetState
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.8),
+          color: Colors.white.withValues(alpha: 0.8),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
@@ -153,7 +153,7 @@ class _ConnectionRequestsWidgetState
                   backgroundImage: avatarUrl != null
                       ? NetworkImage(avatarUrl)
                       : null,
-                  backgroundColor: const Color(0xFF2575FC).withOpacity(0.1),
+                  backgroundColor: const Color(0xFF2575FC).withValues(alpha: 0.1),
                   child: avatarUrl == null
                       ? Text(
                           name[0],

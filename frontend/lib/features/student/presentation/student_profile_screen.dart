@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:image_picker/image_picker.dart'; // Added
 import '../../../core/theme/app_theme.dart';
 import '../../../core/services/image_service.dart'; // Added
+import '../../../core/utils/logger_service.dart';
 
 class StudentProfileScreen extends ConsumerStatefulWidget {
   const StudentProfileScreen({super.key});
@@ -96,7 +97,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
         enrichedProfile.addAll(studentProfileData);
       } catch (e) {
-        print('Student academic profile not found: $e');
+        LoggerService.error('Student academic profile not found', e);
       }
 
       // Get organization info if organization_id exists
@@ -116,7 +117,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               .single();
           enrichedProfile['organizations'] = orgResponse;
         } catch (e) {
-          print('Organization not found: $e');
+          LoggerService.error('Organization not found', e);
         }
       }
 
@@ -133,7 +134,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               .single();
           enrichedProfile['college_departments'] = deptResponse;
         } catch (e) {
-          print('Department not found: $e');
+          LoggerService.error('Department not found', e);
         }
       }
 
@@ -149,7 +150,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               .single();
           enrichedProfile['college_programs'] = programResponse;
         } catch (e) {
-          print('Program not found: $e');
+          LoggerService.error('Program not found', e);
         }
       }
 
@@ -165,7 +166,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               .single();
           enrichedProfile['college_batches'] = batchResponse;
         } catch (e) {
-          print('Batch not found: $e');
+          LoggerService.error('Batch not found', e);
         }
       }
 
@@ -206,7 +207,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         });
       }
     } catch (e) {
-      print('Error loading student profile: $e');
+      LoggerService.error('Error loading student profile', e);
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -489,7 +490,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         gradient: LinearGradient(
           colors: [
             AppTheme.primaryColor,
-            AppTheme.primaryColor.withOpacity(0.8),
+            AppTheme.primaryColor.withValues(alpha: 0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -507,7 +508,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               children: [
                 CircleAvatar(
                   radius: 50,
-                  backgroundColor: Colors.white.withOpacity(0.2),
+                  backgroundColor: Colors.white.withValues(alpha: 0.2),
                   backgroundImage: _studentProfile!['profile_photo_url'] != null
                       ? NetworkImage(_studentProfile!['profile_photo_url'])
                       : _studentProfile!['profile_image_url'] != null
@@ -520,7 +521,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                       ? Icon(
                           Icons.person_rounded,
                           size: 50,
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withValues(alpha: 0.8),
                         )
                       : null,
                 ),
@@ -555,7 +556,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
+                            color: Colors.black.withValues(alpha: 0.2),
                             blurRadius: 4,
                           ),
                         ],
@@ -588,7 +589,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               _studentProfile!['usn'],
               style: GoogleFonts.outfit(
                 fontSize: 16,
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.withValues(alpha: 0.9),
               ),
             ),
 
@@ -597,7 +598,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -625,7 +626,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -691,7 +692,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.green.withOpacity(0.1),
+                            color: Colors.green.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Row(
@@ -748,7 +749,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -787,7 +788,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -875,7 +876,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -931,7 +932,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -1003,7 +1004,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           setState(() => _skills.remove(skill));
                         }
                       : null,
-                  backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                 );
               }).toList(),
             )
@@ -1068,7 +1069,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                           setState(() => _interests.remove(interest));
                         }
                       : null,
-                  backgroundColor: Colors.green.withOpacity(0.1),
+                  backgroundColor: Colors.green.withValues(alpha: 0.1),
                 );
               }).toList(),
             )
@@ -1091,7 +1092,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -1204,7 +1205,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -1252,7 +1253,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.1),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(

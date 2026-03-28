@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/utils/logger_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/theme/app_theme.dart';
@@ -311,7 +312,7 @@ class _StudentDashboardHomeContentState
         return;
       }
 
-      print('Loading profile for user: ${user.id}');
+      LoggerService.debug('Loading profile for user: ${user.id}');
 
       // First get the basic profile
       final profileResponse = await Supabase.instance.client
@@ -320,7 +321,7 @@ class _StudentDashboardHomeContentState
           .eq('id', user.id)
           .single();
 
-      print('Profile data: $profileResponse');
+      LoggerService.debug('Profile data: $profileResponse');
 
       // Then get related data separately if IDs exist
       Map<String, dynamic> enrichedProfile = Map<String, dynamic>.from(
@@ -338,7 +339,7 @@ class _StudentDashboardHomeContentState
 
         enrichedProfile.addAll(studentProfileData);
       } catch (e) {
-        print('Student academic profile not found: $e');
+        LoggerService.error('Student academic profile not found', e);
       }
 
       // Get organization info if organization_id exists (with fallback to student_profiles)
@@ -348,16 +349,16 @@ class _StudentDashboardHomeContentState
 
       if (orgId != null) {
         try {
-          print('Loading organization with ID: $orgId');
+          LoggerService.debug('Loading organization with ID: $orgId');
           final orgResponse = await Supabase.instance.client
               .from('organizations')
               .select('name, type, logo_url')
               .eq('id', orgId)
               .single();
           enrichedProfile['organization'] = orgResponse;
-          print('Organization loaded: $orgResponse');
+          LoggerService.debug('Organization loaded: $orgResponse');
         } catch (e) {
-          print('Organization not found: $e');
+          LoggerService.error('Organization not found', e);
         }
       }
 
@@ -417,12 +418,12 @@ class _StudentDashboardHomeContentState
       });
 
       if (_collegeInfo == null) {
-        print('COLLEGE INFO NOT LOADING: No organization data found');
+        LoggerService.warning('COLLEGE INFO NOT LOADING: No organization data found');
       } else {
-        print('College info loaded successfully: ${_collegeInfo!['name']}');
+        LoggerService.info('College info loaded successfully: ${_collegeInfo!['name']}');
       }
     } catch (e) {
-      print('Error loading student profile: $e');
+      LoggerService.error('Error loading student profile', e);
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

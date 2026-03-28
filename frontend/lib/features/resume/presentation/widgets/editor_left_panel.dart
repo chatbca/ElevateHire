@@ -251,7 +251,7 @@ class _StructureTab extends ConsumerWidget {
                     ref.read(selectedIdProvider.notifier).state = section.id;
                   },
                   selected: ref.watch(selectedIdProvider) == section.id,
-                  selectedTileColor: Colors.blue.withOpacity(0.05),
+                  selectedTileColor: Colors.blue.withValues(alpha: 0.05),
                 ),
               );
             },

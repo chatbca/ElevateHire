@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/image_service.dart';
+import '../../../core/utils/logger_service.dart';
 
 class CertificationRepository {
   final SupabaseClient _supabase;
@@ -54,7 +55,7 @@ class CertificationRepository {
               .eq('is_active', true)
               .order('trust_score', ascending: false);
         } catch (e) {
-          print('Error seeding providers: $e');
+          LoggerService.error('Error seeding providers', e);
           // Start with mocked result if seed fails
           return [
             ...response,
@@ -174,7 +175,7 @@ class CertificationRepository {
           // In a robust system, we would force seed here.
         }
       } catch (e) {
-        print('Error resolving temp provider ID: $e');
+        LoggerService.error('Error resolving temp provider ID', e);
       }
     }
 
@@ -255,13 +256,13 @@ class CertificationRepository {
         }
       } catch (edgeFunctionError) {
         // Edge Function not deployed or failed - use fallback validation
-        print(
+        LoggerService.warning(
           'Edge Function not available, using fallback validation: $edgeFunctionError',
         );
         await _fallbackValidation(certificationId, certification);
       }
     } catch (e) {
-      print('Validation error: $e');
+      LoggerService.error('Validation error', e);
       // Mark as failed validation
       await _supabase
           .from('student_certifications')
@@ -368,7 +369,7 @@ class CertificationRepository {
           })
           .eq('id', certificationId);
     } catch (e) {
-      print('Fallback validation error: $e');
+      LoggerService.error('Fallback validation error', e);
       // Mark as pending for manual review
       await _supabase
           .from('student_certifications')
@@ -416,7 +417,7 @@ class CertificationRepository {
         }
       }
     } catch (e) {
-      print('Skill extraction error: $e');
+      LoggerService.error('Skill extraction error', e);
       // Return basic skills based on common patterns
       final name = certificateName.toLowerCase();
       if (name.contains('python')) extractedSkills['Python'] = 60;
@@ -451,7 +452,7 @@ class CertificationRepository {
         final path = Uri.parse(url).path.split('/').last;
         await _supabase.storage.from('certificates').remove([path]);
       } catch (e) {
-        print('Error deleting file: $e');
+        LoggerService.error('Error deleting file', e);
       }
     }
 
@@ -556,7 +557,7 @@ class CertificationRepository {
       try {
         await validateCertification(id);
       } catch (e) {
-        print('Failed to validate certification $id: $e');
+        LoggerService.error('Failed to validate certification $id', e);
       }
     }
   }

@@ -1,3 +1,5 @@
+import '../../../../core/utils/logger_service.dart';
+
 void main() {
   // Placements Mock from Job Applications
   final placements = [
@@ -32,7 +34,7 @@ void main() {
     }
   }
 
-  print('Org Hires: $orgHires');
+  LoggerService.debug('Org Hires: $orgHires');
 
   // Network Mock
   final network = [
@@ -51,6 +53,6 @@ void main() {
     final recOrgId = organizations?['id'];
 
     final hires = orgHires[recOrgId] ?? 0;
-    print('Recruiter ${recruiter['full_name']} Hires: $hires');
+    LoggerService.debug('Recruiter ${recruiter['full_name']} Hires: $hires');
   }
 }

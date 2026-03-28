@@ -283,7 +283,7 @@ class __$$JobRoundImplCopyWithImpl<$Res>
 
 /// @nodoc
 @JsonSerializable()
-class _$JobRoundImpl implements _JobRound {
+class _$JobRoundImpl extends _JobRound {
   const _$JobRoundImpl({
     required this.id,
     @JsonKey(name: 'job_id') required this.jobId,
@@ -299,7 +299,8 @@ class _$JobRoundImpl implements _JobRound {
     @JsonKey(name: 'is_mandatory') this.isMandatory = true,
     @JsonKey(name: 'created_at') this.createdAt,
     @JsonKey(name: 'updated_at') this.updatedAt,
-  }) : _evaluationCriteria = evaluationCriteria;
+  }) : _evaluationCriteria = evaluationCriteria,
+       super._();
 
   factory _$JobRoundImpl.fromJson(Map<String, dynamic> json) =>
       _$$JobRoundImplFromJson(json);
@@ -419,7 +420,7 @@ class _$JobRoundImpl implements _JobRound {
   }
 }
 
-abstract class _JobRound implements JobRound {
+abstract class _JobRound extends JobRound {
   const factory _JobRound({
     required final String id,
     @JsonKey(name: 'job_id') required final String jobId,
@@ -436,6 +437,7 @@ abstract class _JobRound implements JobRound {
     @JsonKey(name: 'created_at') final DateTime? createdAt,
     @JsonKey(name: 'updated_at') final DateTime? updatedAt,
   }) = _$JobRoundImpl;
+  const _JobRound._() : super._();
 
   factory _JobRound.fromJson(Map<String, dynamic> json) =
       _$JobRoundImpl.fromJson;

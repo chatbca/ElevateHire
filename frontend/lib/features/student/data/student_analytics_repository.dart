@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/logger_service.dart';
 
 final studentAnalyticsRepositoryProvider = Provider<StudentAnalyticsRepository>(
   (ref) {
@@ -21,7 +22,7 @@ class StudentAnalyticsRepository {
           .eq('student_id', studentId);
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
-      print('Error fetching skills: $e');
+      LoggerService.error('Error fetching skill scores', e);
       return [];
     }
   }
@@ -63,7 +64,7 @@ class StudentAnalyticsRepository {
         };
       }).toList();
     } catch (e) {
-      print('Error fetching courses: $e');
+      LoggerService.error('Error fetching course progress', e);
       return [];
     }
   }
@@ -94,7 +95,7 @@ class StudentAnalyticsRepository {
         return a;
       }).toList();
     } catch (e) {
-      print('Error fetching aptitude: $e');
+      LoggerService.error('Error fetching aptitude attempts', e);
       return [];
     }
   }
@@ -110,7 +111,7 @@ class StudentAnalyticsRepository {
           .eq('student_id', studentId); // Corrected from user_id
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
-      print('Error fetching interviews: $e');
+      LoggerService.error('Error fetching mock interview attempts', e);
       return [];
     }
   }

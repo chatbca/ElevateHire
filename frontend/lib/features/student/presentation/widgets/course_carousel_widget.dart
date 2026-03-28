@@ -116,12 +116,12 @@ class CourseCarouselWidget extends ConsumerWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.purple.withOpacity(0.08), // Colored shadow
+            color: Colors.purple.withValues(alpha: 0.08), // Colored shadow
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
         ],
-        border: Border.all(color: Colors.purple.withOpacity(0.1)),
+        border: Border.all(color: Colors.purple.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,7 +153,7 @@ class CourseCarouselWidget extends ConsumerWidget {
                           width: 100,
                           height: 100,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.1),
+                            color: Colors.white.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -162,7 +162,7 @@ class CourseCarouselWidget extends ConsumerWidget {
                         child: Icon(
                           Icons.menu_book_rounded,
                           size: 40,
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                         ),
                       ),
                     ],

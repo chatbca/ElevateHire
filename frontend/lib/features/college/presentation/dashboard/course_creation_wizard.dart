@@ -608,9 +608,9 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
                         deleteIcon: const Icon(Icons.close, size: 18),
                         onDeleted: () =>
                             setState(() => _programmingLanguages.remove(lang)),
-                        backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                        backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                         side: BorderSide(
-                          color: AppTheme.primaryColor.withOpacity(0.3),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         ),
                       ),
                     )
@@ -697,9 +697,9 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
                         deleteIcon: const Icon(Icons.close, size: 18),
                         onDeleted: () =>
                             setState(() => _toolsFrameworks.remove(tool)),
-                        backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                        backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                         side: BorderSide(
-                          color: AppTheme.primaryColor.withOpacity(0.3),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         ),
                       ),
                     )
@@ -939,11 +939,9 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
                           deleteIcon: const Icon(Icons.close, size: 18),
                           onDeleted: () =>
                               setState(() => _skillsGained.remove(skill)),
-                          backgroundColor: AppTheme.primaryColor.withOpacity(
-                            0.1,
-                          ),
+                          backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                           side: BorderSide(
-                            color: AppTheme.primaryColor.withOpacity(0.3),
+                            color: AppTheme.primaryColor.withValues(alpha: 0.3),
                           ),
                         ),
                       )
@@ -1171,9 +1169,7 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
                       .map(
                         (s) => Chip(
                           label: Text(s),
-                          backgroundColor: AppTheme.primaryColor.withOpacity(
-                            0.1,
-                          ),
+                          backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                         ),
                       )
                       .toList(),
@@ -1194,7 +1190,7 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
                     children: [
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                        backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                         child: Text(
                           '${entry.key + 1}',
                           style: const TextStyle(
@@ -1239,12 +1235,12 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  AppTheme.primaryColor.withOpacity(0.1),
-                  AppTheme.secondaryColor.withOpacity(0.05),
+                  AppTheme.primaryColor.withValues(alpha: 0.1),
+                  AppTheme.secondaryColor.withValues(alpha: 0.05),
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+              border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
             ),
             child: Row(
               children: [
@@ -1278,7 +1274,7 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -1292,7 +1288,7 @@ class _PathCreationWizardState extends ConsumerState<PathCreationWizard> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(icon, color: AppTheme.primaryColor, size: 22),

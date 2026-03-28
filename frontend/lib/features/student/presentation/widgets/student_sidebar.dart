@@ -65,17 +65,17 @@ class _StudentSidebarState extends ConsumerState<StudentSidebar>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, Colors.blue.shade50.withOpacity(0.3)],
+          colors: [Colors.white, Colors.blue.shade50.withValues(alpha: 0.3)],
         ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.08),
+            color: AppTheme.primaryColor.withValues(alpha: 0.08),
             blurRadius: 30,
             offset: const Offset(4, 0),
             spreadRadius: 0,
           ),
           BoxShadow(
-            color: Colors.blue.shade100.withOpacity(0.05),
+            color: Colors.blue.shade100.withValues(alpha: 0.05),
             blurRadius: 60,
             offset: const Offset(8, 0),
           ),
@@ -187,7 +187,7 @@ class _StudentSidebarState extends ConsumerState<StudentSidebar>
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -353,14 +353,14 @@ class _StudentSidebarState extends ConsumerState<StudentSidebar>
                 elevation: isHovered ? 4 : 0,
                 borderRadius: BorderRadius.circular(16),
                 shadowColor: isDestructive
-                    ? Colors.red.withOpacity(0.2)
-                    : AppTheme.primaryColor.withOpacity(0.2),
+                    ? Colors.red.withValues(alpha: 0.2)
+                    : AppTheme.primaryColor.withValues(alpha: 0.2),
                 child: InkWell(
                   onTap: () => widget.onItemSelected(index),
                   borderRadius: BorderRadius.circular(24),
                   splashColor: isDestructive
-                      ? Colors.red.withOpacity(0.1)
-                      : AppTheme.primaryColor.withOpacity(0.1),
+                      ? Colors.red.withValues(alpha: 0.1)
+                      : AppTheme.primaryColor.withValues(alpha: 0.1),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
                     curve: Curves.easeInOut,
@@ -387,7 +387,7 @@ class _StudentSidebarState extends ConsumerState<StudentSidebar>
                           ? null
                           : Border.all(
                               color: isHovered
-                                  ? AppTheme.primaryColor.withOpacity(0.2)
+                                  ? AppTheme.primaryColor.withValues(alpha: 0.2)
                                   : Colors.transparent,
                               width: 1,
                             ),
@@ -405,8 +405,8 @@ class _StudentSidebarState extends ConsumerState<StudentSidebar>
                                 return Container(
                                   width: 4,
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primaryColor.withOpacity(
-                                      0.8 + (_pulseController.value * 0.2),
+                                    color: AppTheme.primaryColor.withValues(
+                                      alpha: 0.8 + (_pulseController.value * 0.2),
                                     ),
                                     borderRadius: BorderRadius.circular(2),
                                   ),
@@ -554,7 +554,7 @@ class _StudentSidebarState extends ConsumerState<StudentSidebar>
                                           Icons.bolt_rounded,
                                           size: 14,
                                           color: AppTheme.primaryColor
-                                              .withOpacity(0.5),
+                                              .withValues(alpha: 0.5),
                                         )
                                         .animate(onPlay: (c) => c.repeat())
                                         .fade(duration: 1000.ms)
@@ -568,16 +568,16 @@ class _StudentSidebarState extends ConsumerState<StudentSidebar>
                                           width: 8,
                                           height: 8,
                                           decoration: BoxDecoration(
-                                            color: Colors.white.withOpacity(
-                                              0.7 +
+                                            color: Colors.white.withValues(
+                                              alpha: 0.7 +
                                                   (_pulseController.value *
                                                       0.3),
                                             ),
                                             shape: BoxShape.circle,
                                             boxShadow: [
                                               BoxShadow(
-                                                color: Colors.white.withOpacity(
-                                                  0.5,
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.5,
                                                 ),
                                                 blurRadius:
                                                     4 +

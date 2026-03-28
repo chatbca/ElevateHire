@@ -138,7 +138,7 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
         title: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withOpacity(0.05),
+            color: AppTheme.primaryColor.withValues(alpha: 0.05),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: Row(
@@ -150,7 +150,7 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withValues(alpha: 0.1),
                       blurRadius: 5,
                     ),
                   ],
@@ -208,7 +208,7 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
                             value: score / 100,
                             strokeWidth: 10,
                             color: scoreColor,
-                            backgroundColor: scoreColor.withOpacity(0.1),
+                            backgroundColor: scoreColor.withValues(alpha: 0.1),
                             strokeCap: StrokeCap.round,
                           ),
                         ),
@@ -241,9 +241,9 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: scoreColor.withOpacity(0.1),
+                        color: scoreColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: scoreColor.withOpacity(0.3)),
+                        border: Border.all(color: scoreColor.withValues(alpha: 0.3)),
                       ),
                       child: Text(
                         score >= 70
@@ -314,9 +314,9 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.05),
+                color: color.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: color.withOpacity(0.2)),
+                border: Border.all(color: color.withValues(alpha: 0.2)),
               ),
               child: Text(
                 k,
@@ -771,7 +771,7 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -838,12 +838,12 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: (hasApplied ? statusColor : Colors.grey[100]!)
-                              .withOpacity(0.1),
+                              .withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color:
                                 (hasApplied ? statusColor : Colors.grey[400]!)
-                                    .withOpacity(0.2),
+                                    .withValues(alpha: 0.2),
                           ),
                         ),
                         child: Text(
@@ -994,9 +994,7 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
                               borderRadius: BorderRadius.circular(6),
                               side: hasApplied
                                   ? BorderSide(
-                                      color: AppTheme.primaryColor.withOpacity(
-                                        0.3,
-                                      ),
+                                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
                                     )
                                   : BorderSide.none,
                             ),
@@ -1060,9 +1058,9 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1157,7 +1155,7 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
                 Text(
                   'Unlock your potential! See how well your skills match with these jobs.',
                   style: GoogleFonts.outfit(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 13,
                   ),
                 ),
@@ -1224,7 +1222,7 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppTheme.primaryColor.withOpacity(0.1)
+              ? AppTheme.primaryColor.withValues(alpha: 0.1)
               : Colors.grey[100],
           borderRadius: BorderRadius.circular(10),
         ),

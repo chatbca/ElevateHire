@@ -416,7 +416,7 @@ class _CollegeSetupWizardState extends ConsumerState<CollegeSetupWizard> {
                         : null,
                     boxShadow: [
                       BoxShadow(
-                        color: color.withOpacity(0.4),
+                        color: color.withValues(alpha: 0.4),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -542,7 +542,8 @@ class _CollegeSetupWizardState extends ConsumerState<CollegeSetupWizard> {
                         ),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: _selectedColor.withOpacity(0.1),
+                            backgroundColor:
+                                _selectedColor.withValues(alpha: 0.1),
                             child: Text(
                               dept['code'][0],
                               style: TextStyle(color: _selectedColor),
@@ -651,11 +652,12 @@ class _CollegeSetupWizardState extends ConsumerState<CollegeSetupWizard> {
         }
       }
     } catch (e) {
-      setState(() => _isLoading = false);
-      if (mounted)
+      if (mounted) {
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
+      }
     }
   }
 
@@ -693,25 +695,30 @@ class _CollegeSetupWizardState extends ConsumerState<CollegeSetupWizard> {
               if (nameCtrl.text.isNotEmpty &&
                   codeCtrl.text.isNotEmpty &&
                   _orgId != null) {
-                Navigator.pop(context);
+                final scaffoldMessenger = ScaffoldMessenger.of(context);
+                final navigator = Navigator.of(context);
+                navigator.pop();
                 setState(() => _isLoading = true);
                 try {
                   await ref
                       .read(organizationRepositoryProvider)
                       .addDepartment(_orgId!, nameCtrl.text, codeCtrl.text);
-                  setState(() {
-                    _departments.add({
-                      'name': nameCtrl.text,
-                      'code': codeCtrl.text,
+                  if (mounted) {
+                    setState(() {
+                      _departments.add({
+                        'name': nameCtrl.text,
+                        'code': codeCtrl.text,
+                      });
+                      _isLoading = false;
                     });
-                    _isLoading = false;
-                  });
+                  }
                 } catch (e) {
-                  setState(() => _isLoading = false);
-                  if (mounted)
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                  if (mounted) {
+                    setState(() => _isLoading = false);
+                    scaffoldMessenger.showSnackBar(
+                      SnackBar(content: Text('Failed: $e')),
+                    );
+                  }
                 }
               }
             },

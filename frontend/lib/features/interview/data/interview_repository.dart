@@ -1,6 +1,7 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/utils/logger_service.dart';
 import '../domain/interview_models.dart';
 
 class InterviewRepository {
@@ -297,9 +298,9 @@ class InterviewRepository {
 
     final List<dynamic> list = data;
     if (list.isNotEmpty) {
-      debugPrint("DEBUG: First Interview Raw Data: ${list.first}");
+      LoggerService.debug("First Interview Raw Data: ${list.first}");
       if (list.first['mock_attempts'] != null) {
-        debugPrint("DEBUG: Attached Mock Data: ${list.first['mock_attempts']}");
+        LoggerService.debug("Attached Mock Data: ${list.first['mock_attempts']}");
       }
     }
     return list.map((e) => InterviewAttempt.fromJson(e)).toList();

@@ -65,10 +65,10 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
                     colors: [
                       Color(
                         (course.title.hashCode * 0xFFFFFF).toInt(),
-                      ).withOpacity(0.9),
+                      ).withValues(alpha: 0.9),
                       Color(
                         ((course.title.hashCode + 1) * 0xFFFFFF).toInt(),
-                      ).withOpacity(0.7),
+                      ).withValues(alpha: 0.7),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -78,7 +78,7 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
                   child: Icon(
                     Icons.school,
                     size: 80,
-                    color: Colors.white.withOpacity(0.5),
+                    color: Colors.white.withValues(alpha: 0.5),
                   ),
                 ),
               ),
@@ -314,9 +314,9 @@ class _CourseDetailScreenState extends ConsumerState<CourseDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         label,

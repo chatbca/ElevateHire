@@ -58,13 +58,13 @@ class PremiumTestCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
           if (isRecruiter)
             BoxShadow(
-              color: const Color(0xFFFFD700).withOpacity(0.1),
+              color: const Color(0xFFFFD700).withValues(alpha: 0.1),
               blurRadius: 20,
               offset: const Offset(0, 0),
               spreadRadius: 2,
@@ -83,9 +83,9 @@ class PremiumTestCard extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.15),
+                  color: accentColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: accentColor.withOpacity(0.3)),
+                  border: Border.all(color: accentColor.withValues(alpha: 0.3)),
                 ),
                 child: Text(
                   isRecruiter ? 'Hiring Challenge' : 'Assessment',
@@ -121,7 +121,7 @@ class PremiumTestCard extends StatelessWidget {
             assignment.assignedByRole.toUpperCase().replaceAll('_', ' '),
             style: GoogleFonts.outfit(
               fontSize: 12,
-              color: textColor.withOpacity(0.6),
+              color: textColor.withValues(alpha: 0.6),
               letterSpacing: 1,
             ),
           ),
@@ -153,11 +153,9 @@ class PremiumTestCard extends StatelessWidget {
               onPressed: assignment.isAttempted ? null : onStart,
               style: ElevatedButton.styleFrom(
                 backgroundColor: assignment.isAttempted
-                    ? Colors.grey.withOpacity(0.3)
+                    ? Colors.grey.withValues(alpha: 0.3)
                     : accentColor,
-                disabledBackgroundColor: Colors.grey.withOpacity(
-                  0.2,
-                ), // For disabled state
+                disabledBackgroundColor: Colors.grey.withValues(alpha: 0.2),
                 foregroundColor: isRecruiter ? Colors.black : Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
@@ -186,13 +184,13 @@ class PremiumTestCard extends StatelessWidget {
   Widget _buildPropBadge(IconData icon, String text, Color color, Color bg) {
     return Row(
       children: [
-        Icon(icon, size: 14, color: color.withOpacity(0.6)),
+        Icon(icon, size: 14, color: color.withValues(alpha: 0.6)),
         const SizedBox(width: 4),
         Text(
           text,
           style: GoogleFonts.outfit(
             fontSize: 13,
-            color: color.withOpacity(0.8),
+            color: color.withValues(alpha: 0.8),
           ),
         ),
       ],

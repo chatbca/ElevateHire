@@ -58,18 +58,18 @@ class _ActiveDrivesPanelState extends ConsumerState<ActiveDrivesPanel> {
           end: Alignment.bottomRight,
           colors: [
             Colors.white,
-            AppTheme.primaryColor.withOpacity(0.02), // Very subtle tint
+            AppTheme.primaryColor.withValues(alpha: 0.02), // Very subtle tint
           ],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.06),
+            color: AppTheme.primaryColor.withValues(alpha: 0.06),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
         ],
-        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.08)),
+        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,7 +148,7 @@ class _ActiveDrivesPanelState extends ConsumerState<ActiveDrivesPanel> {
               children: [
                 CircleAvatar(
                   radius: 14,
-                  backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                   backgroundImage: drive['organization']?['logo_url'] != null
                       ? NetworkImage(drive['organization']?['logo_url'])
                       : null,
@@ -198,7 +198,7 @@ class _ActiveDrivesPanelState extends ConsumerState<ActiveDrivesPanel> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.1),
+                color: Colors.green.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(

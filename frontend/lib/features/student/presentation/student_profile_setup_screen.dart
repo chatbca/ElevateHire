@@ -302,7 +302,7 @@ class _StudentProfileSetupScreenState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withOpacity(0.1),
+              color: AppTheme.primaryColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -779,7 +779,7 @@ class _StudentProfileSetupScreenState
                   border: Border.all(color: Colors.grey[100]!),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.01),
+                      color: Colors.black.withValues(alpha: 0.01),
                       blurRadius: 10,
                     ),
                   ],
@@ -839,7 +839,7 @@ class _StudentProfileSetupScreenState
         border: Border.all(color: Colors.grey[100]!),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1057,7 +1057,7 @@ class _StudentProfileSetupScreenState
                                                 (isCompleted
                                                         ? Colors.green
                                                         : AppTheme.primaryColor)
-                                                    .withOpacity(0.3),
+                                                    .withValues(alpha: 0.3),
                                             blurRadius: 8,
                                             offset: const Offset(0, 2),
                                           ),
@@ -1118,9 +1118,7 @@ class _StudentProfileSetupScreenState
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               elevation: 4,
-                              shadowColor: AppTheme.primaryColor.withOpacity(
-                                0.4,
-                              ),
+                              shadowColor: AppTheme.primaryColor.withValues(alpha: 0.4),
                             ),
                             child: _isLoading
                                 ? const SizedBox(

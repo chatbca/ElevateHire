@@ -60,7 +60,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: const Icon(
@@ -86,7 +86,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                                     'Discover courses & grow your skills',
                                     style: GoogleFonts.outfit(
                                       fontSize: 14,
-                                      color: Colors.white.withOpacity(0.9),
+                                      color: Colors.white.withValues(alpha: 0.9),
                                     ),
                                   ),
                                 ],
@@ -102,7 +102,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
+                                color: Colors.black.withValues(alpha: 0.1),
                                 blurRadius: 10,
                                 offset: const Offset(0, 4),
                               ),
@@ -367,7 +367,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -511,7 +511,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
           border: Border.all(color: Colors.grey.shade100, width: 1),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),
@@ -528,7 +528,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                 Container(
                   height: 120,
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.05),
+                    color: AppTheme.primaryColor.withValues(alpha: 0.05),
                   ),
                   child: Image.network(
                     'https://img.freepik.com/free-vector/gradient-technological-background-with-mobile-phone_23-2147926297.jpg',
@@ -545,18 +545,18 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                             colors: [
                               Color(
                                 (course.title.hashCode * 0xFFFFFF).toInt(),
-                              ).withOpacity(0.8),
+                              ).withValues(alpha: 0.8),
                               Color(
                                 ((course.title.hashCode + 1) * 0xFFFFFF)
                                     .toInt(),
-                              ).withOpacity(0.6),
+                              ).withValues(alpha: 0.6),
                             ],
                           ),
                         ),
                         child: Icon(
                           Icons.school_outlined,
                           size: 40,
-                          color: Colors.white.withOpacity(0.5),
+                          color: Colors.white.withValues(alpha: 0.5),
                         ),
                       );
                     },
@@ -571,7 +571,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                         end: Alignment.bottomCenter,
                         colors: [
                           Colors.transparent,
-                          Colors.black.withOpacity(0.4),
+                          Colors.black.withValues(alpha: 0.4),
                         ],
                       ),
                     ),
@@ -587,11 +587,11 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.95),
+                      color: Colors.white.withValues(alpha: 0.95),
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withValues(alpha: 0.1),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
                         ),
@@ -666,7 +666,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withOpacity(0.08),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Center(
@@ -724,7 +724,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
           border: Border.all(color: Colors.grey.shade100),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 15,
               offset: const Offset(0, 4),
             ),
@@ -765,7 +765,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.primaryColor.withOpacity(0.1),
+                            color: AppTheme.primaryColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -869,7 +869,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withOpacity(0.1),
+              color: AppTheme.primaryColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -935,7 +935,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -953,7 +953,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                   height: 80,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    color: AppTheme.primaryColor.withOpacity(0.05),
+                    color: AppTheme.primaryColor.withValues(alpha: 0.05),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Image.network(
@@ -968,18 +968,18 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                             colors: [
                               Color(
                                 (course.title.hashCode * 0xFFFFFF).toInt(),
-                              ).withOpacity(0.8),
+                              ).withValues(alpha: 0.8),
                               Color(
                                 ((course.title.hashCode + 1) * 0xFFFFFF)
                                     .toInt(),
-                              ).withOpacity(0.6),
+                              ).withValues(alpha: 0.6),
                             ],
                           ),
                         ),
                         child: Icon(
                           Icons.school_outlined,
                           size: 32,
-                          color: Colors.white.withOpacity(0.5),
+                          color: Colors.white.withValues(alpha: 0.5),
                         ),
                       );
                     },
@@ -1008,7 +1008,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.primaryColor.withOpacity(0.08),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(

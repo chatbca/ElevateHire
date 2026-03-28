@@ -95,13 +95,13 @@ class _ResumeHubScreenState extends ConsumerState<ResumeHubScreen> {
             gradient: LinearGradient(
               colors: [
                 AppTheme.primaryColor,
-                AppTheme.primaryColor.withOpacity(0.8),
+                AppTheme.primaryColor.withValues(alpha: 0.8),
               ],
             ),
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.primaryColor.withOpacity(0.2),
+                color: AppTheme.primaryColor.withValues(alpha: 0.2),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -190,10 +190,10 @@ class _ResumeHubScreenState extends ConsumerState<ResumeHubScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.1)),
+          border: Border.all(color: color.withValues(alpha: 0.1)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -204,7 +204,7 @@ class _ResumeHubScreenState extends ConsumerState<ResumeHubScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: color, size: 16),
@@ -245,7 +245,7 @@ class _ResumeHubScreenState extends ConsumerState<ResumeHubScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -283,10 +283,10 @@ class _ResumeHubScreenState extends ConsumerState<ResumeHubScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.withOpacity(0.1)),
+            border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -303,7 +303,7 @@ class _ResumeHubScreenState extends ConsumerState<ResumeHubScreen> {
                     gradient: LinearGradient(
                       colors: [
                         AppTheme.primaryColor,
-                        AppTheme.primaryColor.withOpacity(0.5),
+                        AppTheme.primaryColor.withValues(alpha: 0.5),
                       ],
                     ),
                   ),
@@ -421,7 +421,7 @@ class _ResumeHubScreenState extends ConsumerState<ResumeHubScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: color.withOpacity(0.7), size: 12),
+        Icon(icon, color: color.withValues(alpha: 0.7), size: 12),
         const SizedBox(width: 6),
         if (isFlexible)
           Expanded(
@@ -594,7 +594,7 @@ class _CardButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isPrimary ? color.withOpacity(0.08) : Colors.transparent,
+      color: isPrimary ? color.withValues(alpha: 0.08) : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
@@ -605,7 +605,7 @@ class _CardButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             border: isPrimary
                 ? null
-                : Border.all(color: Colors.grey.withOpacity(0.2)),
+                : Border.all(color: Colors.grey.withValues(alpha: 0.2)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,

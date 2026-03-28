@@ -520,7 +520,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
             const SizedBox(height: 12),
             Card(
               elevation: 2,
-              shadowColor: Colors.black.withOpacity(0.05),
+              shadowColor: Colors.black.withValues(alpha: 0.05),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
@@ -528,7 +528,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Colors.white, Colors.orange.withOpacity(0.05)],
+                    colors: [Colors.white, Colors.orange.withValues(alpha: 0.05)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -539,7 +539,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.orange.withOpacity(0.1),
+                        color: Colors.orange.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: const Icon(
@@ -598,7 +598,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
           const SizedBox(height: 16),
           Card(
             elevation: 2,
-            shadowColor: Colors.black.withOpacity(0.05),
+            shadowColor: Colors.black.withValues(alpha: 0.05),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
             ),
@@ -669,7 +669,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.03),
+                color: Colors.black.withValues(alpha: 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -694,7 +694,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
                           ),
                         )
                       : Container(
-                          color: AppTheme.primaryColor.withOpacity(0.1),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.1),
                           width: 60,
                           height: 60,
                           child: const Icon(
@@ -745,7 +745,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
                     ? Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.1),
+                          color: Colors.green.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -785,7 +785,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 15,
                   offset: const Offset(0, 5),
                 ),
@@ -864,7 +864,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
                           ),
                           belowBarData: BarAreaData(
                             show: true,
-                            color: AppTheme.secondaryColor.withOpacity(0.1),
+                            color: AppTheme.secondaryColor.withValues(alpha: 0.1),
                           ),
                         ),
                       ],
@@ -900,7 +900,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: scoreColor.withOpacity(0.1),
+                        color: scoreColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
@@ -978,8 +978,8 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
                 color: score >= 70
-                    ? Colors.green.withOpacity(0.1)
-                    : Colors.orange.withOpacity(0.1),
+                    ? Colors.green.withValues(alpha: 0.1)
+                    : Colors.orange.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -1013,7 +1013,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: colors.first.withOpacity(0.3),
+            color: colors.first.withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1025,7 +1025,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: Colors.white, size: 24),
@@ -1042,7 +1042,7 @@ class _StudentAnalyticsScreenState extends ConsumerState<StudentAnalyticsScreen>
           Text(
             title,
             style: GoogleFonts.outfit(
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withValues(alpha: 0.9),
               fontSize: 14,
             ),
           ),

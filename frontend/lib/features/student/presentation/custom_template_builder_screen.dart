@@ -367,7 +367,7 @@ class _CustomTemplateBuilderScreenState
       children: [
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
-          initialValue: _fontFamily,
+        value: _fontFamily,
           decoration: const InputDecoration(
             labelText: 'Font Family',
             border: OutlineInputBorder(),
@@ -496,7 +496,7 @@ class _CustomTemplateBuilderScreenState
       children: [
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
-          initialValue: _skillsLayout,
+          value: _skillsLayout,
           decoration: const InputDecoration(
             labelText: 'Skills Layout',
             border: OutlineInputBorder(),

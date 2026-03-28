@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'dart:convert'; // Added for jsonDecode
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -322,7 +322,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
                     height: 30,
                     decoration: BoxDecoration(
                       color: hasSubmission || isCurrentRound
-                          ? statusColor.withOpacity(0.1)
+                          ? statusColor.withValues(alpha: 0.1)
                           : Colors.grey[100],
                       shape: BoxShape.circle,
                       border: Border.all(
@@ -345,7 +345,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
                       child: Container(
                         width: 2,
                         color: isPastRound || (isCurrentRound && hasSubmission)
-                            ? AppTheme.primaryColor.withOpacity(0.3)
+                            ? AppTheme.primaryColor.withValues(alpha: 0.3)
                             : Colors.grey[200],
                       ),
                     ),
@@ -366,12 +366,12 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: isCurrentRound
-                                ? Colors.blue.withOpacity(0.3)
+                                ? Colors.blue.withValues(alpha: 0.3)
                                 : Colors.grey[200]!,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.02),
+                              color: Colors.black.withValues(alpha: 0.02),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),
@@ -466,7 +466,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: statusColor.withOpacity(0.1),
+                                      color: statusColor.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Row(
@@ -712,7 +712,7 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),

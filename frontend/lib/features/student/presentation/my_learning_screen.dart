@@ -60,7 +60,7 @@ class MyLearningScreen extends ConsumerWidget {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: const Icon(
@@ -85,7 +85,7 @@ class MyLearningScreen extends ConsumerWidget {
                                   'Track your progress',
                                   style: GoogleFonts.outfit(
                                     fontSize: 14,
-                                    color: Colors.white.withOpacity(0.9),
+                                    color: Colors.white.withValues(alpha: 0.9),
                                   ),
                                 ),
                               ],
@@ -163,7 +163,7 @@ class MyLearningScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withOpacity(0.1),
+              color: AppTheme.primaryColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -222,7 +222,7 @@ class MyLearningScreen extends ConsumerWidget {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -241,7 +241,7 @@ class MyLearningScreen extends ConsumerWidget {
                   height: 80,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    color: AppTheme.primaryColor.withOpacity(0.05),
+                    color: AppTheme.primaryColor.withValues(alpha: 0.05),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Image.network(
@@ -256,18 +256,18 @@ class MyLearningScreen extends ConsumerWidget {
                             colors: [
                               Color(
                                 (course.title.hashCode * 0xFFFFFF).toInt(),
-                              ).withOpacity(0.8),
+                              ).withValues(alpha: 0.8),
                               Color(
                                 ((course.title.hashCode + 1) * 0xFFFFFF)
                                     .toInt(),
-                              ).withOpacity(0.6),
+                              ).withValues(alpha: 0.6),
                             ],
                           ),
                         ),
                         child: Icon(
                           Icons.school_outlined,
                           size: 32,
-                          color: Colors.white.withOpacity(0.5),
+                          color: Colors.white.withValues(alpha: 0.5),
                         ),
                       );
                     },
@@ -288,7 +288,7 @@ class MyLearningScreen extends ConsumerWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withOpacity(0.1),
+                              color: AppTheme.primaryColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(

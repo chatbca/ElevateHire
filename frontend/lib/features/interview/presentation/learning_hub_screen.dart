@@ -2,6 +2,7 @@ import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:http/http.dart' as http;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:frontend/core/utils/logger_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; // Added missing import
 import 'package:google_fonts/google_fonts.dart';
@@ -60,7 +61,7 @@ class _LearningHubScreenState extends ConsumerState<LearningHubScreen>
                 style: GoogleFonts.outfit(fontWeight: FontWeight.bold),
               ),
               style: TextButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                 foregroundColor: AppTheme.secondaryColor,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -97,7 +98,7 @@ class _LearningHubScreenState extends ConsumerState<LearningHubScreen>
                   borderRadius: BorderRadius.circular(25),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.03),
+                      color: Colors.black.withValues(alpha: 0.03),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -234,7 +235,7 @@ class _ContentList extends ConsumerWidget {
                             item.description!,
                             style: GoogleFonts.outfit(
                               fontSize: 14,
-                              color: AppTheme.textColor.withOpacity(0.8),
+                              color: AppTheme.textColor.withValues(alpha: 0.8),
                               height: 1.5,
                             ),
                           ).animate().fadeIn(delay: 200.ms),
@@ -255,7 +256,7 @@ class _ContentList extends ConsumerWidget {
                             ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppTheme.primaryColor
-                                  .withOpacity(0.1),
+                                  .withValues(alpha: 0.1),
                               foregroundColor: AppTheme.secondaryColor,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
@@ -315,7 +316,7 @@ class _ContentList extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         shape: BoxShape.circle,
       ),
       child: Icon(icon, color: color, size: 28),
@@ -324,18 +325,18 @@ class _ContentList extends ConsumerWidget {
 
   Future<void> _openContent(BuildContext context, LearningContent item) async {
     String url = item.url;
-    debugPrint("DEBUG: Opening Content. Type: ${item.type}, Path: $url");
+    LoggerService.debug("Opening Content. Type: ${item.type}, Path: $url");
 
     // Convert Storage Path to Signed URL if needed
     if (!url.startsWith('http')) {
       try {
-        debugPrint("DEBUG: Generating signed URL for path: $url");
+        LoggerService.debug("Generating signed URL for path: $url");
         url = await Supabase.instance.client.storage
             .from('learning-content')
             .createSignedUrl(item.url, 3600); // 1 hour expiry
-        debugPrint("DEBUG: Generated Signed URL: $url");
+        LoggerService.debug("Generated Signed URL: $url");
       } catch (e) {
-        debugPrint("DEBUG: Signed URL Gen Error: $e");
+        LoggerService.error("Signed URL Gen Error", e);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -347,7 +348,7 @@ class _ContentList extends ConsumerWidget {
         return;
       }
     } else {
-      debugPrint("DEBUG: URL is already http: $url");
+      LoggerService.debug("URL is already http: $url");
     }
 
     if (!context.mounted) return;
@@ -367,7 +368,7 @@ class _ContentList extends ConsumerWidget {
           videoId = videoId.split("?")[0];
         }
       } catch (e) {
-        debugPrint("Error extracting YouTube ID: $e");
+        LoggerService.error("Error extracting YouTube ID", e);
       }
 
       if (videoId != null) {
@@ -489,7 +490,7 @@ class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
       );
       if (mounted) setState(() {});
     } catch (e) {
-      debugPrint("Video Player Init Error: $e");
+      LoggerService.error("Video Player Init Error", e);
       if (mounted) setState(() => _isError = true);
     }
   }
@@ -561,9 +562,9 @@ class _DraggableHeaderWrapper extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.grey[900]!.withOpacity(0.9),
+              color: Colors.grey[900]!.withValues(alpha: 0.9),
               border: Border(
-                bottom: BorderSide(color: Colors.white.withOpacity(0.1)),
+                bottom: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
               ),
             ),
             child: Row(
@@ -627,36 +628,32 @@ class _PdfViewerDialogState extends State<_PdfViewerDialog> {
 
   Future<void> _loadPdf() async {
     try {
-      debugPrint("DEBUG: _PdfViewerDialog: Resolving URL for ${widget.path}");
+      LoggerService.debug("_PdfViewerDialog: Resolving URL for ${widget.path}");
 
       if (widget.path.startsWith('http')) {
         _signedUrl = widget.path;
       } else {
-        debugPrint("DEBUG: _PdfViewerDialog: Generating Signed URL...");
+        LoggerService.debug("_PdfViewerDialog: Generating Signed URL...");
         _signedUrl = await Supabase.instance.client.storage
             .from('learning-content')
             .createSignedUrl(widget.path, 3600);
       }
 
-      debugPrint("DEBUG: Signed URL: $_signedUrl");
+      LoggerService.debug("Signed URL: $_signedUrl");
 
       // 2. Try to download bytes via HTTP (to catch CORS issues)
-      debugPrint("DEBUG: Attempting HTTP GET...");
+      LoggerService.debug("Attempting HTTP GET...");
       final response = await http
           .get(Uri.parse(_signedUrl!))
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        debugPrint(
-          "DEBUG: Download Success. Size: ${response.bodyBytes.length}",
-        );
+        LoggerService.debug("Download Success. Size: ${response.bodyBytes.length}");
 
         // Sanity Check: Is it a PDF?
         final header = String.fromCharCodes(response.bodyBytes.take(5));
         if (header != "%PDF-") {
-          debugPrint(
-            "WARNING: File header '$header' does not look like a PDF.",
-          );
+          LoggerService.warning("File header '$header' does not look like a PDF.");
           // We won't throw, just warn, in case some PDFs differ.
         }
 
@@ -670,7 +667,7 @@ class _PdfViewerDialogState extends State<_PdfViewerDialog> {
         throw "HTTP Error: ${response.statusCode}";
       }
     } catch (e) {
-      debugPrint("DEBUG: PDF Load Error: $e");
+      LoggerService.error("PDF Load Error", e);
       if (mounted) {
         setState(() {
           _errorMessage = "Could not load In-App.\nError: $e";

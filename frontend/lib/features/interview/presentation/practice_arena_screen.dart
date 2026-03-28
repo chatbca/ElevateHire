@@ -20,8 +20,8 @@ class PracticeArenaScreen extends ConsumerWidget {
             end: Alignment.bottomRight,
             colors: [
               Colors.grey[50]!,
-              Colors.blue.withOpacity(0.05),
-              Colors.purple.withOpacity(0.05),
+              Colors.blue.withValues(alpha: 0.05),
+              Colors.purple.withValues(alpha: 0.05),
             ],
           ),
         ),
@@ -125,7 +125,7 @@ class PracticeArenaScreen extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
+                      color: Colors.black.withValues(alpha: 0.2),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     ),
@@ -182,9 +182,9 @@ class PracticeArenaScreen extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withOpacity(0.1),
+            color: AppTheme.primaryColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+            border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
           ),
           child: Text(
             'ELEVATE YOUR SKILLS',
@@ -234,7 +234,7 @@ class PracticeArenaScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: color.withOpacity(0.2),
+                color: color.withValues(alpha: 0.2),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -253,7 +253,7 @@ class PracticeArenaScreen extends ConsumerWidget {
                 top: -20,
                 child: CircleAvatar(
                   radius: 60,
-                  backgroundColor: Colors.white.withOpacity(0.1),
+                  backgroundColor: Colors.white.withValues(alpha: 0.1),
                 ),
               ),
               Positioned(
@@ -261,7 +261,7 @@ class PracticeArenaScreen extends ConsumerWidget {
                 bottom: -30,
                 child: CircleAvatar(
                   radius: 80,
-                  backgroundColor: Colors.white.withOpacity(0.1),
+                  backgroundColor: Colors.white.withValues(alpha: 0.1),
                 ),
               ),
 
@@ -274,7 +274,7 @@ class PracticeArenaScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Icon(icon, color: Colors.white, size: 32),
@@ -295,7 +295,7 @@ class PracticeArenaScreen extends ConsumerWidget {
                           subtitle,
                           style: GoogleFonts.outfit(
                             fontSize: 16,
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                             height: 1.4,
                           ),
                         ),

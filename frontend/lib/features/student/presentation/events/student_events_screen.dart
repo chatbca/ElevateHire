@@ -146,7 +146,7 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                                   'Expand your horizons',
                                   style: GoogleFonts.outfit(
                                     fontSize: 16,
-                                    color: AppTheme.textColor.withOpacity(0.7),
+                                    color: AppTheme.textColor.withValues(alpha: 0.7),
                                   ),
                                 ),
                               ],
@@ -162,7 +162,7 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: AppTheme.primaryColor.withOpacity(0.2),
+                            color: AppTheme.primaryColor.withValues(alpha: 0.2),
                             blurRadius: 15,
                             offset: const Offset(0, 5),
                           ),
@@ -180,10 +180,10 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                 // Glassmorphism Search
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.6),
+                    color: Colors.white.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.4),
+                      color: Colors.white.withValues(alpha: 0.4),
                       width: 1,
                     ),
                   ),
@@ -194,11 +194,11 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                     decoration: InputDecoration(
                       hintText: 'Search hackathons, workshops...',
                       hintStyle: GoogleFonts.outfit(
-                        color: AppTheme.textColor.withOpacity(0.5),
+                        color: AppTheme.textColor.withValues(alpha: 0.5),
                       ),
                       prefixIcon: Icon(
                         Icons.search_rounded,
-                        color: AppTheme.primaryColor.withOpacity(0.7),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.7),
                       ),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(
@@ -213,13 +213,13 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                   controller: _tabController,
                   isScrollable: true,
                   labelColor: Colors.white,
-                  unselectedLabelColor: AppTheme.textColor.withOpacity(0.6),
+                  unselectedLabelColor: AppTheme.textColor.withValues(alpha: 0.6),
                   indicator: BoxDecoration(
                     color: AppTheme.primaryColor,
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.3),
                         blurRadius: 8,
                         offset: const Offset(0, 4),
                       ),
@@ -368,7 +368,7 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [typeColor.withOpacity(0.8), typeColor],
+                    colors: [typeColor.withValues(alpha: 0.8), typeColor],
                   ),
                 ),
                 child: Column(
@@ -395,13 +395,13 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                     Container(
                       width: 24,
                       height: 2,
-                      color: Colors.white.withOpacity(0.5),
+                      color: Colors.white.withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${startDate.year}',
                       style: GoogleFonts.outfit(
-                        color: Colors.white.withOpacity(0.8),
+                        color: Colors.white.withValues(alpha: 0.8),
                         fontWeight: FontWeight.w500,
                         fontSize: 11,
                       ),
@@ -443,7 +443,7 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                           Icon(
                             typeIcon,
                             size: 16,
-                            color: typeColor.withOpacity(0.3),
+                            color: typeColor.withValues(alpha: 0.3),
                           ),
                         ],
                       ),
@@ -481,13 +481,11 @@ class _StudentEventsScreenState extends ConsumerState<StudentEventsScreen>
                                       : LinearGradient(
                                           colors: [
                                             AppTheme.primaryColor,
-                                            AppTheme.primaryColor.withOpacity(
-                                              0.8,
-                                            ),
+                                            AppTheme.primaryColor.withValues(alpha: 0.1),
                                           ],
                                         ),
                                   color: isRegistered
-                                      ? Colors.green.withOpacity(0.1)
+                                      ? Colors.green.withValues(alpha: 0.1)
                                       : null,
                                   borderRadius: BorderRadius.circular(12),
                                 ),

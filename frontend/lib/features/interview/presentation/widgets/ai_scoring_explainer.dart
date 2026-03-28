@@ -14,13 +14,13 @@ class AIScoringExplainer extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            const Color(0xFF8B5CF6).withOpacity(0.05),
-            const Color(0xFF6D28D9).withOpacity(0.05),
+            const Color(0xFF8B5CF6).withValues(alpha: 0.05),
+            const Color(0xFF6D28D9).withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF8B5CF6).withOpacity(0.2),
+          color: const Color(0xFF8B5CF6).withValues(alpha: 0.2),
           width: 1,
         ),
       ),
@@ -103,7 +103,7 @@ class AIScoringExplainer extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -115,7 +115,7 @@ class AIScoringExplainer extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: color, size: isCompact ? 16 : 20),

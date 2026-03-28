@@ -27,13 +27,14 @@ import 'features/recruiter/presentation/events/recruiter_events_screen.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'core/navigation/route_tracking_observer.dart';
+import 'core/utils/logger_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await dotenv.load(fileName: ".env");
   } catch (e) {
-    print("Warning: .env file not found, using defaults. Error: $e");
+    LoggerService.warning("Warning: .env file not found, using defaults. Error: $e");
   }
 
   try {

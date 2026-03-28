@@ -70,7 +70,7 @@ class _EnhancedLearningPathScreenState
                 gradient: LinearGradient(
                   colors: [
                     AppTheme.primaryColor,
-                    AppTheme.primaryColor.withOpacity(0.7),
+                    AppTheme.primaryColor.withValues(alpha: 0.7),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -99,9 +99,9 @@ class _EnhancedLearningPathScreenState
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.white.withOpacity(0.5)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.5)),
                     ),
                     child: Text(
                       widget.course.category,
@@ -141,7 +141,7 @@ class _EnhancedLearningPathScreenState
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -154,7 +154,7 @@ class _EnhancedLearningPathScreenState
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                 child: Icon(
                   Icons.school,
                   color: AppTheme.primaryColor,
@@ -250,9 +250,9 @@ class _EnhancedLearningPathScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color?.withOpacity(0.1) ?? Colors.white,
+        color: color?.withValues(alpha: 0.1) ?? Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color?.withOpacity(0.3) ?? Colors.grey[200]!),
+        border: Border.all(color: color?.withValues(alpha: 0.3) ?? Colors.grey[200]!),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,12 +284,12 @@ class _EnhancedLearningPathScreenState
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.primaryColor.withOpacity(0.1),
-            Colors.purple.withOpacity(0.1),
+            AppTheme.primaryColor.withValues(alpha: 0.1),
+            Colors.purple.withValues(alpha: 0.1),
           ],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.3)),
+        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -328,7 +328,7 @@ class _EnhancedLearningPathScreenState
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -540,9 +540,9 @@ class _EnhancedLearningPathScreenState
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       margin: const EdgeInsets.only(top: 4, right: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(
         text,
@@ -576,11 +576,11 @@ class _EnhancedLearningPathScreenState
         border: Border.all(
           color: isLocked
               ? Colors.grey[300]!
-              : AppTheme.primaryColor.withOpacity(0.3),
+              : AppTheme.primaryColor.withValues(alpha: 0.3),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -593,7 +593,7 @@ class _EnhancedLearningPathScreenState
           decoration: BoxDecoration(
             color: isLocked
                 ? Colors.grey[100]
-                : AppTheme.primaryColor.withOpacity(0.1),
+                : AppTheme.primaryColor.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: Center(
@@ -662,7 +662,7 @@ class _EnhancedLearningPathScreenState
                         skill,
                         style: GoogleFonts.outfit(fontSize: 13),
                       ),
-                      backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                      backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                       avatar: const Icon(
                         Icons.check_circle,
                         size: 18,

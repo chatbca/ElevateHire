@@ -130,7 +130,7 @@ class _AssessmentQuestionsScreenState
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -184,11 +184,11 @@ class _AssessmentQuestionsScreenState
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: isCorrect
-                    ? Colors.green.withOpacity(0.1)
+                    ? Colors.green.withValues(alpha: 0.1)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(8),
                 border: isCorrect
-                    ? Border.all(color: Colors.green.withOpacity(0.5))
+                    ? Border.all(color: Colors.green.withValues(alpha: 0.5))
                     : null,
               ),
               child: Row(
@@ -230,6 +230,8 @@ class _AssessmentQuestionsScreenState
       builder: (context) => _EditQuestionDialog(
         question: question,
         onSave: (updatedData) async {
+          final messenger = ScaffoldMessenger.of(context);
+          final navigator = Navigator.of(context);
           try {
             // Adapt UI data (Map/String) to Schema data (List/Int)
             final newOptionsMap =
@@ -247,7 +249,6 @@ class _AssessmentQuestionsScreenState
               'question_text': updatedData['question_text'],
               'options': newOptionsList,
               'correct_answer': correctIdx != -1 ? correctIdx : 0,
-              // 'correct_option': null, // Don't send this
             };
 
             await ref
@@ -255,17 +256,17 @@ class _AssessmentQuestionsScreenState
                 .updateQuestion(question['id'], schemaData);
 
             if (mounted) {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
+              navigator.pop();
+              messenger.showSnackBar(
                 const SnackBar(content: Text('Question updated successfully')),
               );
               _fetchQuestions(); // Refresh list
             }
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text('Failed to update: $e')));
+              messenger.showSnackBar(
+                SnackBar(content: Text('Failed to update: $e')),
+              );
             }
           }
         },
@@ -285,6 +286,8 @@ class _AssessmentQuestionsScreenState
       builder: (context) => _EditQuestionDialog(
         question: newQuestion,
         onSave: (data) async {
+          final messenger = ScaffoldMessenger.of(context);
+          final navigator = Navigator.of(context);
           try {
             final testId =
                 widget.assessment['test_id'] ?? widget.assessment['id'];
@@ -317,17 +320,17 @@ class _AssessmentQuestionsScreenState
                 .createQuestion(questionData);
 
             if (mounted) {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
+              navigator.pop();
+              messenger.showSnackBar(
                 const SnackBar(content: Text('Question added successfully')),
               );
               _fetchQuestions();
             }
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text('Failed to add: $e')));
+              messenger.showSnackBar(
+                SnackBar(content: Text('Failed to add: $e')),
+              );
             }
           }
         },
@@ -351,14 +354,17 @@ class _AssessmentQuestionsScreenState
           TextButton(
             style: TextButton.styleFrom(foregroundColor: Colors.red),
             onPressed: () async {
-              Navigator.pop(context);
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
+              navigator.pop(); // Close dialog
+
               try {
                 await ref
                     .read(collegeRepositoryProvider)
                     .deleteQuestion(question['id']);
 
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     const SnackBar(
                       content: Text('Question deleted successfully'),
                     ),
@@ -367,7 +373,7 @@ class _AssessmentQuestionsScreenState
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(content: Text('Failed to delete: $e')),
                   );
                 }

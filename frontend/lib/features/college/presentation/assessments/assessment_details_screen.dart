@@ -305,7 +305,7 @@ class _AssessmentDetailsScreenState
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -317,7 +317,7 @@ class _AssessmentDetailsScreenState
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: color, size: 20),
@@ -451,7 +451,7 @@ class _AssessmentDetailsScreenState
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: _getStatusColor(status).withOpacity(0.1),
+              color: _getStatusColor(status).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
@@ -508,26 +508,24 @@ class _AssessmentDetailsScreenState
           ),
           FilledButton(
             onPressed: () async {
-              Navigator.pop(context);
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
+              navigator.pop(); // Close dialog
+
               try {
-                // Determine if we need to call deleteAssessment or deleteEvent based on type,
-                // but since this is AssessmentDetailsScreen, it's deleteAssessment.
                 await ref
                     .read(collegeRepositoryProvider)
                     .deleteAssessment(widget.assessment['id']);
 
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     const SnackBar(content: Text('Assessment deleted')),
                   );
-                  Navigator.pop(
-                    context,
-                    'deleted',
-                  ); // Close details screen with result
+                  navigator.pop('deleted'); // Close details screen
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(content: Text('Error deleting assessment: $e')),
                   );
                 }

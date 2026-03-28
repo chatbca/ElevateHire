@@ -150,7 +150,7 @@ class _StudentAnalyticsScreenState
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -519,7 +519,7 @@ class _StudentAnalyticsScreenState
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -616,7 +616,7 @@ class _MetricCard extends StatelessWidget {
         border: Border.all(color: const Color(0xFFE3E8EE)),
         boxShadow: [
           BoxShadow(
-            color: colors[0].withOpacity(0.08),
+            color: colors[0].withValues(alpha: 0.08),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),

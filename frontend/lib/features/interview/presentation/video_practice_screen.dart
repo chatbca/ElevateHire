@@ -4,6 +4,7 @@ import 'package:camera/camera.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/core/utils/logger_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import 'package:video_player/video_player.dart';
@@ -91,7 +92,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
         });
       }
     } catch (e) {
-      debugPrint("STT Init Error: $e");
+      LoggerService.error("STT Init Error", e);
     }
   }
 
@@ -130,7 +131,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
         }
       }
     } catch (e) {
-      debugPrint("Camera Init Error: $e");
+      LoggerService.error("Camera Init Error", e);
       if (mounted) setState(() => _statusMessage = "Camera Error: $e");
     }
   }
@@ -145,7 +146,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
         try {
           await _cameraController!.prepareForVideoRecording();
         } catch (e) {
-          debugPrint("Prepare error: $e");
+          LoggerService.error("Prepare error", e);
         }
       }
 
@@ -168,7 +169,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
         }
       });
     } catch (e) {
-      debugPrint("Start Recording Error: $e");
+      LoggerService.error("Start Recording Error", e);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -198,7 +199,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
         _initializeVideoPlayer(file);
       }
     } catch (e) {
-      debugPrint("Stop Recording Error: $e");
+      LoggerService.error("Stop Recording Error", e);
     }
   }
 
@@ -223,7 +224,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
       await _videoController!.play();
       if (mounted) setState(() {});
     } catch (e) {
-      debugPrint("Video Review Init Error: $e");
+      LoggerService.error("Video Review Init Error", e);
     }
   }
 
@@ -343,7 +344,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 20,
                     offset: const Offset(-5, 0),
                   ),
@@ -434,9 +435,9 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withOpacity(0.6),
+                  Colors.black.withValues(alpha: 0.6),
                   Colors.transparent,
-                  Colors.black.withOpacity(0.8),
+                  Colors.black.withValues(alpha: 0.8),
                 ],
                 stops: const [0.0, 0.3, 1.0],
               ),
@@ -515,7 +516,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.red.withOpacity(0.5),
+                      color: Colors.red.withValues(alpha: 0.5),
                       width: 3,
                     ),
                   ),
@@ -536,12 +537,12 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            const Color(0xFF8B5CF6).withOpacity(0.1),
-            const Color(0xFF6D28D9).withOpacity(0.05),
+            const Color(0xFF8B5CF6).withValues(alpha: 0.1),
+            const Color(0xFF6D28D9).withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF8B5CF6).withOpacity(0.3)),
+        border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -747,7 +748,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
                   (_isRecording
                           ? const Color(0xFFEF4444)
                           : const Color(0xFF8B5CF6))
-                      .withOpacity(0.4),
+                      .withValues(alpha: 0.4),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -781,7 +782,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
           borderRadius: BorderRadius.circular(30),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.3),
+              color: color.withValues(alpha: 0.3),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -823,7 +824,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
           _videoFile = file;
           await _submitInterview();
         } catch (e) {
-          debugPrint("Mock Next Error: $e");
+          LoggerService.error("Mock Next Error", e);
         } finally {
           if (mounted) setState(() => _isProcessing = false);
         }
@@ -847,7 +848,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
@@ -868,11 +869,11 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.95),
+        color: Colors.white.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -898,7 +899,7 @@ class _VideoPracticeScreenState extends ConsumerState<VideoPracticeScreen>
         borderRadius: BorderRadius.circular(30),
         boxShadow: [
           BoxShadow(
-            color: Colors.red.withOpacity(0.5),
+            color: Colors.red.withValues(alpha: 0.5),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),

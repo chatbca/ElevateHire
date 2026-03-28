@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/core/utils/logger_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:video_player/video_player.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -57,7 +58,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
               .from('interview-videos')
               .createSignedUrl(widget.attempt.videoUrl!, 3600);
         } catch (e) {
-          debugPrint("Error signing URL: $e");
+          LoggerService.error("Error signing URL", e);
           throw Exception("Could not sign video URL");
         }
       }
@@ -78,7 +79,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
         _isLoadingVideo = false;
       });
     } catch (e) {
-      debugPrint("Video Init Error: $e");
+      LoggerService.error("Video Init Error", e);
       if (mounted) {
         setState(() {
           _hasError = true;
@@ -234,13 +235,13 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            _getScoreColor(totalScore).withOpacity(0.1),
-            _getScoreColor(totalScore).withOpacity(0.05),
+            _getScoreColor(totalScore).withValues(alpha: 0.1),
+            _getScoreColor(totalScore).withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: _getScoreColor(totalScore).withOpacity(0.3),
+          color: _getScoreColor(totalScore).withValues(alpha: 0.3),
           width: 2,
         ),
       ),
@@ -277,7 +278,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
               child: CircularProgressIndicator(
                 value: _scoreAnimation.value * (score / 100),
                 strokeWidth: 10,
-                backgroundColor: color.withOpacity(0.1),
+                backgroundColor: color.withValues(alpha: 0.1),
                 valueColor: AlwaysStoppedAnimation(color),
               ),
             ),
@@ -318,7 +319,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
           color: Colors.black,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
+              color: Colors.black.withValues(alpha: 0.2),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -339,7 +340,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
                       end: Alignment.bottomCenter,
                       colors: [
                         Colors.transparent,
-                        Colors.black.withOpacity(0.3),
+                        Colors.black.withValues(alpha: 0.3),
                       ],
                     ),
                   ),
@@ -356,7 +357,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -437,7 +438,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -512,7 +513,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
             Container(
               height: 8,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: FractionallySizedBox(
@@ -521,7 +522,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [color, color.withOpacity(0.7)],
+                      colors: [color, color.withValues(alpha: 0.7)],
                     ),
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -545,10 +546,10 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -563,7 +564,7 @@ class _InterviewResultScreenState extends State<InterviewResultScreen>
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [color, color.withOpacity(0.7)],
+                    colors: [color, color.withValues(alpha: 0.7)],
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),

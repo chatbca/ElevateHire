@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/job_model.dart';
+import '../../../core/utils/logger_service.dart';
 
 final jobRepositoryProvider = Provider(
   (ref) => JobRepository(Supabase.instance.client),
@@ -31,6 +32,7 @@ class JobRepository {
 
       return (response as List).map((e) => Job.fromJson(e)).toList();
     } catch (e) {
+      LoggerService.error('Error fetching featured jobs', e);
       throw Exception('Error fetching featured jobs: $e');
     }
   }
@@ -45,6 +47,7 @@ class JobRepository {
 
       return (response as List).map((e) => Job.fromJson(e)).toList();
     } catch (e) {
+      LoggerService.error('Error fetching jobs', e);
       throw Exception('Error fetching jobs: $e');
     }
   }
@@ -74,7 +77,7 @@ class JobRepository {
         }
       } catch (e) {
         // Ignore error fetching resume, proceed with application
-        print('Error fetching resume for snapshot: $e');
+        LoggerService.error('Error fetching resume for snapshot', e);
       }
 
       await _supabase.from('job_applications').insert(data);
@@ -82,6 +85,7 @@ class JobRepository {
       if (e.toString().contains('duplicate key')) {
         throw Exception('You have already applied for this job.');
       }
+      LoggerService.error('Error applying for job', e);
       throw Exception('Error applying for job: $e');
     }
   }

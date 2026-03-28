@@ -18,7 +18,7 @@ class ActiveJobsSidebarWidget extends ConsumerWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFACC15).withOpacity(0.1),
+            color: const Color(0xFFFACC15).withValues(alpha: 0.1),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -32,7 +32,7 @@ class ActiveJobsSidebarWidget extends ConsumerWidget {
           ],
         ),
         border: Border.all(
-          color: const Color(0xFFFACC15).withOpacity(0.1),
+          color: const Color(0xFFFACC15).withValues(alpha: 0.1),
           width: 1.5,
         ),
       ),
@@ -53,7 +53,7 @@ class ActiveJobsSidebarWidget extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFACC15).withOpacity(0.1),
+                  color: const Color(0xFFFACC15).withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -113,7 +113,7 @@ class ActiveJobsSidebarWidget extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.8),
+          color: Colors.white.withValues(alpha: 0.8),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.grey[100]!),
         ),
@@ -123,7 +123,7 @@ class ActiveJobsSidebarWidget extends ConsumerWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.1),
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(

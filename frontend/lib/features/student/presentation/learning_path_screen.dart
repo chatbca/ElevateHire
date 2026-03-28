@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../data/learning_repository.dart';
+import '../../../../core/utils/logger_service.dart';
 import '../domain/learning_course.dart';
 import 'learning_module_screen.dart';
 import 'certificate_screen.dart';
@@ -44,7 +45,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
         });
       }
     } catch (e) {
-      print('Error fetching fresh course details: $e');
+      LoggerService.error('Error fetching fresh course details', e);
       if (mounted) {
         setState(() => _isLoadingDetails = false);
       }
@@ -97,13 +98,13 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppTheme.primaryColor.withOpacity(0.1),
-                    AppTheme.secondaryColor.withOpacity(0.1),
+                    AppTheme.primaryColor.withValues(alpha: 0.1),
+                    AppTheme.secondaryColor.withValues(alpha: 0.1),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: AppTheme.primaryColor.withOpacity(0.2),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.2),
                 ),
               ),
               child: Column(
@@ -297,11 +298,11 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                               colors: [
                                 Color(
                                   (course.title.hashCode.abs() & 0xFFFFFF),
-                                ).withOpacity(0.9).withValues(alpha: 0.9),
+                                ).withValues(alpha: 0.9).withValues(alpha: 0.9),
                                 Color(
                                   ((course.title.hashCode + 1).abs() &
                                       0xFFFFFF),
-                                ).withOpacity(0.7).withValues(alpha: 0.7),
+                                ).withValues(alpha: 0.7).withValues(alpha: 0.7),
                               ],
                             ),
                           ),
@@ -351,7 +352,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                     Container(
                                       padding: const EdgeInsets.all(6),
                                       decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.3),
+                                        color: Colors.white.withValues(alpha: 0.3),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Icon(
@@ -417,7 +418,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                     borderRadius: BorderRadius.circular(16),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.orange.withOpacity(0.3),
+                                        color: Colors.orange.withValues(alpha: 0.3),
                                         blurRadius: 10,
                                         offset: const Offset(0, 4),
                                       ),
@@ -456,9 +457,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                               'Get your certificate now',
                                               style: GoogleFonts.outfit(
                                                 fontSize: 12,
-                                                color: Colors.white.withOpacity(
-                                                  0.9,
-                                                ),
+                                                color: Colors.white.withValues(alpha: 0.9),
                                               ),
                                             ),
                                           ],
@@ -558,7 +557,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.06),
+                              color: Colors.black.withValues(alpha: 0.06),
                               blurRadius: 20,
                               offset: const Offset(0, 4),
                             ),
@@ -746,7 +745,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 20,
                     offset: const Offset(0, -5),
                   ),
@@ -797,7 +796,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 24),
@@ -837,7 +836,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -856,7 +855,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.primaryColor.withOpacity(0.3),
+                color: AppTheme.primaryColor.withValues(alpha: 0.3),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -934,13 +933,13 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppTheme.primaryColor.withOpacity(0.05),
-                    AppTheme.secondaryColor.withOpacity(0.03),
+                    AppTheme.primaryColor.withValues(alpha: 0.05),
+                    AppTheme.secondaryColor.withValues(alpha: 0.03),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
                 ),
               ),
               child: Column(
@@ -1003,7 +1002,7 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: _getLectureColor(lecture.type).withOpacity(0.1),
+                      color: _getLectureColor(lecture.type).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(

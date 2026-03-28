@@ -253,7 +253,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
             colors: [
               AppTheme.primaryColor,
               AppTheme.secondaryColor,
-              AppTheme.accentColor.withOpacity(0.8),
+              AppTheme.accentColor.withValues(alpha: 0.8),
             ],
           ),
         ),
@@ -272,7 +272,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
+                        color: Colors.black.withValues(alpha: 0.2),
                         blurRadius: 20,
                         offset: const Offset(0, 4),
                       ),
@@ -318,7 +318,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                     style: GoogleFonts.outfit(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       fontStyle: FontStyle.italic,
                     ),
                     textAlign: TextAlign.center,
@@ -334,9 +334,9 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
+                    color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withOpacity(0.3)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
                   ),
                   child: Text(
                     'Recruiter',
@@ -355,7 +355,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                     description,
                     style: GoogleFonts.outfit(
                       fontSize: 14,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                     ),
                     textAlign: TextAlign.center,
                     maxLines: 3,
@@ -393,9 +393,9 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
+                      color: Colors.white.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withOpacity(0.2)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -405,7 +405,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                           style: GoogleFonts.outfit(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.8),
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -420,7 +420,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
@@ -445,9 +445,9 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
+                      color: Colors.white.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withOpacity(0.2)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,7 +457,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                           style: GoogleFonts.outfit(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white.withOpacity(0.8),
+                            color: Colors.white.withValues(alpha: 0.8),
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -472,7 +472,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
@@ -501,7 +501,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: Colors.white.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -602,7 +602,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -616,7 +616,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: statusColor.withOpacity(0.1),
+              color: statusColor.withValues(alpha: 0.1),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(12),
               ),
@@ -824,7 +824,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: themeColor.withOpacity(0.1),
+            color: themeColor.withValues(alpha: 0.1),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -848,7 +848,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [themeColor.withOpacity(0.8), themeColor],
+                        colors: [themeColor.withValues(alpha: 0.8), themeColor],
                       ),
                     ),
                     child: Stack(
@@ -859,14 +859,14 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                           child: Icon(
                             Icons.school_rounded,
                             size: 80, // Smaller background icon
-                            color: Colors.white.withOpacity(0.1),
+                            color: Colors.white.withValues(alpha: 0.1),
                           ),
                         ),
                         Center(
                           child: Icon(
                             Icons.auto_stories_rounded,
                             size: 32, // Smaller main icon
-                            color: Colors.white.withOpacity(0.95),
+                            color: Colors.white.withValues(alpha: 0.95),
                           ),
                         ),
                       ],
@@ -883,10 +883,10 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.3),
+                          color: Colors.black.withValues(alpha: 0.3),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                           ),
                         ),
                         child: Text(
@@ -923,7 +923,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: themeColor.withOpacity(0.1),
+                          color: themeColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -1044,7 +1044,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1058,7 +1058,7 @@ class _RecruiterProfileViewState extends State<RecruiterProfileView>
             children: [
               CircleAvatar(
                 radius: 16, // Smaller avatar
-                backgroundColor: Colors.green.withOpacity(0.1),
+                backgroundColor: Colors.green.withValues(alpha: 0.1),
                 backgroundImage: companyLogo != null && companyLogo.isNotEmpty
                     ? NetworkImage(companyLogo)
                     : null,

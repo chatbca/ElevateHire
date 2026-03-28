@@ -245,7 +245,7 @@ class _PlacementAnalyticsScreenState
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20),
+              BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20),
             ],
           ),
           child: Row(
@@ -253,7 +253,7 @@ class _PlacementAnalyticsScreenState
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: (stat['color'] as Color).withOpacity(0.1),
+                  color: (stat['color'] as Color).withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(
@@ -299,7 +299,7 @@ class _PlacementAnalyticsScreenState
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20),
         ],
       ),
       child: Column(
@@ -369,7 +369,7 @@ class _PlacementAnalyticsScreenState
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20),
         ],
       ),
       child: Column(
@@ -444,7 +444,7 @@ class _PlacementAnalyticsScreenState
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 20),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20),
         ],
       ),
       child: Column(

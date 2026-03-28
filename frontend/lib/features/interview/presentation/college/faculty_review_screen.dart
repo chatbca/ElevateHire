@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/utils/logger_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -46,7 +47,7 @@ class _FacultyReviewScreenState extends ConsumerState<FacultyReviewScreen> {
       await _videoController.initialize();
       if (mounted) setState(() {});
     } catch (e) {
-      debugPrint("Error loading video review: $e");
+      LoggerService.error("Error loading video review", e);
     }
   }
 

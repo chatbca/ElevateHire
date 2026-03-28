@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../../data/college_repository.dart';
+import '../../../../../core/utils/logger_service.dart';
 
 class StudentManagementDebug extends ConsumerStatefulWidget {
   const StudentManagementDebug({super.key});
@@ -52,19 +53,19 @@ class _StudentManagementDebugState extends ConsumerState<StudentManagementDebug>
         return;
       }
 
-      print('DEBUG: College ID: ${college['id']}');
+      LoggerService.debug('College ID: ${college['id']}');
 
       // Get students directly
       final students = await repository.getStudents(collegeId: college['id']);
       
-      print('DEBUG: Found ${students.length} students');
+      LoggerService.debug('Found ${students.length} students');
       
       setState(() {
         _students = students;
         _isLoading = false;
       });
     } catch (e) {
-      print('DEBUG: Error loading students: $e');
+      LoggerService.error('Error loading students', e);
       setState(() {
         _error = e.toString();
         _isLoading = false;

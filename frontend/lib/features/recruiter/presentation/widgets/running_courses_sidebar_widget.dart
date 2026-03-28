@@ -17,7 +17,7 @@ class RunningCoursesSidebarWidget extends ConsumerWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 20,
             offset: const Offset(0, 4),
           ),
@@ -89,7 +89,7 @@ class RunningCoursesSidebarWidget extends ConsumerWidget {
                           gradient: LinearGradient(
                             colors: [
                               categoryColor,
-                              categoryColor.withOpacity(0.7),
+                              categoryColor.withValues(alpha: 0.7),
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -132,7 +132,7 @@ class RunningCoursesSidebarWidget extends ConsumerWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: categoryColor.withOpacity(0.1),
+                                color: categoryColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(

@@ -4,6 +4,7 @@ import '../domain/aptitude_question.dart';
 import '../domain/aptitude_test.dart';
 import '../domain/test_assignment.dart';
 import '../domain/test_attempt.dart';
+import '../../../core/utils/logger_service.dart';
 
 class AptitudeRepository {
   final SupabaseClient _supabase;
@@ -129,11 +130,11 @@ class AptitudeRepository {
           .select('assignment_id, score, percentage, status')
           .eq('student_id', userId);
 
-      print(
-        'DEBUG: Fetched ${myAttemptsResponse.length} attempts for user $userId',
+      LoggerService.debug(
+        'Fetched ${myAttemptsResponse.length} attempts for user $userId',
       );
       if (myAttemptsResponse.isNotEmpty) {
-        print('DEBUG: First attempt sample: ${myAttemptsResponse.first}');
+        LoggerService.debug('First attempt sample: ${myAttemptsResponse.first}');
       }
 
       final myAttempts = (myAttemptsResponse as List)
@@ -150,7 +151,7 @@ class AptitudeRepository {
         final attempt = myAttempts[assignmentId];
 
         if (attempt != null) {
-          print('DEBUG: Found attempt for assignment $assignmentId: $attempt');
+          LoggerService.debug('Found attempt for assignment $assignmentId: $attempt');
         }
 
         return TestAssignment.fromJson({
@@ -167,7 +168,7 @@ class AptitudeRepository {
 
       return assignments;
     } catch (e) {
-      print('Error fetching assignments: $e');
+      LoggerService.error('Error fetching assignments', e);
       throw Exception('Failed to fetch assignments: $e');
     }
   }

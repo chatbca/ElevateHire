@@ -9,6 +9,8 @@ part 'job_application.g.dart';
 
 @freezed
 class JobApplication with _$JobApplication {
+  const JobApplication._();
+
   const factory JobApplication({
     required String id,
     @JsonKey(name: 'job_id') required String jobId,

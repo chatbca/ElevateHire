@@ -114,7 +114,7 @@ class ResumeCanvas extends ConsumerWidget {
         Expanded(
           flex: 3,
           child: Container(
-            color: project.design.primaryColor.withOpacity(0.05),
+            color: project.design.primaryColor.withValues(alpha: 0.05),
             padding: EdgeInsets.all(project.design.pageMargin),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -278,7 +278,7 @@ class _SectionTitle extends StatelessWidget {
           height: 0.5,
           color: isClassic
               ? Colors.black
-              : design.secondaryColor.withOpacity(0.5),
+              : design.secondaryColor.withValues(alpha: 0.5),
         ),
       ],
     );
@@ -322,7 +322,7 @@ class _HeaderWidget extends StatelessWidget {
                 child: CircleAvatar(
                   radius: 40,
                   backgroundImage: imageProvider,
-                  backgroundColor: design.primaryColor.withOpacity(0.1),
+                  backgroundColor: design.primaryColor.withValues(alpha: 0.1),
                 ),
               ),
             Flexible(
@@ -547,7 +547,7 @@ class _SkillsWidget extends StatelessWidget {
                       fontFamily: design.fontParam,
                     ),
                   ),
-                  backgroundColor: design.primaryColor.withOpacity(0.1),
+                  backgroundColor: design.primaryColor.withValues(alpha: 0.1),
                   side: BorderSide.none,
                   padding: EdgeInsets.zero,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

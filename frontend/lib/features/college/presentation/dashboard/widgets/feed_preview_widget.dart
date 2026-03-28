@@ -57,18 +57,18 @@ class _FeedPreviewWidgetState extends State<FeedPreviewWidget> {
           end: Alignment.bottomRight,
           colors: [
             Colors.white,
-            AppTheme.primaryColor.withOpacity(0.02), // Very subtle tint
+            AppTheme.primaryColor.withValues(alpha: 0.02), // Very subtle tint
           ],
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.08),
+            color: AppTheme.primaryColor.withValues(alpha: 0.08),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
         ],
-        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.1)),
+        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

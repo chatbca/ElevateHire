@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'college_repository.dart';
 import '../../recruiter/data/recruiter_repository.dart';
+import '../../../../core/utils/logger_service.dart';
 
 // Repository Provider
 final collegeRepositoryProvider = Provider<CollegeRepository>((ref) {
@@ -15,15 +16,15 @@ final currentCollegeProvider = FutureProvider<Map<String, dynamic>?>((
   final repository = ref.watch(collegeRepositoryProvider);
   final currentUser = Supabase.instance.client.auth.currentUser;
 
-  print('CurrentCollegeProvider - User: ${currentUser?.id}');
+  LoggerService.debug('CurrentCollegeProvider - User: ${currentUser?.id}');
 
   if (currentUser == null) {
-    print('CurrentCollegeProvider - No user, returning null');
+    LoggerService.debug('CurrentCollegeProvider - No user, returning null');
     return null;
   }
 
   final result = await repository.getOrganizationByUserId(currentUser.id);
-  print(
+  LoggerService.info(
     'CurrentCollegeProvider - College: ${result?['id']} (${result?['name']})',
   );
 
@@ -124,13 +125,13 @@ final studentsProvider =
       ref,
       collegeId,
     ) async {
-      print('StudentsProvider called for college: $collegeId');
+      LoggerService.debug('StudentsProvider called for college: $collegeId');
 
       final repository = ref.watch(collegeRepositoryProvider);
 
       final result = await repository.getStudents(collegeId: collegeId);
 
-      print('StudentsProvider - Returning ${result.length} students');
+      LoggerService.debug('StudentsProvider - Returning ${result.length} students');
       return result;
     });
 

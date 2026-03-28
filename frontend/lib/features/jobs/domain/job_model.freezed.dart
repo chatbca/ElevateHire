@@ -283,7 +283,7 @@ class __$$JobImplCopyWithImpl<$Res> extends _$JobCopyWithImpl<$Res, _$JobImpl>
 
 /// @nodoc
 @JsonSerializable()
-class _$JobImpl implements _Job {
+class _$JobImpl extends _Job {
   const _$JobImpl({
     required this.id,
     @JsonKey(name: 'recruiter_id') required this.recruiterId,
@@ -301,7 +301,8 @@ class _$JobImpl implements _Job {
     final List<String>? screeningQuestions,
     final Map<String, dynamic>? organization,
   }) : _screeningQuestions = screeningQuestions,
-       _organization = organization;
+       _organization = organization,
+       super._();
 
   factory _$JobImpl.fromJson(Map<String, dynamic> json) =>
       _$$JobImplFromJson(json);
@@ -433,7 +434,7 @@ class _$JobImpl implements _Job {
   }
 }
 
-abstract class _Job implements Job {
+abstract class _Job extends Job {
   const factory _Job({
     required final String id,
     @JsonKey(name: 'recruiter_id') required final String recruiterId,
@@ -451,6 +452,7 @@ abstract class _Job implements Job {
     final List<String>? screeningQuestions,
     final Map<String, dynamic>? organization,
   }) = _$JobImpl;
+  const _Job._() : super._();
 
   factory _Job.fromJson(Map<String, dynamic> json) = _$JobImpl.fromJson;
 

@@ -198,7 +198,7 @@ class _AddCertificationDialogState
 
             // Use simple text-only dropdown to avoid layout issues
             return DropdownButtonFormField<String>(
-              initialValue: _selectedProviderId,
+              value: _selectedProviderId,
               decoration: InputDecoration(
                 hintText: 'Select certification provider',
                 border: OutlineInputBorder(

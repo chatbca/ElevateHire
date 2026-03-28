@@ -252,7 +252,7 @@ class _AssessmentTakingScreenState
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, -5),
                 ),
@@ -397,7 +397,7 @@ class _AssessmentTakingScreenState
                     ),
                     borderRadius: BorderRadius.circular(12),
                     color: isSelected
-                        ? AppTheme.primaryColor.withOpacity(0.05)
+                        ? AppTheme.primaryColor.withValues(alpha: 0.05)
                         : Colors.white,
                   ),
                   child: Row(
@@ -451,7 +451,7 @@ class _AssessmentTakingScreenState
                     ),
                     borderRadius: BorderRadius.circular(12),
                     color: isSelected
-                        ? AppTheme.primaryColor.withOpacity(0.05)
+                        ? AppTheme.primaryColor.withValues(alpha: 0.05)
                         : Colors.white,
                   ),
                   child: Text(val),

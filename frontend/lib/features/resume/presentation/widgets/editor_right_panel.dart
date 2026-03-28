@@ -101,6 +101,7 @@ class _HeaderForm extends StatelessWidget {
     return Column(
       children: [
         _Input(
+          key: ValueKey('${section.id}_fullName'),
           label: 'Full Name',
           value: section.fullName,
           onChanged: (v) {
@@ -110,6 +111,7 @@ class _HeaderForm extends StatelessWidget {
           },
         ),
         _Input(
+          key: ValueKey('${section.id}_email'),
           label: 'Email',
           value: section.email,
           onChanged: (v) {
@@ -119,6 +121,7 @@ class _HeaderForm extends StatelessWidget {
           },
         ),
         _Input(
+          key: ValueKey('${section.id}_phone'),
           label: 'Phone',
           value: section.phone,
           onChanged: (v) {
@@ -128,6 +131,7 @@ class _HeaderForm extends StatelessWidget {
           },
         ),
         _Input(
+          key: ValueKey('${section.id}_location'),
           label: 'Location',
           value: section.location ?? '',
           onChanged: (v) {
@@ -137,6 +141,7 @@ class _HeaderForm extends StatelessWidget {
           },
         ),
         _Input(
+          key: ValueKey('${section.id}_linkedin'),
           label: 'LinkedIn',
           value: section.linkedin ?? '',
           onChanged: (v) {
@@ -146,6 +151,7 @@ class _HeaderForm extends StatelessWidget {
           },
         ),
         _Input(
+          key: ValueKey('${section.id}_portfolio'),
           label: 'Portfolio',
           value: section.portfolio ?? '',
           onChanged: (v) {
@@ -155,6 +161,7 @@ class _HeaderForm extends StatelessWidget {
           },
         ),
         _Input(
+          key: ValueKey('${section.id}_photoUrl'),
           label: 'Photo URL',
           value: section.photoUrl ?? '',
           onChanged: (v) {
@@ -223,6 +230,7 @@ class _SummaryForm extends StatelessWidget {
     return Column(
       children: [
         TextFormField(
+          key: ValueKey(section.id),
           initialValue: section.text,
           maxLines: 8,
           decoration: const InputDecoration(
@@ -864,17 +872,20 @@ class _Input extends StatelessWidget {
   final Function(String) onChanged;
 
   const _Input({
+    super.key,
     required this.label,
     required this.value,
     required this.onChanged,
     this.maxLines = 1,
   });
 
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
+        key: key,
         initialValue: value,
         maxLines: maxLines,
         decoration: InputDecoration(

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'logger_service.dart';
 
 class IdentityHelper {
   static final SupabaseClient _supabase = Supabase.instance.client;
@@ -71,7 +72,7 @@ class IdentityHelper {
             continue;
           }
         } catch (e) {
-          debugPrint('Error enhancing user $userId: $e');
+          LoggerService.error('Error enhancing user $userId', e);
         }
       }
       enhancedUsers.add(user);

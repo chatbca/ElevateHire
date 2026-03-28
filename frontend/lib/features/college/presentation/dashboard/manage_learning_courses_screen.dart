@@ -141,7 +141,7 @@ class _ManageLearningCoursesScreenState
                           Container(
                             padding: const EdgeInsets.all(32),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withOpacity(0.1),
+                              color: AppTheme.primaryColor.withValues(alpha: 0.1),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
@@ -245,7 +245,7 @@ class _ManageLearningCoursesScreenState
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 15,
                 offset: const Offset(0, 4),
               ),
@@ -267,10 +267,10 @@ class _ManageLearningCoursesScreenState
                     colors: [
                       Color(
                         (course.title.hashCode * 0xFFFFFF).toInt(),
-                      ).withOpacity(0.7),
+                      ).withValues(alpha: 0.7),
                       Color(
                         ((course.title.hashCode + 1) * 0xFFFFFF).toInt(),
-                      ).withOpacity(0.5),
+                      ).withValues(alpha: 0.5),
                     ],
                   ),
                 ),
@@ -283,7 +283,7 @@ class _ManageLearningCoursesScreenState
                       child: Icon(
                         Icons.school_outlined,
                         size: 100,
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                       ),
                     ),
                     // Top right menu
@@ -294,7 +294,7 @@ class _ManageLearningCoursesScreenState
                         icon: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(Icons.more_vert, size: 20),
@@ -362,7 +362,7 @@ class _ManageLearningCoursesScreenState
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.9),
+                          color: Colors.white.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -440,7 +440,7 @@ class _ManageLearningCoursesScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppTheme.primaryColor.withOpacity(0.1),
+        color: AppTheme.primaryColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -473,7 +473,7 @@ class _ManageLearningCoursesScreenState
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -495,10 +495,10 @@ class _ManageLearningCoursesScreenState
               colors: [
                 Color(
                   (course.title.hashCode * 0xFFFFFF).toInt(),
-                ).withOpacity(0.7),
+                ).withValues(alpha: 0.7),
                 Color(
                   ((course.title.hashCode + 1) * 0xFFFFFF).toInt(),
-                ).withOpacity(0.5),
+                ).withValues(alpha: 0.5),
               ],
             ),
           ),
@@ -698,9 +698,7 @@ class _ManageLearningCoursesScreenState
                               skill,
                               style: GoogleFonts.outfit(fontSize: 11),
                             ),
-                            backgroundColor: AppTheme.primaryColor.withOpacity(
-                              0.1,
-                            ),
+                            backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                           ),
                         )
                         .toList(),

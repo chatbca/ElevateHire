@@ -1,5 +1,6 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/logger_service.dart';
 
 final landingStatsProvider = FutureProvider<Map<String, int>>((ref) async {
   final supabase = Supabase.instance.client;
@@ -9,6 +10,7 @@ final landingStatsProvider = FutureProvider<Map<String, int>>((ref) async {
 
     if (response is List && response.isNotEmpty) {
       final data = response.first as Map<String, dynamic>;
+      LoggerService.debug('landingStatsProvider - Fetched stats successfully');
       return {
         'total_students': data['total_students'] as int? ?? 0,
         'total_colleges': data['total_colleges'] as int? ?? 0,
@@ -17,7 +19,7 @@ final landingStatsProvider = FutureProvider<Map<String, int>>((ref) async {
       };
     }
   } catch (e) {
-    print('Error fetching public stats: $e');
+    LoggerService.error('Error fetching public stats', e);
     // Return zeros if failed, so users know something is wrong
     return {
       'total_students': 0,
@@ -42,10 +44,11 @@ final landingFeedProvider =
       try {
         final response = await supabase.rpc('get_public_feed');
         if (response is List) {
+          LoggerService.debug('landingFeedProvider - Fetched ${response.length} items');
           return List<Map<String, dynamic>>.from(response);
         }
       } catch (e) {
-        print('Error fetching public feed: $e');
+        LoggerService.error('Error fetching public feed', e);
         // Return empty list on error
         return [];
       }
@@ -63,7 +66,7 @@ final growthStatsProvider =
           return List<Map<String, dynamic>>.from(response);
         }
       } catch (e) {
-        print('Error fetching growth stats: $e');
+        LoggerService.error('Error fetching growth stats', e);
         return [];
       }
 

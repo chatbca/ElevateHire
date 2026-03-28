@@ -139,12 +139,12 @@ class _ApplicationTimelineScreenState
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                AppTheme.primaryColor.withOpacity(0.1),
-                Colors.purple.withOpacity(0.05),
+                AppTheme.primaryColor.withValues(alpha: 0.1),
+                Colors.purple.withValues(alpha: 0.05),
               ],
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+            border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,7 +237,7 @@ class _ApplicationTimelineScreenState
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: textColor.withOpacity(0.3)),
+        border: Border.all(color: textColor.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -261,7 +261,7 @@ class _ApplicationTimelineScreenState
                     subMessage,
                     style: GoogleFonts.outfit(
                       fontSize: 13,
-                      color: textColor.withOpacity(0.8),
+                      color: textColor.withValues(alpha: 0.8),
                     ),
                   ),
                 ],
@@ -289,9 +289,9 @@ class _ApplicationTimelineScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -459,12 +459,12 @@ class _ApplicationTimelineScreenState
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isCurrent
-                    ? AppTheme.primaryColor.withOpacity(0.05)
+                    ? AppTheme.primaryColor.withValues(alpha: 0.05)
                     : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: isCurrent
-                      ? AppTheme.primaryColor.withOpacity(0.3)
+                      ? AppTheme.primaryColor.withValues(alpha: 0.3)
                       : Colors.grey[200]!,
                 ),
               ),
@@ -573,12 +573,12 @@ class _ApplicationTimelineScreenState
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.green.withOpacity(0.1),
-            Colors.teal.withOpacity(0.05),
+            Colors.green.withValues(alpha: 0.1),
+            Colors.teal.withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.green.withOpacity(0.3)),
+        border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -588,7 +588,7 @@ class _ApplicationTimelineScreenState
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.2),
+                  color: Colors.green.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(

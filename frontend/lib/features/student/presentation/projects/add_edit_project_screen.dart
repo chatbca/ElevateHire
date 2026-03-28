@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/logger_service.dart';
 
 class AddEditProjectScreen extends StatefulWidget {
   final Map<String, dynamic>? project;
@@ -189,9 +190,9 @@ class _AddEditProjectScreenState extends State<AddEditProjectScreen> {
 
       return postResponse['id'];
     } catch (e) {
-      print('Error creating feed post: $e');
-      return null;
+      LoggerService.error('Error creating feed post', e);
     }
+    return null;
   }
 
   Future<void> _saveProject({bool postToFeed = false}) async {

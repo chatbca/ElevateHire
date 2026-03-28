@@ -324,19 +324,19 @@ class _HoverNavItemState extends State<_HoverNavItem> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          AppTheme.primaryColor.withOpacity(0.15),
-                          AppTheme.primaryColor.withOpacity(0.08),
+                          AppTheme.primaryColor.withValues(alpha: 0.15),
+                          AppTheme.primaryColor.withValues(alpha: 0.08),
                         ],
                       )
                     : null,
                 color: !widget.isSelected && _isHovering
-                    ? Colors.grey.withOpacity(0.05)
+                    ? Colors.grey.withValues(alpha: 0.05)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: widget.isSelected
                     ? [
                         BoxShadow(
-                          color: AppTheme.primaryColor.withOpacity(0.2),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.2),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -395,7 +395,7 @@ class _HoverNavItemState extends State<_HoverNavItem> {
                           Icon(
                                 Icons.bolt_rounded,
                                 size: 14,
-                                color: AppTheme.primaryColor.withOpacity(0.5),
+                                color: AppTheme.primaryColor.withValues(alpha: 0.5),
                               )
                               .animate(onPlay: (c) => c.repeat())
                               .fade(duration: 1000.ms)

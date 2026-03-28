@@ -301,12 +301,12 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF6A11CB).withOpacity(0.1),
+          color: const Color(0xFF6A11CB).withValues(alpha: 0.1),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6A11CB).withOpacity(0.05),
+            color: const Color(0xFF6A11CB).withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -446,10 +446,10 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
           stops: const [0.0, 0.7, 1.0],
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.withOpacity(0.1), width: 1),
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.1), width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -474,7 +474,7 @@ class _SocialFeedPanelState extends ConsumerState<SocialFeedPanel> {
                                       author['role'] == 'recruiter'
                                   ? Colors.orange
                                   : AppTheme.primaryColor)
-                              .withOpacity(0.1),
+                              .withValues(alpha: 0.1),
                       backgroundImage:
                           (author['role'] == 'admin' ||
                                   author['role'] == 'college_admin' ||
@@ -1253,7 +1253,7 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> {
                             CircleAvatar(
                               radius: 16,
                               backgroundColor: isOfficial
-                                  ? AppTheme.primaryColor.withOpacity(0.1)
+                                  ? AppTheme.primaryColor.withValues(alpha: 0.1)
                                   : null,
                               backgroundImage: avatarUrl != null
                                   ? NetworkImage(avatarUrl)

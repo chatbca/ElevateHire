@@ -5,6 +5,8 @@ part 'job_model.g.dart';
 
 @freezed
 class Job with _$Job {
+  const Job._();
+
   const factory Job({
     required String id,
     @JsonKey(name: 'recruiter_id') required String recruiterId,

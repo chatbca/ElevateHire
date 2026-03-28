@@ -137,7 +137,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen>
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF8B5CF6).withOpacity(0.3),
+            color: const Color(0xFF8B5CF6).withValues(alpha: 0.3),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -154,7 +154,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen>
                 children: [
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: IconButton(
@@ -182,7 +182,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen>
                           'Choose a category to start practicing',
                           style: GoogleFonts.poppins(
                             fontSize: isMobile ? 12 : 14,
-                            color: Colors.white.withOpacity(0.9),
+                            color: Colors.white.withValues(alpha: 0.9),
                           ),
                         ),
                       ],
@@ -204,7 +204,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen>
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withValues(alpha: 0.1),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -242,7 +242,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen>
                 controller: _tabController,
                 isScrollable: true,
                 labelColor: Colors.white,
-                unselectedLabelColor: Colors.white.withOpacity(0.6),
+                unselectedLabelColor: Colors.white.withValues(alpha: 0.6),
                 labelStyle: GoogleFonts.poppins(
                   fontSize: isMobile ? 13 : 14,
                   fontWeight: FontWeight.w600,
@@ -251,7 +251,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen>
                   fontSize: isMobile ? 13 : 14,
                 ),
                 indicator: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 indicatorPadding: const EdgeInsets.symmetric(
@@ -437,7 +437,7 @@ class _QuestionList extends ConsumerWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: color.withOpacity(0.2), width: 2),
+        side: BorderSide(color: color.withValues(alpha: 0.2), width: 2),
       ),
       child: InkWell(
         onTap: () {
@@ -466,7 +466,7 @@ class _QuestionList extends ConsumerWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [color.withOpacity(0.05), Colors.white],
+              colors: [color.withValues(alpha: 0.05), Colors.white],
             ),
             borderRadius: BorderRadius.circular(20),
           ),
@@ -481,12 +481,12 @@ class _QuestionList extends ConsumerWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [color, color.withOpacity(0.7)],
+                    colors: [color, color.withValues(alpha: 0.7)],
                   ),
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
-                      color: color.withOpacity(0.3),
+                      color: color.withValues(alpha: 0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -555,7 +555,7 @@ class _QuestionList extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(Icons.arrow_forward_ios, size: 16, color: color),
@@ -575,9 +575,9 @@ class _QuestionList extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3), width: 1.5),
+        border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

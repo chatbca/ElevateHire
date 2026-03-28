@@ -21,18 +21,18 @@ class CollegeRunningCoursesPanel extends ConsumerWidget {
           end: Alignment.bottomRight,
           colors: [
             Colors.white,
-            AppTheme.secondaryColor.withOpacity(0.02), // Very subtle tint
+            AppTheme.secondaryColor.withValues(alpha: 0.02), // Very subtle tint
           ],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.secondaryColor.withOpacity(0.08),
+            color: AppTheme.secondaryColor.withValues(alpha: 0.08),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
         ],
-        border: Border.all(color: AppTheme.secondaryColor.withOpacity(0.1)),
+        border: Border.all(color: AppTheme.secondaryColor.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +141,7 @@ class CollegeRunningCoursesPanel extends ConsumerWidget {
         width: 48,
         height: 48,
         decoration: BoxDecoration(
-          color: AppTheme.primaryColor.withOpacity(0.08),
+          color: AppTheme.primaryColor.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Center(
@@ -172,7 +172,7 @@ class CollegeRunningCoursesPanel extends ConsumerWidget {
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.green.withOpacity(0.1),
+          color: Colors.green.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(

@@ -5,6 +5,8 @@ part 'offer.g.dart';
 
 @freezed
 class Offer with _$Offer {
+  const Offer._();
+
   const factory Offer({
     required String id,
     @JsonKey(name: 'application_id') required String applicationId,

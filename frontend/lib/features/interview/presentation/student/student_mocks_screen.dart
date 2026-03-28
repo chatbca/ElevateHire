@@ -58,7 +58,7 @@ class _StudentMocksScreenState extends ConsumerState<StudentMocksScreen>
               borderRadius: BorderRadius.circular(25),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
+                  color: Colors.black.withValues(alpha: 0.03),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -224,10 +224,10 @@ class _AvailableMocksList extends ConsumerWidget {
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: gradient[0].withOpacity(0.1),
+                                    color: gradient[0].withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
-                                      color: gradient[0].withOpacity(0.3),
+                                      color: gradient[0].withValues(alpha: 0.3),
                                     ),
                                   ),
                                   child: Row(
@@ -373,7 +373,7 @@ class _MockHistoryList extends ConsumerWidget {
                     leading: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withOpacity(0.1),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(

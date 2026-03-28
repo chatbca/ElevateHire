@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/utils/logger_service.dart';
 import '../domain/analytics_models.dart';
 
 class CollegeAnalyticsRepository {
@@ -8,10 +9,10 @@ class CollegeAnalyticsRepository {
 
   /// Get overall college analytics
   Future<CollegeAnalytics> getCollegeAnalytics(String organizationId) async {
-    print('AnalyticsRepo: Fetching for org $organizationId');
+    LoggerService.debug('AnalyticsRepo: Fetching for org $organizationId');
     try {
       // 1. Basic Stats
-      print('AnalyticsRepo: Step 1 - Dashboard count');
+      LoggerService.debug('AnalyticsRepo: Step 1 - Dashboard count');
       final countResp = await _client
           .rpc(
             'get_dashboard_student_count',
@@ -19,11 +20,11 @@ class CollegeAnalyticsRepository {
           )
           .timeout(const Duration(seconds: 10));
       final totalStudents = countResp as int? ?? 0;
-      print('AnalyticsRepo: Step 1 complete. Students: $totalStudents');
+      LoggerService.debug('AnalyticsRepo: Step 1 complete. Students: $totalStudents');
 
       int activeStudents = 0;
       try {
-        print('AnalyticsRepo: Step 1b - Active count (Lecture progress)');
+        LoggerService.debug('AnalyticsRepo: Step 1b - Active count (Lecture progress)');
         final activeStudentsResp = await _client
             .rpc(
               'get_active_students_count',
@@ -37,7 +38,7 @@ class CollegeAnalyticsRepository {
 
         // Broaden active check if lecture activity is low
         if (activeStudents == 0) {
-          print('AnalyticsRepo: Step 1c - Broadening active search');
+          LoggerService.debug('AnalyticsRepo: Step 1c - Broadening active search');
           // Check for students who applied for jobs or attempted mocks recently
           final activeProfilesResp = await _client
               .from('profiles')
@@ -56,13 +57,13 @@ class CollegeAnalyticsRepository {
                 .length; // Fallback to a percentage of total or similar
           }
         }
-        print('AnalyticsRepo: Step 1b complete. Active: $activeStudents');
+        LoggerService.debug('AnalyticsRepo: Step 1b complete. Active: $activeStudents');
       } catch (e) {
-        print('AnalyticsRepo: Optional Step 1b Error: $e');
+        LoggerService.error('AnalyticsRepo: Optional Step 1b Error: $e');
       }
 
       // 2. Connections
-      print('AnalyticsRepo: Step 2 - Connections/Admins');
+      LoggerService.debug('AnalyticsRepo: Step 2 - Connections/Admins');
       final adminsResp = await _client
           .from('profiles')
           .select('id')
@@ -73,12 +74,12 @@ class CollegeAnalyticsRepository {
       final adminIds = (adminsResp as List)
           .map((a) => a['id'] as String)
           .toList();
-      print('AnalyticsRepo: Step 2 - Found ${adminIds.length} admins');
+      LoggerService.debug('AnalyticsRepo: Step 2 - Found ${adminIds.length} admins');
 
       int connectedCompanies = 0;
       int pendingRequests = 0;
       if (adminIds.isNotEmpty) {
-        print('AnalyticsRepo: Step 2b - Fetching connection details');
+        LoggerService.debug('AnalyticsRepo: Step 2b - Fetching connection details');
         final allConnections = await _client
             .from('connections')
             .select('status, requester_id, receiver_id')
@@ -99,13 +100,13 @@ class CollegeAnalyticsRepository {
                   c['status'] == 'pending',
             )
             .length;
-        print(
+        LoggerService.debug(
           'AnalyticsRepo: Step 2b complete. Companies: $connectedCompanies',
         );
       }
 
       // 3. Selection & Mock Interview stats
-      print('AnalyticsRepo: Step 3 - Selections/Mock stats');
+      LoggerService.debug('AnalyticsRepo: Step 3 - Selections/Mock stats');
       int studentsSelected = 0;
       List<EnrollmentTrend> enrollmentTrends = [];
 
@@ -119,7 +120,7 @@ class CollegeAnalyticsRepository {
 
         final selectionsList = selectionsResp as List;
         studentsSelected = selectionsList.length;
-        print('AnalyticsRepo: Step 3a complete. Selected: $studentsSelected');
+        LoggerService.debug('AnalyticsRepo: Step 3a complete. Selected: $studentsSelected');
 
         final Map<String, int> dailyActivity = {};
         final startDate = DateTime.now().subtract(const Duration(days: 365));
@@ -131,7 +132,7 @@ class CollegeAnalyticsRepository {
           String timestampColumn,
         ) async {
           try {
-            print('AnalyticsRepo: Fetching daily activity from $table');
+            LoggerService.debug('AnalyticsRepo: Fetching daily activity from $table');
             final resp = await _client
                 .from(table)
                 .select(
@@ -142,7 +143,7 @@ class CollegeAnalyticsRepository {
                 .timeout(const Duration(seconds: 15));
 
             final data = resp as List;
-            print('AnalyticsRepo: $table returned ${data.length} records');
+            LoggerService.debug('AnalyticsRepo: $table returned ${data.length} records');
 
             for (var item in data) {
               final createdAtStr = item[timestampColumn] ?? '';
@@ -155,7 +156,7 @@ class CollegeAnalyticsRepository {
               }
             }
           } catch (e) {
-            print('AnalyticsRepo: Error fetching from $table: $e');
+            LoggerService.error('AnalyticsRepo: Error fetching from $table', e);
           }
         }
 
@@ -178,11 +179,11 @@ class CollegeAnalyticsRepository {
             ),
           );
         }
-        print(
+        LoggerService.debug(
           'AnalyticsRepo: Step 3a complete. Robust recruitment trends prepared.',
         );
       } catch (e) {
-        print('AnalyticsRepo: Step 3a (Trends) Failed: $e');
+        LoggerService.error('AnalyticsRepo: Step 3a (Trends) Failed', e);
         final now = DateTime.now();
         for (int i = 29; i >= 0; i--) {
           enrollmentTrends.add(
@@ -207,12 +208,12 @@ class CollegeAnalyticsRepository {
           .where((id) => id != null)
           .toSet()
           .length;
-      print(
+      LoggerService.debug(
         'AnalyticsRepo: Step 3b complete. Mock attempts: $mockInterviewsTaken',
       );
 
       // 4. Department Wise Stats
-      print('AnalyticsRepo: Step 4 - Dept Stats');
+      LoggerService.debug('AnalyticsRepo: Step 4 - Dept Stats');
       final deptStatsResp = await _client
           .from('student_profiles')
           .select(
@@ -222,12 +223,12 @@ class CollegeAnalyticsRepository {
           .timeout(const Duration(seconds: 10));
 
       final deptStatsRaw = deptStatsResp as List;
-      print(
+      LoggerService.debug(
         'AnalyticsRepo: Step 4 complete. Found ${deptStatsRaw.length} student records',
       );
 
       // 5. Engagement Stats
-      print('AnalyticsRepo: Step 5 - Engagement Stats');
+      LoggerService.debug('AnalyticsRepo: Step 5 - Engagement Stats');
 
       // Active Assignments
       final assignmentsResp = await _client
@@ -292,7 +293,7 @@ class CollegeAnalyticsRepository {
               : 0.0,
         ),
       ];
-      print('AnalyticsRepo: Step 5 complete. Engagement metrics prepared.');
+      LoggerService.debug('AnalyticsRepo: Step 5 complete. Engagement metrics prepared.');
 
       final studentProfiles = deptStatsResp as List;
       final Map<String, List<Map<String, dynamic>>> deptsMap = {};
@@ -315,7 +316,7 @@ class CollegeAnalyticsRepository {
       }).toList();
 
       // 5. Company Wise Stats
-      print('AnalyticsRepo: Step 5 - Company Placements');
+      LoggerService.debug('AnalyticsRepo: Step 5 - Company Placements');
       final companyInfoResp = await _client
           .from('job_applications')
           .select('''
@@ -332,7 +333,7 @@ class CollegeAnalyticsRepository {
           .timeout(const Duration(seconds: 10));
 
       final apps = companyInfoResp as List;
-      print(
+      LoggerService.debug(
         'AnalyticsRepo: Step 5 complete. Found ${apps.length} application records',
       );
       final Map<String, Map<String, dynamic>> companyStatsMap = {};
@@ -379,7 +380,7 @@ class CollegeAnalyticsRepository {
       }).toList();
 
       // 6. Recent Recruitment Activity
-      print('AnalyticsRepo: Step 6 - Recent Activity (From job_applications)');
+      LoggerService.debug('AnalyticsRepo: Step 6 - Recent Activity (From job_applications)');
       List<StudentPlacementInfo> recentPlacements = [];
       try {
         final recentActivityResp = await _client
@@ -435,11 +436,11 @@ class CollegeAnalyticsRepository {
           );
         }).toList();
       } catch (e) {
-        print('AnalyticsRepo: Error in Step 6 (Recent Activity): $e');
+        LoggerService.error('AnalyticsRepo: Error in Step 6 (Recent Activity): $e');
       }
 
       // 7. Application Funnel calculation
-      print('AnalyticsRepo: Step 7 - Application Funnel');
+      LoggerService.debug('AnalyticsRepo: Step 7 - Application Funnel');
       ApplicationFunnel applicationFunnel = const ApplicationFunnel(
         totalApplied: 0,
         shortlisted: 0,
@@ -475,7 +476,7 @@ class CollegeAnalyticsRepository {
           selected: selectedCount,
         );
       } catch (e) {
-        print('AnalyticsRepo: Error in Step 7 (Funnel): $e');
+        LoggerService.error('AnalyticsRepo: Error in Step 7 (Funnel): $e');
       }
 
       final result = CollegeAnalytics(
@@ -495,10 +496,10 @@ class CollegeAnalyticsRepository {
         totalCollegeCourses: totalCollegeCourses,
         engagementMetrics: engagementMetrics,
       );
-      print('AnalyticsRepo: Fetch complete successfully');
+      LoggerService.debug('AnalyticsRepo: Fetch complete successfully');
       return result;
     } catch (e, stack) {
-      print('AnalyticsRepo: CRITICAL ERROR in getCollegeAnalytics: $e\n$stack');
+      LoggerService.error('AnalyticsRepo: CRITICAL ERROR in getCollegeAnalytics: $e\n$stack');
       rethrow;
     }
   }

@@ -1,4 +1,4 @@
-﻿import 'package:fl_chart/fl_chart.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -122,10 +122,10 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.1),
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(30),
                 border: Border.all(
-                  color: AppTheme.primaryColor.withOpacity(0.2),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
@@ -294,7 +294,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: themeColor.withOpacity(0.15),
+                color: themeColor.withValues(alpha: 0.15),
                 blurRadius: 12,
                 offset: const Offset(0, 6),
               ),
@@ -323,7 +323,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  themeColor.withOpacity(0.8),
+                                  themeColor.withValues(alpha: 0.8),
                                   themeColor,
                                 ],
                               ),
@@ -332,7 +332,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                               child: Icon(
                                 Icons.school_rounded,
                                 size: 48,
-                                color: Colors.white.withOpacity(0.9),
+                                color: Colors.white.withValues(alpha: 0.9),
                               ),
                             ),
                           ),
@@ -343,7 +343,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                             gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [themeColor.withOpacity(0.8), themeColor],
+                              colors: [themeColor.withValues(alpha: 0.8), themeColor],
                             ),
                           ),
                           child: Stack(
@@ -354,14 +354,14 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                                 child: Icon(
                                   Icons.school_rounded,
                                   size: 120,
-                                  color: Colors.white.withOpacity(0.1),
+                                  color: Colors.white.withValues(alpha: 0.1),
                                 ),
                               ),
                               Center(
                                 child: Icon(
                                   Icons.auto_stories_rounded,
                                   size: 48,
-                                  color: Colors.white.withOpacity(0.95),
+                                  color: Colors.white.withValues(alpha: 0.95),
                                 ),
                               ),
                             ],
@@ -378,10 +378,10 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.3),
+                              color: Colors.black.withValues(alpha: 0.3),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                               ),
                             ),
                             child: Text(
@@ -418,7 +418,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: themeColor.withOpacity(0.1),
+                              color: themeColor.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -683,12 +683,12 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, AppTheme.primaryColor.withOpacity(0.05)],
+          colors: [Colors.white, AppTheme.primaryColor.withValues(alpha: 0.05)],
         ),
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.08),
+            color: AppTheme.primaryColor.withValues(alpha: 0.08),
             blurRadius: 40,
             offset: const Offset(0, 20),
           ),
@@ -706,7 +706,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                 width: 200,
                 height: 200,
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.03),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.03),
                   shape: BoxShape.circle,
                 ),
               ),
@@ -762,7 +762,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                                   : 1,
                               getDrawingHorizontalLine: (value) {
                                 return FlLine(
-                                  color: Colors.black.withOpacity(0.03),
+                                  color: Colors.black.withValues(alpha: 0.03),
                                   strokeWidth: 1,
                                 );
                               },
@@ -852,8 +852,8 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                                   show: true,
                                   gradient: LinearGradient(
                                     colors: [
-                                      AppTheme.primaryColor.withOpacity(0.2),
-                                      AppTheme.primaryColor.withOpacity(0),
+                                      AppTheme.primaryColor.withValues(alpha: 0.2),
+                                      AppTheme.primaryColor.withValues(alpha: 0),
                                     ],
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
@@ -864,7 +864,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
                             lineTouchData: LineTouchData(
                               touchTooltipData: LineTouchTooltipData(
                                 getTooltipColor: (touchedSpot) =>
-                                    Colors.black.withOpacity(0.8),
+                                    Colors.black.withValues(alpha: 0.8),
                                 getTooltipItems:
                                     (List<LineBarSpot> touchedBarSpots) {
                                       return touchedBarSpots.map((barSpot) {
@@ -1002,10 +1002,10 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1016,7 +1016,7 @@ class PlatformAnalyticsBoard extends ConsumerWidget {
           Container(
             padding: EdgeInsets.all(isMobile ? 8 : 10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: color, size: isMobile ? 20 : 24),
@@ -1308,7 +1308,7 @@ class _LoadingPlaceholder extends StatelessWidget {
       height: height,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.grey.withOpacity(0.05),
+        color: Colors.grey.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(32),
       ),
       child: const Center(child: CircularProgressIndicator()),

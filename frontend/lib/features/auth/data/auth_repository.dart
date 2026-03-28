@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/utils/logger_service.dart';
 
 class AuthRepository {
   final SupabaseClient _supabase;
@@ -97,7 +98,7 @@ class AuthRepository {
         }
       } catch (e) {
         // Error updating student profile - continue with registration
-        print('Error updating student profile data: $e');
+        LoggerService.error('Error updating student profile data', e);
       }
     }
 

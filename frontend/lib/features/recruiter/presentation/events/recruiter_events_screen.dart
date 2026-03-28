@@ -172,6 +172,7 @@ class _RecruiterEventsScreenState extends ConsumerState<RecruiterEventsScreen> {
       context: context,
       builder: (context) => CreateEventDialog(
         onEventCreated: (eventData) async {
+          final scaffoldMessenger = ScaffoldMessenger.of(context);
           // Add college_id (company_id) to event data
           final data = {
             ...eventData,
@@ -187,15 +188,15 @@ class _RecruiterEventsScreenState extends ConsumerState<RecruiterEventsScreen> {
             // I'll define it below or reuse.
             ref.invalidate(organizerEventsProvider(_companyId!));
             if (mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Event Created')));
+              scaffoldMessenger.showSnackBar(
+                const SnackBar(content: Text('Event Created')),
+              );
             }
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text('Error: $e')));
+              scaffoldMessenger.showSnackBar(
+                SnackBar(content: Text('Error: $e')),
+              );
             }
           }
         },
@@ -209,6 +210,7 @@ class _RecruiterEventsScreenState extends ConsumerState<RecruiterEventsScreen> {
       builder: (context) => CreateEventDialog(
         initialData: event,
         onEventCreated: (updatedData) async {
+          final scaffoldMessenger = ScaffoldMessenger.of(context);
           try {
             // We need to implement updateEvent in SharedEventsRepository
             // Or construct the update manually here if repo doesn't support it (but it should)
@@ -225,15 +227,15 @@ class _RecruiterEventsScreenState extends ConsumerState<RecruiterEventsScreen> {
 
             ref.invalidate(organizerEventsProvider(_companyId!));
             if (mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Event Updated')));
+              scaffoldMessenger.showSnackBar(
+                const SnackBar(content: Text('Event Updated')),
+              );
             }
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text('Error: $e')));
+              scaffoldMessenger.showSnackBar(
+                SnackBar(content: Text('Error: $e')),
+              );
             }
           }
         },

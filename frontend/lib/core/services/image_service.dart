@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../utils/logger_service.dart';
 
 class ImageService {
   static final ImageService _instance = ImageService._internal();
@@ -23,7 +24,7 @@ class ImageService {
       );
       return image;
     } catch (e) {
-      debugPrint('Error picking image: $e');
+      LoggerService.error('Error picking image', e);
       return null;
     }
   }
@@ -56,7 +57,7 @@ class ImageService {
 
       return publicUrl;
     } catch (e) {
-      debugPrint('Error uploading profile photo: $e');
+      LoggerService.error('Error uploading profile photo', e);
       return null;
     }
   }
@@ -105,7 +106,7 @@ class ImageService {
 
       return publicUrl;
     } catch (e) {
-      debugPrint('Error uploading file: $e');
+      LoggerService.error('Error uploading file', e);
       return null;
     }
   }
@@ -140,7 +141,7 @@ class ImageService {
 
       return publicUrl;
     } catch (e) {
-      debugPrint('Error uploading certificate: $e');
+      LoggerService.error('Error uploading certificate', e);
       return null;
     }
   }
@@ -155,7 +156,7 @@ class ImageService {
 
       return true;
     } catch (e) {
-      debugPrint('Error updating profile photo: $e');
+      LoggerService.error('Error updating profile photo', e);
       return false;
     }
   }
@@ -175,7 +176,7 @@ class ImageService {
         await _supabase.storage.from('profile_photos').remove([filePath]);
       }
     } catch (e) {
-      debugPrint('Error deleting old profile photo: $e');
+      LoggerService.error('Error deleting old profile photo', e);
     }
   }
 
@@ -213,7 +214,7 @@ class ImageService {
 
       return newPhotoUrl;
     } catch (e) {
-      debugPrint('Error in complete profile picture update: $e');
+      LoggerService.error('Error in complete profile picture update', e);
       return null;
     }
   }

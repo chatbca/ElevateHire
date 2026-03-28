@@ -5,6 +5,8 @@ part 'job_round.g.dart';
 
 @freezed
 class JobRound with _$JobRound {
+  const JobRound._();
+
   const factory JobRound({
     required String id,
     @JsonKey(name: 'job_id') required String jobId,

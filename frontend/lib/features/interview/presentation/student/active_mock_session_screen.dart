@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:frontend/core/utils/logger_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -85,7 +86,7 @@ class _ActiveMockSessionScreenState
           await _cameraController!
               .prepareForVideoRecording(); // This method might verify audio permissions
         } catch (e) {
-          debugPrint("Web Prepare Error: $e");
+          LoggerService.error("Web Prepare Error", e);
           if (mounted)
             ScaffoldMessenger.of(
               context,
@@ -95,7 +96,7 @@ class _ActiveMockSessionScreenState
 
       if (mounted) setState(() => _isCameraInitialized = true);
     } catch (e) {
-      debugPrint("Camera Init Error: $e");
+      LoggerService.error("Camera Init Error", e);
       if (mounted)
         ScaffoldMessenger.of(
           context,
@@ -139,7 +140,7 @@ class _ActiveMockSessionScreenState
       // Also start the Exam Countdown
       // _ensureTimerRunning(); // Moved to Start Button
     } catch (e) {
-      debugPrint("Start Recording Error: $e");
+      LoggerService.error("Start Recording Error", e);
       if (mounted)
         ScaffoldMessenger.of(
           context,
@@ -213,9 +214,7 @@ class _ActiveMockSessionScreenState
                             margin: const EdgeInsets.all(16),
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(
-                                0.85,
-                              ), // Dark HUD style
+                              color: Colors.black.withValues(alpha: 0.85),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: Colors.white24),
                             ),
@@ -494,7 +493,7 @@ class _ActiveMockSessionScreenState
         await _finishExam();
       }
     } catch (e) {
-      debugPrint("Submit Error: $e");
+      LoggerService.error("Submit Error", e);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -515,12 +514,12 @@ class _ActiveMockSessionScreenState
     // FORCE STOP ATTEMPT (Ignore isRecordingVideo flag if false)
     try {
       if (_cameraController != null) {
-        debugPrint("Attempting to stop recording...");
+        LoggerService.debug("Attempting to stop recording...");
         try {
           // We stop blindly. If it wasn't recording, this might throw, which we catch.
           videoFile = await _cameraController!.stopVideoRecording();
         } catch (stopError) {
-          debugPrint("Force Stop Exception: $stopError");
+          LoggerService.error("Force Stop Exception", stopError);
           // Only complain if we really expected it to be recording
           if (mounted && _cameraController!.value.isRecordingVideo) {
             ScaffoldMessenger.of(
@@ -530,11 +529,11 @@ class _ActiveMockSessionScreenState
         }
       }
     } catch (e) {
-      debugPrint("Outer Finish Error: $e");
+      LoggerService.error("Outer Finish Error", e);
     }
 
     if (videoFile != null) {
-      debugPrint("Captured video: ${videoFile.path}");
+      LoggerService.debug("Captured video: ${videoFile.path}");
     } else {
       // It's possible stopVideoRecording returns null or we moved to catch.
       // Warn user if we missed it.
@@ -579,7 +578,7 @@ class _ActiveMockSessionScreenState
         );
       }
     } catch (e) {
-      debugPrint("Finish Error: $e");
+      LoggerService.error("Finish Error", e);
       if (mounted)
         ScaffoldMessenger.of(
           context,

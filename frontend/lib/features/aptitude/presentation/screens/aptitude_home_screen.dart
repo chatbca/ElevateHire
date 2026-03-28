@@ -34,8 +34,8 @@ class AptitudeHomeScreen extends ConsumerWidget {
             end: Alignment.bottomRight,
             colors: [
               Colors.grey[50]!,
-              Colors.blue.withOpacity(0.05),
-              Colors.purple.withOpacity(0.05),
+              Colors.blue.withValues(alpha: 0.05),
+              Colors.purple.withValues(alpha: 0.05),
             ],
           ),
         ),
@@ -247,7 +247,7 @@ class AptitudeHomeScreen extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (err, stack) => Container(
                   padding: const EdgeInsets.all(16),
-                  color: Colors.red.withOpacity(0.1),
+                  color: Colors.red.withValues(alpha: 0.1),
                   child: Column(
                     children: [
                       const Icon(Icons.error_outline, color: Colors.red),
@@ -329,10 +329,10 @@ class AptitudeHomeScreen extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.1),
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: AppTheme.primaryColor.withOpacity(0.2),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.2),
                 ),
               ),
               child: Text(
@@ -379,7 +379,7 @@ class AptitudeHomeScreen extends ConsumerWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -391,7 +391,7 @@ class AptitudeHomeScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: color, size: 28),
@@ -493,7 +493,7 @@ class AptitudeHomeScreen extends ConsumerWidget {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: cardColor.withOpacity(0.2),
+                color: cardColor.withValues(alpha: 0.2),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -501,7 +501,7 @@ class AptitudeHomeScreen extends ConsumerWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [cardColor, cardColor.withOpacity(0.8)],
+              colors: [cardColor, cardColor.withValues(alpha: 0.8)],
             ),
           ),
           child: Stack(
@@ -512,7 +512,7 @@ class AptitudeHomeScreen extends ConsumerWidget {
                 top: -15,
                 child: CircleAvatar(
                   radius: 40,
-                  backgroundColor: Colors.white.withOpacity(0.1),
+                  backgroundColor: Colors.white.withValues(alpha: 0.1),
                 ),
               ),
               Positioned(
@@ -520,7 +520,7 @@ class AptitudeHomeScreen extends ConsumerWidget {
                 bottom: -20,
                 child: CircleAvatar(
                   radius: 50,
-                  backgroundColor: Colors.white.withOpacity(0.1),
+                  backgroundColor: Colors.white.withValues(alpha: 0.1),
                 ),
               ),
               Padding(
@@ -532,11 +532,11 @@ class AptitudeHomeScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        module.icon ?? '📝',
+                        module.icon,
                         style: const TextStyle(fontSize: 24),
                       ),
                     ),
@@ -559,7 +559,7 @@ class AptitudeHomeScreen extends ConsumerWidget {
                               style: GoogleFonts.outfit(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white.withOpacity(0.9),
+                                color: Colors.white.withValues(alpha: 0.9),
                               ),
                             ),
                             const SizedBox(width: 4),

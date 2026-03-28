@@ -98,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: CircularProgressIndicator(
                     color: AppTheme.primaryColor,
                     strokeWidth: 4,
-                    backgroundColor: AppTheme.secondaryColor.withOpacity(0.3),
+                    backgroundColor: AppTheme.secondaryColor.withValues(alpha: 0.3),
                   ),
                 ).animate().fadeIn(delay: 1200.ms),
 

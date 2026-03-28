@@ -862,8 +862,8 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
               color: isOutlined
-                  ? Colors.white.withOpacity(0.12)
-                  : Colors.white.withOpacity(0.95),
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : Colors.white.withValues(alpha: 0.95),
               borderRadius: BorderRadius.circular(10),
               border: isOutlined
                   ? Border.all(color: Colors.white30, width: 1)
@@ -936,9 +936,9 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withOpacity(0.4)),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.4)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -979,7 +979,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         child: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.15),
+            color: Colors.white.withValues(alpha: 0.15),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: Colors.white, size: 18),
@@ -1334,7 +1334,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.teal.withOpacity(0.1),
+                    color: Colors.teal.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: const Icon(
@@ -1395,7 +1395,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1447,7 +1447,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: colors.first.withOpacity(0.3),
+            color: colors.first.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -1459,7 +1459,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: Colors.white, size: 20),
@@ -1478,7 +1478,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             title,
             style: GoogleFonts.outfit(
               fontSize: 12,
-              color: Colors.white.withOpacity(0.8),
+              color: Colors.white.withValues(alpha: 0.8),
             ),
           ),
         ],
@@ -1548,7 +1548,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withValues(alpha: 0.04),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -1570,8 +1570,8 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: [
-                                _getProjectColor(index).withOpacity(0.1),
-                                _getProjectColor(index).withOpacity(0.2),
+                                _getProjectColor(index).withValues(alpha: 0.1),
+                                _getProjectColor(index).withValues(alpha: 0.2),
                               ],
                             ),
                       borderRadius: const BorderRadius.vertical(
@@ -1667,9 +1667,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.primaryColor.withOpacity(
-                                    0.05,
-                                  ),
+                                  color: AppTheme.primaryColor.withValues(alpha: 0.05),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -1729,7 +1727,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(4, 4),
           ),
@@ -1766,7 +1764,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: AppTheme.primaryColor.withOpacity(0.2),
+                color: AppTheme.primaryColor.withValues(alpha: 0.2),
                 width: 2,
               ),
             ),
@@ -2033,7 +2031,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                     width: 60,
                     height: 70,
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.1),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -2099,7 +2097,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.green.withOpacity(0.1),
+                            color: Colors.green.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -2135,12 +2133,12 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  AppTheme.primaryColor.withOpacity(0.1),
-                  AppTheme.primaryColor.withOpacity(0.05),
+                  AppTheme.primaryColor.withValues(alpha: 0.1),
+                  AppTheme.primaryColor.withValues(alpha: 0.05),
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+              border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.2)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2247,7 +2245,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                             CircleAvatar(
                               radius: 35,
                               backgroundColor: AppTheme.primaryColor
-                                  .withOpacity(0.1),
+                                  .withValues(alpha: 0.1),
                               backgroundImage:
                                   avatar != null &&
                                       (avatar as String).isNotEmpty
@@ -2371,9 +2369,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                                   child: Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.primaryColor.withOpacity(
-                                        0.1,
-                                      ),
+                                      color: AppTheme.primaryColor.withValues(alpha: 0.4),
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
@@ -2397,7 +2393,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                                   child: Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: Colors.blue.withOpacity(0.1),
+                                      color: Colors.blue.withValues(alpha: 0.1),
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
@@ -2428,7 +2424,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                                   child: Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
-                                      color: Colors.grey.withOpacity(0.1),
+                                      color: Colors.grey.withValues(alpha: 0.1),
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
@@ -2480,7 +2476,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           border: Border.all(color: Colors.grey.shade200),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withValues(alpha: 0.02),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -2511,10 +2507,10 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                       vertical: 8,
                     ), // Increased
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.05),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(8), // Increased
                       border: Border.all(
-                        color: AppTheme.primaryColor.withOpacity(0.1),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
                       ),
                     ),
                     child: Text(
@@ -2552,9 +2548,9 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                       vertical: 8,
                     ), // Increased
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.05),
+                      color: Colors.orange.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(8), // Increased
-                      border: Border.all(color: Colors.orange.withOpacity(0.1)),
+                      border: Border.all(color: Colors.orange.withValues(alpha: 0.1)),
                     ),
                     child: Text(
                       interest,
@@ -2604,7 +2600,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: link != null
-                      ? AppTheme.primaryColor.withOpacity(0.2)
+                      ? AppTheme.primaryColor.withValues(alpha: 0.2)
                       : Colors.grey.shade200,
                 ),
                 boxShadow: [
@@ -2630,7 +2626,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                         Icon(
                           Icons.open_in_new_rounded,
                           size: 14,
-                          color: AppTheme.primaryColor.withOpacity(0.4),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.4),
                         ),
                     ],
                   ),
@@ -2673,14 +2669,14 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: color, size: 20),
@@ -2718,9 +2714,9 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2855,7 +2851,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
               border: Border.all(color: Colors.green.shade100),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.green.withOpacity(0.05),
+                  color: Colors.green.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -2968,7 +2964,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.03),
+                color: Colors.black.withValues(alpha: 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -3004,7 +3000,7 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.outfit(
                         fontSize: 13, // Standard readable size
-                        color: Colors.black.withOpacity(0.85),
+                        color: Colors.black.withValues(alpha: 0.85),
                         height: 1.4,
                       ),
                     ),

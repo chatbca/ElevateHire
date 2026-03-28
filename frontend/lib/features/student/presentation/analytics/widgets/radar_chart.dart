@@ -26,7 +26,7 @@ class StudentSkillsRadarChart extends StatelessWidget {
         RadarChartData(
           dataSets: [
             RadarDataSet(
-              fillColor: AppTheme.primaryColor.withOpacity(0.2),
+              fillColor: AppTheme.primaryColor.withValues(alpha: 0.2),
               borderColor: AppTheme.primaryColor,
               entryRadius: 3,
               dataEntries: values

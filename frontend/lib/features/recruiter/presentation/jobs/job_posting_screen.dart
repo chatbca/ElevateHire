@@ -1,8 +1,10 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/logger_service.dart';
+import 'package:uuid/uuid.dart';
 
 class JobPostingScreen extends ConsumerStatefulWidget {
   const JobPostingScreen({super.key});
@@ -174,7 +176,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
             await Supabase.instance.client.from('posts').insert({
               'author_id': user.id,
               'content':
-                  'We are hiring! ðŸš€\n\n'
+                  'We are hiring! 🚀\n\n'
                   'Job Title: ${_titleController.text.trim()}\n'
                   'Location: ${_locationController.text.trim()}\n'
                   'Type: $_jobType\n\n'
@@ -197,6 +199,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
         Navigator.pop(context, true);
       }
     } catch (e) {
+      LoggerService.error('Error posting job', e);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -257,7 +260,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
                   child: _buildTextField(
                     'Salary Range',
                     _salaryController,
-                    'e.g. â‚¹10L - â‚¹15L',
+                    'e.g. ₹10L - ₹15L',
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -318,7 +321,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50.withOpacity(0.5),
+                color: Colors.blue.shade50.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Colors.blue.shade100),
               ),
@@ -498,7 +501,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.purple.shade50.withOpacity(0.5),
+        color: Colors.purple.shade50.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.purple.shade100),
       ),
@@ -544,7 +547,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withOpacity(0.1),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
@@ -732,6 +735,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
                       'is_mandatory': isMandatory,
                     };
                   });
+                  LoggerService.debug('Job round created: $round');
                   Navigator.pop(context);
                 },
                 child: const Text('Save'),
@@ -821,7 +825,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
                     leading: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryColor.withOpacity(0.1),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
@@ -897,14 +901,19 @@ class _QuizConfigDialogState extends State<QuizConfigDialog> {
   void initState() {
     super.initState();
     // Deep copy to avoid mutating parent state directly
-    _questions = widget.initialQuestions
-        .map((q) => Map<String, dynamic>.from(q))
-        .toList();
+    _questions = widget.initialQuestions.map((q) {
+      final map = Map<String, dynamic>.from(q);
+      if (map['id'] == null) {
+        map['id'] = const Uuid().v4();
+      }
+      return map;
+    }).toList();
   }
 
   void _addQuestion() {
     setState(() {
       _questions.add({
+        'id': const Uuid().v4(),
         'question': '',
         'options': ['', '', '', ''],
         'correct_option': 0, // 0-3 index
@@ -976,6 +985,7 @@ class _QuizConfigDialogState extends State<QuizConfigDialog> {
 
                 final question = _questions[index];
                 return Card(
+                  key: ValueKey(question['id']),
                   margin: const EdgeInsets.only(bottom: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -1001,6 +1011,7 @@ class _QuizConfigDialogState extends State<QuizConfigDialog> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             TextFormField(
+                              key: ValueKey('${question['id']}_qtext'),
                               initialValue: question['question'],
                               decoration: const InputDecoration(
                                 labelText: 'Question Text',
@@ -1032,6 +1043,9 @@ class _QuizConfigDialogState extends State<QuizConfigDialog> {
                                     ),
                                     Expanded(
                                       child: TextFormField(
+                                        key: ValueKey(
+                                          '${question['id']}_opt_$optIndex',
+                                        ),
                                         initialValue:
                                             question['options'][optIndex],
                                         decoration: InputDecoration(

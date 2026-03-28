@@ -128,7 +128,6 @@ class LearningCourse {
       'skill_points': skillPoints,
       'tags': tags,
       'thumbnail_url': thumbnailAsset,
-      'order_index': 0, // Top level course order if needed
     };
   }
 

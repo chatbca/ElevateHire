@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:uuid/uuid.dart';
 
 class QuizConfigDialog extends StatefulWidget {
   final List<Map<String, dynamic>> initialQuestions;
@@ -17,14 +18,19 @@ class _QuizConfigDialogState extends State<QuizConfigDialog> {
   void initState() {
     super.initState();
     // Deep copy to avoid mutating parent state directly
-    _questions = widget.initialQuestions
-        .map((q) => Map<String, dynamic>.from(q))
-        .toList();
+    _questions = widget.initialQuestions.map((q) {
+      final map = Map<String, dynamic>.from(q);
+      if (map['id'] == null) {
+        map['id'] = const Uuid().v4();
+      }
+      return map;
+    }).toList();
   }
 
   void _addQuestion() {
     setState(() {
       _questions.add({
+        'id': const Uuid().v4(),
         'question': '',
         'options': ['', '', '', ''],
         'correct_option': 0, // 0-3 index
@@ -96,6 +102,7 @@ class _QuizConfigDialogState extends State<QuizConfigDialog> {
 
                 final question = _questions[index];
                 return Card(
+                  key: ValueKey(question['id']),
                   margin: const EdgeInsets.only(bottom: 16),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -121,6 +128,7 @@ class _QuizConfigDialogState extends State<QuizConfigDialog> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             TextFormField(
+                              key: ValueKey('${question['id']}_qtext'),
                               initialValue: question['question'],
                               decoration: const InputDecoration(
                                 labelText: 'Question Text',
@@ -152,6 +160,9 @@ class _QuizConfigDialogState extends State<QuizConfigDialog> {
                                     ),
                                     Expanded(
                                       child: TextFormField(
+                                        key: ValueKey(
+                                          '${question['id']}_opt_$optIndex',
+                                        ),
                                         initialValue:
                                             question['options'][optIndex],
                                         decoration: InputDecoration(

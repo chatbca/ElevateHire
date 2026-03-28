@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/services/image_service.dart';
+import '../../../core/utils/logger_service.dart';
 
 class StudentProfileScreenSimple extends ConsumerStatefulWidget {
   const StudentProfileScreenSimple({super.key});
@@ -87,7 +88,7 @@ class _StudentProfileScreenSimpleState
         return;
       }
 
-      print('Loading profile for user: ${user.id}');
+      LoggerService.debug('Loading profile for user: ${user.id}');
 
       // Get the basic profile with student_profiles data
       final profileResponse = await Supabase.instance.client
@@ -195,7 +196,7 @@ class _StudentProfileScreenSimpleState
         });
       }
     } catch (e) {
-      print('Error loading profile: $e');
+      LoggerService.error('Error loading profile', e);
       if (mounted) {
         setState(() {
           _errorMessage = e.toString();
@@ -227,7 +228,7 @@ class _StudentProfileScreenSimpleState
       _hackerrankController.text =
           _studentProfile!['hackerrank_username']?.toString() ?? '';
     } catch (e) {
-      print('Error populating controllers: $e');
+      LoggerService.error('Error populating controllers', e);
     }
   }
 
@@ -249,7 +250,7 @@ class _StudentProfileScreenSimpleState
         _selectedDepartmentId = _studentProfile?['department']?['id'];
       });
     } catch (e) {
-      print('Error loading dropdowns: $e');
+      LoggerService.error('Error loading dropdowns', e);
     }
   }
 
@@ -1149,7 +1150,7 @@ class _StudentProfileScreenSimpleState
                   children: _skills.map((skill) {
                     return Chip(
                       label: Text(skill),
-                      backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                      backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                       labelStyle: GoogleFonts.outfit(
                         color: AppTheme.primaryColor,
                       ),
@@ -1214,7 +1215,7 @@ class _StudentProfileScreenSimpleState
                   children: _interests.map((interest) {
                     return Chip(
                       label: Text(interest),
-                      backgroundColor: Colors.orange.withOpacity(0.1),
+                      backgroundColor: Colors.orange.withValues(alpha: 0.1),
                       labelStyle: GoogleFonts.outfit(color: Colors.orange),
                       deleteIcon: _isEditMode
                           ? const Icon(Icons.close, size: 18)
@@ -1296,7 +1297,7 @@ class _StudentProfileScreenSimpleState
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppTheme.primaryColor.withOpacity(0.1),
+                              color: AppTheme.primaryColor.withValues(alpha: 0.1),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(

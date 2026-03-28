@@ -127,10 +127,8 @@ class _CreateAssessmentScreenState
       if (mounted) {
         setState(() {
           _modules = List<Map<String, dynamic>>.from(modulesRes);
-          if (deptsRes != null)
-            _departments = List<Map<String, dynamic>>.from(deptsRes);
-          if (batchesRes != null)
-            _batches = List<Map<String, dynamic>>.from(batchesRes);
+          _departments = List<Map<String, dynamic>>.from(deptsRes);
+          _batches = List<Map<String, dynamic>>.from(batchesRes);
 
           // If editing and module ID matches nothing (or null), try to match by name or keep null
           if (_isEditMode && _selectedModuleId == null && _modules.isNotEmpty) {
@@ -292,7 +290,7 @@ class _CreateAssessmentScreenState
                                   side: BorderSide(
                                     color: const Color(
                                       0xFF1A1F36,
-                                    ).withOpacity(0.2),
+                                    ).withValues(alpha: 0.2),
                                   ),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(14),
@@ -518,9 +516,9 @@ class _CreateAssessmentScreenState
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.blue.withOpacity(0.05),
+        color: Colors.blue.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.blue.withOpacity(0.2)),
+        border: Border.all(color: Colors.blue.withValues(alpha: 0.2)),
       ),
       child: Column(
         children: [
@@ -785,10 +783,12 @@ class _CreateAssessmentScreenState
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        final scaffoldMessenger = ScaffoldMessenger.of(context);
+        final navigator = Navigator.of(context);
+        scaffoldMessenger.showSnackBar(
           const SnackBar(content: Text('Assessment Updated Successfully!')),
         );
-        Navigator.pop(context);
+        navigator.pop();
       }
     } catch (e) {
       if (mounted) {
@@ -804,9 +804,11 @@ class _CreateAssessmentScreenState
   Future<void> _submitAssessment() async {
     // [Keep existing implementation]
     if (_questions.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add at least one question')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please add at least one question')),
+        );
+      }
       return;
     }
 
@@ -870,10 +872,12 @@ class _CreateAssessmentScreenState
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        final scaffoldMessenger = ScaffoldMessenger.of(context);
+        final navigator = Navigator.of(context);
+        scaffoldMessenger.showSnackBar(
           const SnackBar(content: Text('Assessment Created Successfully!')),
         );
-        Navigator.pop(context); // Close screen
+        navigator.pop(); // Close screen
       }
     } catch (e) {
       if (mounted) {

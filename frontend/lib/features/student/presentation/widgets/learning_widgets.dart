@@ -37,9 +37,9 @@ class DomainBadge extends StatelessWidget {
         vertical: small ? 3 : 4,
       ),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(small ? 6 : 8),
-        border: Border.all(color: color.withOpacity(0.3), width: 1),
+        border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -83,16 +83,16 @@ class SkillChip extends StatelessWidget {
         vertical: small ? 2 : 4,
       ),
       decoration: BoxDecoration(
-        color: chipColor.withOpacity(0.1),
+        color: chipColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(small ? 8 : 12),
-        border: Border.all(color: chipColor.withOpacity(0.2)),
+        border: Border.all(color: chipColor.withValues(alpha: 0.2)),
       ),
       child: Text(
         skill,
         style: TextStyle(
           fontSize: small ? 9 : 11,
           fontWeight: FontWeight.w500,
-          color: chipColor.withOpacity(0.9),
+          color: chipColor.withValues(alpha: 0.9),
         ),
       ),
     );
@@ -130,7 +130,7 @@ class ProgressRing extends StatelessWidget {
             child: CircularProgressIndicator(
               value: progress / 100,
               strokeWidth: strokeWidth,
-              backgroundColor: color.withOpacity(0.1),
+              backgroundColor: color.withValues(alpha: 0.1),
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
@@ -180,7 +180,7 @@ class PlacementBadge extends StatelessWidget {
         vertical: small ? 3 : 4,
       ),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(small ? 6 : 8),
       ),
       child: Row(

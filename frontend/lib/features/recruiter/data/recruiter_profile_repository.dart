@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:typed_data';
+import '../../../core/utils/logger_service.dart';
 
 class RecruiterProfileRepository {
   final _supabase = Supabase.instance.client;
@@ -35,13 +36,13 @@ class RecruiterProfileRepository {
           enrichedProfile['organization'] = orgResponse;
         } catch (e) {
           // Organization not found, continue without it
-          print('Organization not found: $e');
+          LoggerService.error('Organization not found', e);
         }
       }
 
       return enrichedProfile;
     } catch (e) {
-      print('Error fetching recruiter profile: $e');
+      LoggerService.error('Error fetching recruiter profile', e);
       rethrow;
     }
   }
@@ -57,7 +58,7 @@ class RecruiterProfileRepository {
           .update({...orgData, 'updated_at': DateTime.now().toIso8601String()})
           .eq('id', organizationId);
     } catch (e) {
-      print('Error updating organization: $e');
+      LoggerService.error('Error updating organization', e);
       rethrow;
     }
   }
@@ -76,7 +77,7 @@ class RecruiterProfileRepository {
           })
           .eq('id', userId);
     } catch (e) {
-      print('Error updating recruiter profile: $e');
+      LoggerService.error('Error updating recruiter profile', e);
       rethrow;
     }
   }
@@ -101,7 +102,7 @@ class RecruiterProfileRepository {
 
       return publicUrl;
     } catch (e) {
-      print('Error uploading company logo: $e');
+      LoggerService.error('Error uploading company logo', e);
       rethrow;
     }
   }
@@ -126,7 +127,7 @@ class RecruiterProfileRepository {
 
       return publicUrl;
     } catch (e) {
-      print('Error uploading company banner: $e');
+      LoggerService.error('Error uploading company banner', e);
       rethrow;
     }
   }

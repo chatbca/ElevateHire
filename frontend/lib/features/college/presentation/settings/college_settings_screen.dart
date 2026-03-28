@@ -208,7 +208,7 @@ class _CollegeSettingsScreenState extends ConsumerState<CollegeSettingsScreen>
                     ),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: _selectedColor.withOpacity(0.1),
+                        backgroundColor: _selectedColor.withValues(alpha: 0.1),
                         child: Text(
                           (dept['code'] ?? '?')[0],
                           style: TextStyle(color: _selectedColor),
@@ -235,6 +235,7 @@ class _CollegeSettingsScreenState extends ConsumerState<CollegeSettingsScreen>
 
   Future<void> _saveGeneral(BuildContext context) async {
     if (_orgData == null) return;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
     final repo = ref.read(organizationRepositoryProvider);
     await repo.updateOrganizationProfile(
       orgId: _orgData!['id'],
@@ -242,13 +243,16 @@ class _CollegeSettingsScreenState extends ConsumerState<CollegeSettingsScreen>
       description: _descriptionController.text,
       // website is not in updateOrganizationProfile yet, might need update
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('General Settings Saved')));
+    if (mounted) {
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(content: Text('General Settings Saved')),
+      );
+    }
   }
 
   Future<void> _saveBranding(BuildContext context) async {
     if (_orgData == null) return;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
     final repo = ref.read(organizationRepositoryProvider);
     final hexCode =
         '#${_selectedColor.value.toRadixString(16).substring(2).toUpperCase()}';
@@ -257,22 +261,27 @@ class _CollegeSettingsScreenState extends ConsumerState<CollegeSettingsScreen>
       orgId: _orgData!['id'],
       primaryColor: hexCode,
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Branding Updated')));
+    if (mounted) {
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(content: Text('Branding Updated')),
+      );
+    }
   }
 
   Future<void> _saveSecurity(BuildContext context) async {
     if (_orgData == null) return;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
     final repo = ref.read(organizationRepositoryProvider);
 
     await repo.updateOrganizationProfile(
       orgId: _orgData!['id'],
       allowedDomain: _domainController.text.trim().toLowerCase(),
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Security Settings Updated')));
+    if (mounted) {
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(content: Text('Security Settings Updated')),
+      );
+    }
   }
 
   @override
@@ -320,7 +329,7 @@ class _CollegeSettingsScreenState extends ConsumerState<CollegeSettingsScreen>
                       borderRadius: BorderRadius.circular(10),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 4,
                         ),
                       ],
@@ -432,8 +441,8 @@ class _CollegeSettingsScreenState extends ConsumerState<CollegeSettingsScreen>
         }
       }
     } catch (e) {
-      setState(() => _isLoading = false);
       if (mounted) {
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Upload failed: $e')));
@@ -552,7 +561,8 @@ class _CollegeSettingsScreenState extends ConsumerState<CollegeSettingsScreen>
                                   child: Container(
                                     padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.8),
+                                      color:
+                                          Colors.white.withValues(alpha: 0.8),
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(Icons.edit, size: 16),

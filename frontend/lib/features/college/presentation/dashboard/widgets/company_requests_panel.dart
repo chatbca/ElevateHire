@@ -15,18 +15,18 @@ class CompanyRequestsPanel extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             Colors.white,
-            AppTheme.secondaryColor.withOpacity(0.02), // Very subtle tint
+            AppTheme.secondaryColor.withValues(alpha: 0.02), // Very subtle tint
           ],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.secondaryColor.withOpacity(0.06),
+            color: AppTheme.secondaryColor.withValues(alpha: 0.06),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
         ],
-        border: Border.all(color: AppTheme.secondaryColor.withOpacity(0.08)),
+        border: Border.all(color: AppTheme.secondaryColor.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

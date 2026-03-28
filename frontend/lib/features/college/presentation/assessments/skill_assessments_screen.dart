@@ -365,6 +365,7 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
           ),
           FilledButton(
             onPressed: () async {
+              final scaffoldMessenger = ScaffoldMessenger.of(context);
               Navigator.pop(context);
 
               // Optimistically remove from list
@@ -381,7 +382,7 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
                     .deleteAssessment(assessment['id']);
 
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  scaffoldMessenger.showSnackBar(
                     SnackBar(content: Text('${assessment['title']} deleted')),
                   );
                   // Refresh from server to be sure, but UI is already updated
@@ -394,7 +395,7 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
                   setState(() {
                     _allAssessments = previousList;
                   });
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  scaffoldMessenger.showSnackBar(
                     SnackBar(content: Text('Error deleting assessment: $e')),
                   );
                 }

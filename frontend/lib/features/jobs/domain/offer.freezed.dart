@@ -278,7 +278,7 @@ class __$$OfferImplCopyWithImpl<$Res>
 
 /// @nodoc
 @JsonSerializable()
-class _$OfferImpl implements _Offer {
+class _$OfferImpl extends _Offer {
   const _$OfferImpl({
     required this.id,
     @JsonKey(name: 'application_id') required this.applicationId,
@@ -293,7 +293,7 @@ class _$OfferImpl implements _Offer {
     @JsonKey(name: 'extended_at') this.extendedAt,
     @JsonKey(name: 'responded_at') this.respondedAt,
     @JsonKey(name: 'expiry_date') this.expiryDate,
-  });
+  }) : super._();
 
   factory _$OfferImpl.fromJson(Map<String, dynamic> json) =>
       _$$OfferImplFromJson(json);
@@ -405,7 +405,7 @@ class _$OfferImpl implements _Offer {
   }
 }
 
-abstract class _Offer implements Offer {
+abstract class _Offer extends Offer {
   const factory _Offer({
     required final String id,
     @JsonKey(name: 'application_id') required final String applicationId,
@@ -421,6 +421,7 @@ abstract class _Offer implements Offer {
     @JsonKey(name: 'responded_at') final DateTime? respondedAt,
     @JsonKey(name: 'expiry_date') final DateTime? expiryDate,
   }) = _$OfferImpl;
+  const _Offer._() : super._();
 
   factory _Offer.fromJson(Map<String, dynamic> json) = _$OfferImpl.fromJson;
 

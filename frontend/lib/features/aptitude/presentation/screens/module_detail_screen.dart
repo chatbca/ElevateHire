@@ -50,8 +50,8 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
             end: Alignment.bottomRight,
             colors: [
               Colors.grey[50]!,
-              moduleColor.withOpacity(0.05),
-              Colors.purple.withOpacity(0.05),
+              moduleColor.withValues(alpha: 0.05),
+              Colors.purple.withValues(alpha: 0.05),
             ],
           ),
         ),
@@ -71,14 +71,14 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: moduleColor.withOpacity(0.2),
+                            color: moduleColor.withValues(alpha: 0.2),
                             blurRadius: 20,
                             offset: const Offset(0, 10),
                           ),
                         ],
                       ),
                       child: Text(
-                        widget.module.icon ?? '📝',
+                        widget.module.icon,
                         style: const TextStyle(fontSize: 64),
                       ),
                     ).animate().scale(
@@ -130,7 +130,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 30,
                           offset: const Offset(0, 10),
                         ),
@@ -144,7 +144,7 @@ class _ModuleDetailScreenState extends ConsumerState<ModuleDetailScreen> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: moduleColor.withOpacity(0.1),
+                                color: moduleColor.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Icon(

@@ -281,7 +281,7 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
         border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -441,12 +441,12 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.05),
+            color: color.withValues(alpha: 0.05),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(color: color.withOpacity(0.1)),
+        border: Border.all(color: color.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,7 +457,7 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
               Container(
                 padding: const EdgeInsets.all(8), // Reduced from 12
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon, color: color, size: 20), // Reduced from 24
@@ -511,7 +511,7 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
                     dotData: const FlDotData(show: false),
                     belowBarData: BarAreaData(
                       show: true,
-                      color: color.withOpacity(0.1),
+                      color: color.withValues(alpha: 0.1),
                     ),
                   ),
                 ],
@@ -700,14 +700,14 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
             borderRadius: BorderRadius.circular(32),
             boxShadow: [
               BoxShadow(
-                color: iconColor.withOpacity(isHovered ? 0.2 : 0.05),
+                color: iconColor.withValues(alpha: isHovered ? 0.2 : 0.05),
                 blurRadius: isHovered ? 12 : 8,
                 offset: const Offset(0, 4),
               ),
             ],
             border: Border.all(
               color: isHovered
-                  ? iconColor.withOpacity(0.3)
+                  ? iconColor.withValues(alpha: 0.3)
                   : Colors.grey.shade100,
             ),
           ),
@@ -717,7 +717,7 @@ class _RecruiterHomeScreenState extends ConsumerState<RecruiterHomeScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: bgColor.withOpacity(0.8),
+                  color: bgColor.withValues(alpha: 0.8),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: iconColor, size: 22),

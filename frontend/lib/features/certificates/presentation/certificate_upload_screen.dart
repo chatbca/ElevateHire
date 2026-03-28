@@ -121,7 +121,7 @@ class _CertificateUploadScreenState extends State<CertificateUploadScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: _getCategoryColor().withOpacity(0.1),
+                    color: _getCategoryColor().withValues(alpha: 0.1),
                     border: Border.all(color: _getCategoryColor()),
                     borderRadius: BorderRadius.circular(8),
                   ),

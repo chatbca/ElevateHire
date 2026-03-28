@@ -50,7 +50,7 @@ class TrustShield extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: _getColor().withOpacity(0.1),
+        color: _getColor().withValues(alpha: 0.1),
         shape: BoxShape.circle,
         border: Border.all(color: _getColor(), width: 1.5),
       ),

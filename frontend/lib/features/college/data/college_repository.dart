@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/utils/logger_service.dart';
 
 class CollegeRepository {
   final SupabaseClient _supabase;
@@ -120,7 +121,7 @@ class CollegeRepository {
           .toList()
           .cast<Map<String, dynamic>>();
     } catch (e) {
-      print('Error fetching assessments: $e');
+      LoggerService.error('Error fetching assessments', e);
       return [];
     }
   }
@@ -276,7 +277,7 @@ class CollegeRepository {
         'pass_rate': passRate,
       };
     } catch (e) {
-      print('Error calculating assessment stats: $e');
+      LoggerService.error('Error calculating assessment stats', e);
       return {
         'total_assessments': 0,
         'active_assessments': 0,
@@ -310,7 +311,7 @@ class CollegeRepository {
           .toList()
           .cast<Map<String, dynamic>>();
     } catch (e) {
-      print('Error fetching assessment attempts: $e');
+      LoggerService.error('Error fetching assessment attempts', e);
       return [];
     }
   }
@@ -380,7 +381,7 @@ class CollegeRepository {
     String? searchQuery,
   }) async {
     try {
-      print('Fetching students via RPC for college: $collegeId');
+      LoggerService.debug('Fetching students via RPC for college: $collegeId');
 
       if (collegeId == null) return [];
 
@@ -392,10 +393,10 @@ class CollegeRepository {
       // Cast response safely
       final results = List<Map<String, dynamic>>.from(response);
 
-      print('Returning ${results.length} students with real data via RPC');
+      LoggerService.debug('Returning ${results.length} students with real data via RPC');
       return results;
     } catch (e) {
-      print('Error fetching students via RPC: $e');
+      LoggerService.error('Error fetching students via RPC', e);
       return [];
     }
   }
@@ -415,7 +416,7 @@ class CollegeRepository {
       final activeStudents = (dashboardStats['active_students'] ?? 0) as int;
       final placementRate = (dashboardStats['placement_rate'] ?? 0) as int;
 
-      print(
+      LoggerService.debug(
         'Found $totalStudents students and $placementRate% placement rate via RPC',
       );
 
@@ -479,10 +480,10 @@ class CollegeRepository {
         'average_completion': averageCompletion,
       };
 
-      print('Calculated stats: $stats');
+      LoggerService.debug('Calculated stats: $stats');
       return stats;
     } catch (e) {
-      print('Error fetching student stats: $e');
+      LoggerService.error('Error fetching student stats', e);
       return {
         'total_students': 0,
         'active_students': 0,
@@ -641,7 +642,7 @@ class CollegeRepository {
 
       return courseResponse;
     } catch (e) {
-      print('Error creating learning path: $e');
+      LoggerService.error('Error creating learning path', e);
       rethrow;
     }
   }
@@ -709,7 +710,7 @@ class CollegeRepository {
       );
       return response as Map<String, dynamic>;
     } catch (e) {
-      print('Error calling get_college_dashboard_stats_v2: $e');
+      LoggerService.error('Error calling get_college_dashboard_stats_v2', e);
       return {
         'total_students': 0,
         'active_students': 0,
@@ -815,7 +816,7 @@ class CollegeRepository {
       final response = await query;
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
-      print('Error fetching all certifications: $e');
+      LoggerService.error('Error fetching all certifications', e);
       return [];
     }
   }

@@ -36,14 +36,14 @@ class OrgIdentityTile extends StatelessWidget {
           shape: BoxShape.circle,
           border: isOrgIdentity
               ? Border.all(
-                  color: AppTheme.primaryColor.withOpacity(0.2),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.2),
                   width: 1.5,
                 )
               : null,
         ),
         child: CircleAvatar(
           radius: isCondensed ? 18 : 24,
-          backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+          backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
           backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
           child: avatarUrl == null
               ? Text(

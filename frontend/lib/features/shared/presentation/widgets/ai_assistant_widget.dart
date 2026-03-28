@@ -1316,7 +1316,7 @@ class _AIAssistantWidgetState extends ConsumerState<AIAssistantWidget> {
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
+                      color: Colors.black.withValues(alpha: 0.1),
                       blurRadius: 30,
                       offset: const Offset(0, 10),
                     ),
@@ -1371,7 +1371,7 @@ class _AIAssistantWidgetState extends ConsumerState<AIAssistantWidget> {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.2),
+                                        color: Colors.white.withValues(alpha: 0.2),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
@@ -1425,11 +1425,10 @@ class _AIAssistantWidgetState extends ConsumerState<AIAssistantWidget> {
                                   onChanged: (_) => notifier.toggleThinkMode(),
                                   activeColor: Colors.orangeAccent,
                                   activeTrackColor: Colors.orangeAccent
-                                      .withOpacity(0.5),
+                                      .withValues(alpha: 0.5),
                                   inactiveThumbColor: Colors.white,
-                                  inactiveTrackColor: Colors.white.withOpacity(
-                                    0.3,
-                                  ),
+                                  inactiveTrackColor:
+                                      Colors.white.withValues(alpha: 0.3),
                                 ),
                               ),
                               Text(
@@ -1549,9 +1548,9 @@ class _AIAssistantWidgetState extends ConsumerState<AIAssistantWidget> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          border: Border.all(color: AppTheme.primaryColor.withOpacity(0.3)),
+          border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.3)),
           borderRadius: BorderRadius.circular(20),
-          color: AppTheme.primaryColor.withOpacity(0.05),
+          color: AppTheme.primaryColor.withValues(alpha: 0.05),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

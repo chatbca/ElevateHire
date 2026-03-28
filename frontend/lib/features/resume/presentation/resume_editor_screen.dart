@@ -103,7 +103,8 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
     );
 
     if (confirmed == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      final scaffoldMessenger = ScaffoldMessenger.of(context);
+      scaffoldMessenger.showSnackBar(
         const SnackBar(
           content: Text('AI is analyzing your resume...'),
           duration: Duration(seconds: 4),
@@ -111,9 +112,9 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
       );
       await ref.read(resumeProjectProvider.notifier).importFromPdf(resumeUrl);
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Auto-fill complete!')));
+        scaffoldMessenger.showSnackBar(
+          const SnackBar(content: Text('Auto-fill complete!')),
+        );
       }
     }
   }
@@ -141,8 +142,9 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
             icon: const Icon(Icons.upload_file),
             tooltip: 'Save to Profile',
             onPressed: () async {
+              final scaffoldMessenger = ScaffoldMessenger.of(context);
               try {
-                ScaffoldMessenger.of(context).showSnackBar(
+                scaffoldMessenger.showSnackBar(
                   const SnackBar(
                     content: Text('Generating and uploading resume...'),
                   ),
@@ -158,7 +160,7 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
                 ref.invalidate(resumeUrlProvider);
 
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  scaffoldMessenger.showSnackBar(
                     const SnackBar(
                       content: Text('Resume uploaded to profile successfully!'),
                       backgroundColor: Colors.green,
@@ -167,7 +169,7 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
                 }
               } catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  scaffoldMessenger.showSnackBar(
                     SnackBar(
                       content: Text('Error uploading resume: $e'),
                       backgroundColor: Colors.red,
@@ -181,6 +183,7 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
             icon: const Icon(Icons.download),
             tooltip: 'Export',
             onSelected: (value) async {
+              final scaffoldMessenger = ScaffoldMessenger.of(context);
               if (value == 'pdf') {
                 final template = ResumeRepository().getTemplateById(
                   project.design.templateId,
@@ -191,7 +194,7 @@ class _ResumeEditorScreenState extends ConsumerState<ResumeEditorScreen> {
                   filename: '${project.title}.pdf',
                 );
               } else if (value == 'docs') {
-                ScaffoldMessenger.of(context).showSnackBar(
+                scaffoldMessenger.showSnackBar(
                   const SnackBar(content: Text('Export to Docs coming soon!')),
                 );
               }

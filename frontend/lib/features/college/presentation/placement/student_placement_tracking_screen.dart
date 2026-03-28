@@ -287,7 +287,7 @@ class _StudentPlacementTrackingScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10),
         ],
       ),
       child: Column(
@@ -441,13 +441,13 @@ class _StudentPlacementCard extends StatelessWidget {
           border: Border.all(color: Colors.grey[200]!, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.primaryColor.withOpacity(0.08),
+              color: AppTheme.primaryColor.withValues(alpha: 0.08),
               blurRadius: 12,
               offset: const Offset(0, 4),
               spreadRadius: 0,
             ),
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -462,9 +462,9 @@ class _StudentPlacementCard extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    AppTheme.primaryColor.withOpacity(0.12),
-                    AppTheme.primaryColor.withOpacity(0.04),
-                    Colors.white.withOpacity(0.5),
+                    AppTheme.primaryColor.withValues(alpha: 0.12),
+                    AppTheme.primaryColor.withValues(alpha: 0.04),
+                    Colors.white.withValues(alpha: 0.5),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -486,7 +486,7 @@ class _StudentPlacementCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
+                          color: Colors.black.withValues(alpha: 0.08),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -562,7 +562,7 @@ class _StudentPlacementCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppTheme.primaryColor.withOpacity(0.2),
+                            color: AppTheme.primaryColor.withValues(alpha: 0.2),
                             width: 2,
                           ),
                         ),
@@ -572,9 +572,7 @@ class _StudentPlacementCard extends StatelessWidget {
                               avatarUrl != null && avatarUrl.isNotEmpty
                               ? NetworkImage(avatarUrl)
                               : null,
-                          backgroundColor: AppTheme.primaryColor.withOpacity(
-                            0.1,
-                          ),
+                          backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                           child: avatarUrl == null || avatarUrl.isEmpty
                               ? Text(
                                   studentName[0].toUpperCase(),
@@ -609,14 +607,10 @@ class _StudentPlacementCard extends StatelessWidget {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: currentStage['color'].withOpacity(
-                                    0.12,
-                                  ),
+                                  color: currentStage['color'].withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
-                                    color: currentStage['color'].withOpacity(
-                                      0.3,
-                                    ),
+                                    color: currentStage['color'].withValues(alpha: 0.3),
                                     width: 1,
                                   ),
                                 ),
@@ -790,7 +784,7 @@ class _StudentPlacementCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color, width: 1.2),
       ),
@@ -816,7 +810,7 @@ class _StudentPlacementCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.green.withOpacity(0.3),
+            color: Colors.green.withValues(alpha: 0.3),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -834,7 +828,7 @@ class _StudentPlacementCard extends StatelessWidget {
                   'Offer Package',
                   style: GoogleFonts.outfit(
                     fontSize: 12,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -858,7 +852,7 @@ class _StudentPlacementCard extends StatelessWidget {
                   'Joining Date',
                   style: GoogleFonts.outfit(
                     fontSize: 11,
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                   ),
                 ),
                 const SizedBox(height: 4),

@@ -3,6 +3,7 @@ import 'package:chewie/chewie.dart';
 import 'package:video_player/video_player.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
+import '../../../../core/utils/logger_service.dart';
 
 /// A wrapper around Chewie/VideoPlayer to handle direct file/network videos
 /// Triggers [onVideoCompleted] when the video ends.
@@ -60,7 +61,7 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
       if (mounted) setState(() {});
     } catch (e) {
       if (mounted) setState(() => _isError = true);
-      print('Video initialization error: $e');
+      LoggerService.error('Video initialization error', e);
     }
   }
 

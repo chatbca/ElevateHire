@@ -318,6 +318,7 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
       context: context,
       builder: (context) => CreateEventDialog(
         onEventCreated: (eventData) async {
+          final scaffoldMessenger = ScaffoldMessenger.of(context);
           try {
             // Inject college_id
             final college = await ref.read(currentCollegeProvider.future);
@@ -331,7 +332,7 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
                 .read(eventsNotifierProvider.notifier)
                 .createEvent(fullEventData);
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              scaffoldMessenger.showSnackBar(
                 SnackBar(
                   content: Text('${eventData['title']} created successfully!'),
                 ),
@@ -339,7 +340,7 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
             }
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              scaffoldMessenger.showSnackBar(
                 SnackBar(content: Text('Error creating event: $e')),
               );
             }
@@ -365,30 +366,15 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
       builder: (context) => CreateEventDialog(
         initialData: event,
         onEventCreated: (updatedData) async {
+          final scaffoldMessenger = ScaffoldMessenger.of(context);
           try {
             // Update existing event
-            // The repository's createEvent uses insert, we need an update method.
-            // However, for now, we'll assume the notifier needs an update method or we can handle it here manually
-            // via direct supabase call or adding an update method to provider.
-            // Checking CollegeRepository...
-
-            // Wait, I need to check if CollegeRepository has an updateEvent method.
-            // If not, I should add it.
-            // For now I will proceed assuming I need to add it or use a raw update.
-
-            // Actually, let's just make the Repo call directly for now to save time or add it to the notifier.
-            // Checking `college_providers.dart`: the notifier likely uses `CollegeRepository`.
-
-            // Let's first update `CommonEventsRepository` or `CollegeRepository` to support update.
-            // But first, let's just scaffold this `_editEvent` to call a non-existent method `updateEvent`
-            // on the notifier, and then I will go implement it.
-
             await ref
                 .read(eventsNotifierProvider.notifier)
                 .updateEvent(event['id'], updatedData);
 
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              scaffoldMessenger.showSnackBar(
                 SnackBar(
                   content: Text(
                     '${updatedData['title']} updated successfully!',
@@ -398,7 +384,7 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
             }
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
+              scaffoldMessenger.showSnackBar(
                 SnackBar(content: Text('Error updating event: $e')),
               );
             }
@@ -421,19 +407,20 @@ class _EventsManagerScreenState extends ConsumerState<EventsManagerScreen>
           ),
           FilledButton(
             onPressed: () async {
+              final scaffoldMessenger = ScaffoldMessenger.of(context);
               Navigator.pop(context);
               try {
                 await ref
                     .read(eventsNotifierProvider.notifier)
                     .deleteEvent(event['id']);
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  scaffoldMessenger.showSnackBar(
                     SnackBar(content: Text('${event['title']} deleted')),
                   );
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  scaffoldMessenger.showSnackBar(
                     SnackBar(content: Text('Error deleting event: $e')),
                   );
                 }

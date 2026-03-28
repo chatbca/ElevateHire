@@ -166,8 +166,10 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
     final questions = widget.attempt.questions;
     final currentQuestion = questions[_currentQuestionIndex];
 
-    return WillPopScope(
-      onWillPop: () async {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
         final shouldExit = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
@@ -187,7 +189,9 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
             ],
           ),
         );
-        return shouldExit ?? false;
+        if (shouldExit == true && context.mounted) {
+          Navigator.of(context).pop();
+        }
       },
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -198,8 +202,8 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
               end: Alignment.bottomRight,
               colors: [
                 Colors.grey[50]!,
-                AppTheme.primaryColor.withOpacity(0.05),
-                Colors.purple.withOpacity(0.05),
+                AppTheme.primaryColor.withValues(alpha: 0.05),
+                Colors.purple.withValues(alpha: 0.05),
               ],
             ),
           ),
@@ -217,12 +221,12 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.8),
+                    color: Colors.white.withValues(alpha: 0.8),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: Colors.white, width: 2),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 20,
                         offset: const Offset(0, 10),
                       ),
@@ -239,8 +243,8 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
                         ),
                         decoration: BoxDecoration(
                           color: _timeRemainingSeconds < 60
-                              ? Colors.red.withOpacity(0.1)
-                              : Colors.blue.withOpacity(0.1),
+                              ? Colors.red.withValues(alpha: 0.1)
+                              : Colors.blue.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Row(
@@ -294,7 +298,7 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
                       TextButton(
                         onPressed: _submitTest,
                         style: TextButton.styleFrom(
-                          backgroundColor: Colors.green.withOpacity(0.1),
+                          backgroundColor: Colors.green.withValues(alpha: 0.1),
                           foregroundColor: Colors.green,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -358,7 +362,7 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 30,
                         offset: const Offset(0, -10),
                       ),
@@ -489,7 +493,7 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withValues(alpha: 0.04),
                   blurRadius: 20,
                   offset: const Offset(0, 10),
                 ),
@@ -534,7 +538,7 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppTheme.primaryColor.withOpacity(0.12)
+                            ? AppTheme.primaryColor.withValues(alpha: 0.12)
                             : Colors.white,
                         border: Border.all(
                           color: isSelected
@@ -546,7 +550,7 @@ class _TestTakingScreenState extends ConsumerState<TestTakingScreen>
                         boxShadow: isSelected
                             ? [
                                 BoxShadow(
-                                  color: AppTheme.primaryColor.withOpacity(0.1),
+                                  color: AppTheme.primaryColor.withValues(alpha: 0.1),
                                   blurRadius: 15,
                                   offset: const Offset(0, 5),
                                 ),

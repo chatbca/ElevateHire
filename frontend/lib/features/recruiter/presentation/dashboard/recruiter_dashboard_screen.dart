@@ -201,18 +201,19 @@ class _RecruiterDashboardScreenState
     );
 
     if (shouldLogout == true) {
+      final navigator = Navigator.of(context);
+      final scaffoldMessenger = ScaffoldMessenger.of(context);
       try {
         await Supabase.instance.client.auth.signOut();
         if (mounted) {
-          Navigator.pushNamedAndRemoveUntil(
-            context,
+          navigator.pushNamedAndRemoveUntil(
             '/login',
             (route) => false,
           );
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
+          scaffoldMessenger.showSnackBar(
             SnackBar(
               content: Text('Error signing out: $e'),
               backgroundColor: Colors.red,

@@ -87,7 +87,7 @@ class _ModuleManagementScreenState
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, 2),
                   ),
@@ -104,11 +104,11 @@ class _ModuleManagementScreenState
                         colors: [
                           Color(
                             (widget.course.title.hashCode * 0xFFFFFF).toInt(),
-                          ).withOpacity(0.7),
+                          ).withValues(alpha: 0.7),
                           Color(
                             ((widget.course.title.hashCode + 1) * 0xFFFFFF)
                                 .toInt(),
-                          ).withOpacity(0.5),
+                          ).withValues(alpha: 0.5),
                         ],
                       ),
                     ),
@@ -185,13 +185,13 @@ class _ModuleManagementScreenState
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                AppTheme.primaryColor.withOpacity(0.1),
-                                AppTheme.secondaryColor.withOpacity(0.1),
+                                AppTheme.primaryColor.withValues(alpha: 0.1),
+                                AppTheme.secondaryColor.withValues(alpha: 0.1),
                               ],
                             ),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: AppTheme.primaryColor.withOpacity(0.3),
+                              color: AppTheme.primaryColor.withValues(alpha: 0.3),
                               width: 2,
                             ),
                           ),
@@ -294,7 +294,7 @@ class _ModuleManagementScreenState
           Container(
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withOpacity(0.1),
+              color: AppTheme.primaryColor.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -330,7 +330,7 @@ class _ModuleManagementScreenState
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -346,7 +346,7 @@ class _ModuleManagementScreenState
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.1),
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
@@ -457,7 +457,7 @@ class _ModuleManagementScreenState
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon, size: 20, color: color),

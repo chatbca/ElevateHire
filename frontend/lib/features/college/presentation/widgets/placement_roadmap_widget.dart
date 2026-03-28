@@ -107,13 +107,13 @@ class PlacementRoadmapWidget extends StatelessWidget {
           width: circleSize,
           height: circleSize,
           decoration: BoxDecoration(
-            color: isCompleted ? color : color.withOpacity(0.1),
+            color: isCompleted ? color : color.withValues(alpha: 0.1),
             shape: BoxShape.circle,
             border: Border.all(color: color, width: isCurrent ? 3 : 2),
             boxShadow: isCurrent
                 ? [
                     BoxShadow(
-                      color: color.withOpacity(0.3),
+                      color: color.withValues(alpha: 0.3),
                       blurRadius: 12,
                       spreadRadius: 2,
                     ),
@@ -168,13 +168,13 @@ class PlacementRoadmapWidget extends StatelessWidget {
           width: circleSize,
           height: circleSize,
           decoration: BoxDecoration(
-            color: stage.isCompleted ? color : color.withOpacity(0.1),
+            color: stage.isCompleted ? color : color.withValues(alpha: 0.1),
             shape: BoxShape.circle,
             border: Border.all(color: color, width: stage.isCurrent ? 3 : 2),
             boxShadow: stage.isCurrent
                 ? [
                     BoxShadow(
-                      color: color.withOpacity(0.3),
+                      color: color.withValues(alpha: 0.3),
                       blurRadius: 12,
                       spreadRadius: 2,
                     ),

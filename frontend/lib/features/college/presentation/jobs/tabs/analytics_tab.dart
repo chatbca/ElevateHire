@@ -329,7 +329,7 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -374,7 +374,7 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
                                 border: Border.all(color: Colors.grey[100]!),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.03),
+                                    color: Colors.black.withValues(alpha: 0.03),
                                     blurRadius: 4,
                                     offset: const Offset(0, 2),
                                   ),
@@ -422,8 +422,8 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: selected > 0
-                                              ? Colors.green.withOpacity(0.1)
-                                              : Colors.blue.withOpacity(0.1),
+                                              ? Colors.green.withValues(alpha: 0.1)
+                                              : Colors.blue.withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(
                                             4,
                                           ),
@@ -513,7 +513,7 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -531,7 +531,7 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
           barTouchData: BarTouchData(
             touchTooltipData: BarTouchTooltipData(
               getTooltipColor: (group) =>
-                  AppTheme.primaryColor.withOpacity(0.9),
+                  AppTheme.primaryColor.withValues(alpha: 0.9),
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 final company = displayCompanies[groupIndex];
                 final type = rodIndex == 0 ? 'Selected' : 'Applied';
@@ -619,7 +619,7 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
                 ),
                 BarChartRodData(
                   toY: (company['applications'] as int).toDouble(),
-                  color: AppTheme.primaryColor.withOpacity(0.3),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.3),
                   width: 12,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(4),
@@ -650,7 +650,7 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -737,7 +737,7 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -776,12 +776,12 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [color.withOpacity(0.1), color.withOpacity(0.05)],
+          colors: [color.withValues(alpha: 0.1), color.withValues(alpha: 0.05)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
         children: [

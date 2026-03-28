@@ -157,7 +157,7 @@ class _ManageContentScreenState extends ConsumerState<ManageContentScreen>
               decoration: BoxDecoration(
                 color: const Color(0xFFF9F9FF),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.withOpacity(0.1)),
+                border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(

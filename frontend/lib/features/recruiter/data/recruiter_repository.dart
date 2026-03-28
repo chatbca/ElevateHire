@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter/foundation.dart';
+import '../../../core/utils/logger_service.dart';
 
 final recruiterRepositoryProvider = Provider(
   (ref) => RecruiterRepository(Supabase.instance.client),
@@ -16,8 +16,7 @@ class RecruiterRepository {
   RecruiterRepository(this._supabase);
 
   Future<String?> _discoverCompanyId(String userId) async {
-    if (kDebugMode)
-      print('DEBUG: Starting _discoverCompanyId for user: $userId');
+    LoggerService.debug('Starting _discoverCompanyId for user: $userId');
     try {
       // 1. Check profiles table (organization_id) - Prefer this as it's the official link for jobs/branding
       final profileResponse = await _supabase
@@ -28,10 +27,9 @@ class RecruiterRepository {
 
       if (profileResponse != null &&
           profileResponse['organization_id'] != null) {
-        if (kDebugMode)
-          print(
-            'DEBUG: Found organization_id in profiles table: ${profileResponse['organization_id']}',
-          );
+        LoggerService.debug(
+          'Found organization_id in profiles table: ${profileResponse['organization_id']}',
+        );
         return profileResponse['organization_id'];
       }
 
@@ -44,10 +42,9 @@ class RecruiterRepository {
 
       if (recruiterResponse != null &&
           recruiterResponse['company_id'] != null) {
-        if (kDebugMode)
-          print(
-            'DEBUG: Found company_id in recruiters table: ${recruiterResponse['company_id']}',
-          );
+        LoggerService.debug(
+          'Found company_id in recruiters table: ${recruiterResponse['company_id']}',
+        );
         return recruiterResponse['company_id'];
       }
 
@@ -60,16 +57,15 @@ class RecruiterRepository {
           .maybeSingle();
 
       if (jobResponse != null && jobResponse['organization_id'] != null) {
-        if (kDebugMode)
-          print(
-            'DEBUG: Infereed company_id from jobs table: ${jobResponse['organization_id']}',
-          );
+        LoggerService.debug(
+          'Infereed company_id from jobs table: ${jobResponse['organization_id']}',
+        );
         return jobResponse['organization_id'];
       }
 
-      if (kDebugMode) print('DEBUG: No company_id found for user: $userId');
+      LoggerService.debug('No company_id found for user: $userId');
     } catch (e) {
-      if (kDebugMode) print('DEBUG: Error in _discoverCompanyId: $e');
+      LoggerService.error('Error in _discoverCompanyId', e);
     }
     return null;
   }
@@ -85,7 +81,7 @@ class RecruiterRepository {
       String companyName = 'Your Company';
       String? companyLogo;
 
-      if (kDebugMode) print('DEBUG: Final determined companyId: $companyId');
+      LoggerService.debug('Final determined companyId: $companyId');
 
       if (companyId != null) {
         // Try organizations table first as that usually matches the organization_id from profiles
@@ -98,8 +94,7 @@ class RecruiterRepository {
         if (orgResponse != null) {
           companyName = orgResponse['name'] ?? 'Your Company';
           companyLogo = orgResponse['logo_url'];
-          if (kDebugMode)
-            print('DEBUG: Fetched branding from organizations: $companyName');
+          LoggerService.debug('Fetched branding from organizations: $companyName');
         } else {
           // Try companies table
           final compResponse = await _supabase
@@ -111,8 +106,7 @@ class RecruiterRepository {
           if (compResponse != null) {
             companyName = compResponse['name'] ?? 'Your Company';
             companyLogo = compResponse['logo_url'];
-            if (kDebugMode)
-              print('DEBUG: Fetched branding from companies: $companyName');
+            LoggerService.debug('Fetched branding from companies: $companyName');
           }
         }
       }
@@ -164,8 +158,7 @@ class RecruiterRepository {
         }
 
         if (allPotentialOrgIds.isNotEmpty) {
-          if (kDebugMode)
-            print('DEBUG: Fetching stats for IDs: $allPotentialOrgIds');
+            LoggerService.debug('Fetching stats for IDs: $allPotentialOrgIds');
 
           final results = await Future.wait([
             _supabase
@@ -186,9 +179,8 @@ class RecruiterRepository {
 
           totalJobs = allJobsList.length;
           activeJobs = activeJobsList.length;
-          if (kDebugMode)
-            print(
-              'DEBUG: Company Stats - Total: $totalJobs, Active: $activeJobs',
+            LoggerService.debug(
+              'Company Stats - Total: $totalJobs, Active: $activeJobs',
             );
 
           if (allJobsList.isNotEmpty) {
@@ -210,13 +202,12 @@ class RecruiterRepository {
 
             totalApplications = (appResults[0] as List).length;
             placed = (appResults[1] as List).length;
-            if (kDebugMode)
-              print(
-                'DEBUG: Company Stats - Apps: $totalApplications, Placed: $placed',
-              );
+            LoggerService.debug(
+              'Company Stats - Apps: $totalApplications, Placed: $placed',
+            );
           }
         } else {
-          if (kDebugMode) print('DEBUG: Fetching stats for user: ${user.id}');
+          LoggerService.debug('Fetching stats for user: ${user.id}');
           final jobsResponse = await _supabase
               .from('jobs')
               .select('id, status')
@@ -246,7 +237,7 @@ class RecruiterRepository {
           }
         }
       } catch (e) {
-        if (kDebugMode) print('DEBUG: Stats fetching error: $e');
+        LoggerService.error('Stats fetching error', e);
       }
 
       // Fetch Partner Colleges Count
@@ -263,11 +254,9 @@ class RecruiterRepository {
           return role == 'college' || role == 'college_admin';
         }).length;
 
-        if (kDebugMode) {
-          print('DEBUG: Partner colleges count: $partnerColleges');
-        }
+        LoggerService.debug('Partner colleges count: $partnerColleges');
       } catch (e) {
-        if (kDebugMode) print('DEBUG: Partner colleges fetching error: $e');
+        LoggerService.error('Partner colleges fetching error', e);
       }
 
       return {
@@ -282,10 +271,7 @@ class RecruiterRepository {
         'companyId': companyId,
       };
     } catch (e, stack) {
-      if (kDebugMode) {
-        print('Error in getDashboardStats: $e');
-        print(stack);
-      }
+      LoggerService.error('Error in getDashboardStats', e, stack);
       rethrow;
     }
   }
@@ -320,17 +306,16 @@ class RecruiterRepository {
         query = query.eq('posted_by', user.id);
       }
 
-      if (kDebugMode)
-        print('DEBUG: Fetching active jobs with IDs: $allPotentialOrgIds');
+      LoggerService.debug('Fetching active jobs with IDs: $allPotentialOrgIds');
 
       final response = await query
           .order('created_at', ascending: false)
           .limit(5);
 
-      if (kDebugMode) print('DEBUG: Found ${response.length} active jobs');
+      LoggerService.debug('Found ${response.length} active jobs');
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
-      if (kDebugMode) print('Error fetching active jobs: $e');
+      LoggerService.error('Error fetching active jobs', e);
       return [];
     }
   }
@@ -355,10 +340,9 @@ class RecruiterRepository {
         if (!allPotentialOrgIds.contains(pId)) allPotentialOrgIds.add(pId);
       }
 
-      if (kDebugMode)
-        print(
-          'DEBUG: Fetching events for IDs: $allPotentialOrgIds, current user: ${user.id}',
-        );
+      LoggerService.debug(
+        'Fetching events for IDs: $allPotentialOrgIds, current user: ${user.id}',
+      );
 
       var query = _supabase.from('events').select('*');
 
@@ -386,8 +370,7 @@ class RecruiterRepository {
           ) // Show newest first if allEvents
           .limit(allEvents ? 50 : 10);
 
-      if (kDebugMode) {
-        print('DEBUG: getEvents - Found ${response.length} upcoming events');
+        LoggerService.debug('getEvents - Found ${response.length} upcoming events');
         if (response.isEmpty) {
           // Check if ANY events exist at all for these filters
           final anyEvents = await _supabase
@@ -400,17 +383,13 @@ class RecruiterRepository {
                 ].join(','),
               )
               .limit(1);
-          print(
-            'DEBUG: getEvents - Any events exist for these filters (ignoring date)? ${anyEvents.isNotEmpty}',
+          LoggerService.debug(
+            'getEvents - Any events exist for these filters (ignoring date)? ${anyEvents.isNotEmpty}',
           );
         }
-      }
       return List<Map<String, dynamic>>.from(response);
     } catch (e, stack) {
-      if (kDebugMode) {
-        print('Error fetching company events: $e');
-        print(stack);
-      }
+      LoggerService.error('Error fetching company events', e, stack);
       return [];
     }
   }
@@ -450,7 +429,7 @@ class RecruiterRepository {
 
       return List<Map<String, dynamic>>.from(response);
     } catch (e) {
-      if (kDebugMode) print('Error fetching running courses: $e');
+      LoggerService.error('Error fetching running courses', e);
       return [];
     }
   }

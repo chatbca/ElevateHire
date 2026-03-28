@@ -308,12 +308,12 @@ class _CollegePublicProfileScreenState
                   gradient: LinearGradient(
                     colors: [
                       AppTheme.primaryColor,
-                      AppTheme.primaryColor.withOpacity(0.8),
+                      AppTheme.primaryColor.withValues(alpha: 0.8),
                     ],
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryColor.withOpacity(0.3),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -394,8 +394,8 @@ class _CollegePublicProfileScreenState
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.1),
-                        Colors.black.withOpacity(0.6),
+                        Colors.black.withValues(alpha: 0.1),
+                        Colors.black.withValues(alpha: 0.6),
                       ],
                     ),
                   ),
@@ -425,16 +425,16 @@ class _CollegePublicProfileScreenState
                       child: Container(
                         padding: EdgeInsets.all(isMobile ? 16 : 24),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.1), // Glass effect
+                          color: Colors.white.withValues(alpha: 0.1), // Glass effect
                           border: Border.all(
-                            color: Colors.white.withOpacity(0.2),
+                            color: Colors.white.withValues(alpha: 0.2),
                           ),
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              Colors.white.withOpacity(0.2),
-                              Colors.white.withOpacity(0.05),
+                              Colors.white.withValues(alpha: 0.2),
+                              Colors.white.withValues(alpha: 0.05),
                             ],
                           ),
                           borderRadius: BorderRadius.circular(20),
@@ -453,7 +453,7 @@ class _CollegePublicProfileScreenState
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
+                                    color: Colors.black.withValues(alpha: 0.1),
                                     blurRadius: 10,
                                   ),
                                 ],
@@ -497,7 +497,7 @@ class _CollegePublicProfileScreenState
                                     Text(
                                       tagline,
                                       style: GoogleFonts.outfit(
-                                        color: Colors.white.withOpacity(0.9),
+                                        color: Colors.white.withValues(alpha: 0.9),
                                         fontSize: isMobile ? 13 : 16,
                                         fontWeight: FontWeight.w400,
                                       ),
@@ -550,10 +550,10 @@ class _CollegePublicProfileScreenState
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: isLink
-            ? AppTheme.primaryColor.withOpacity(0.8) // Highlight link
-            : Colors.black.withOpacity(0.3),
+            ? AppTheme.primaryColor.withValues(alpha: 0.8) // Highlight link
+            : Colors.black.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.1)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -630,7 +630,7 @@ class _CollegePublicProfileScreenState
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: AppTheme.primaryColor.withOpacity(0.08),
+              color: AppTheme.primaryColor.withValues(alpha: 0.08),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -642,7 +642,7 @@ class _CollegePublicProfileScreenState
           children: [
             Icon(
               Icons.format_quote_rounded,
-              color: AppTheme.primaryColor.withOpacity(0.2),
+              color: AppTheme.primaryColor.withValues(alpha: 0.2),
               size: 28,
             ),
             const SizedBox(height: 8),
@@ -679,7 +679,7 @@ class _CollegePublicProfileScreenState
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -695,7 +695,7 @@ class _CollegePublicProfileScreenState
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black.withOpacity(0.7)],
+                colors: [Colors.transparent, Colors.black.withValues(alpha: 0.7)],
                 stops: const [0.6, 1.0],
               ),
             ),
@@ -779,7 +779,7 @@ class _CollegePublicProfileScreenState
         borderRadius: BorderRadius.circular(20), // More rounded like reference
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.2),
+            color: color.withValues(alpha: 0.2),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -799,7 +799,7 @@ class _CollegePublicProfileScreenState
                   Center(
                     child: Icon(
                       Icons.menu_book_rounded,
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       size: 40,
                     ),
                   ),
@@ -809,7 +809,7 @@ class _CollegePublicProfileScreenState
                     child: Icon(
                       Icons.school,
                       size: 80,
-                      color: Colors.white.withOpacity(0.1),
+                      color: Colors.white.withValues(alpha: 0.1),
                     ),
                   ),
                   if (index % 3 == 0) // Dummy "Featured" tag
@@ -857,7 +857,7 @@ class _CollegePublicProfileScreenState
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: color.withOpacity(0.1),
+                      color: color.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -944,7 +944,7 @@ class _CollegePublicProfileScreenState
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -960,7 +960,7 @@ class _CollegePublicProfileScreenState
                     decoration: BoxDecoration(
                       color: const Color(0xFFF0F7FF), // Fresh Blueish Tint
                       border: Border(
-                        bottom: BorderSide(color: Colors.blue.withOpacity(0.1)),
+                        bottom: BorderSide(color: Colors.blue.withValues(alpha: 0.1)),
                       ),
                     ),
                     child: Center(
@@ -1045,9 +1045,7 @@ class _CollegePublicProfileScreenState
                                     Icon(
                                       Icons.email_outlined,
                                       size: 14,
-                                      color: AppTheme.primaryColor.withOpacity(
-                                        0.8,
-                                      ),
+                                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
                                     ),
                                     const SizedBox(width: 4),
                                     Flexible(
@@ -1142,9 +1140,7 @@ class _CollegePublicProfileScreenState
         child: Container(
           padding: const EdgeInsets.all(8), // More pudding
           decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withOpacity(
-              0.1,
-            ), // Light Blue Background
+            color: AppTheme.primaryColor.withValues(alpha: 0.08), // Light Blue Background
             shape: BoxShape.circle,
           ),
           child: Icon(
@@ -1235,7 +1231,7 @@ class _CollegePublicProfileScreenState
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -1251,7 +1247,7 @@ class _CollegePublicProfileScreenState
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0F7FF),
                     border: Border(
-                      bottom: BorderSide(color: Colors.blue.withOpacity(0.1)),
+                      bottom: BorderSide(color: Colors.blue.withValues(alpha: 0.1)),
                     ),
                   ),
                   child: Center(
@@ -1465,7 +1461,7 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),

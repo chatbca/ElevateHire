@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../domain/learning_course.dart';
 import '../domain/assessment.dart';
+import '../../../core/utils/logger_service.dart';
 
 // Provider
 final learningRepositoryProvider = Provider<SupabaseLearningRepository>((ref) {
@@ -101,7 +102,7 @@ class SupabaseLearningRepository {
           .toList()
           .cast<LearningCourse>();
     } catch (e) {
-      print('Error fetching managed courses: $e');
+      LoggerService.error('Error fetching managed courses', e);
       return [];
     }
   }
@@ -150,7 +151,7 @@ class SupabaseLearningRepository {
           .toList()
           .cast<LearningCourse>();
     } catch (e) {
-      print('Error fetching courses: $e');
+      LoggerService.error('Error fetching courses', e);
       return [];
     }
   }
@@ -195,7 +196,7 @@ class SupabaseLearningRepository {
 
       return courses;
     } catch (e) {
-      print('Error fetching my courses: $e');
+      LoggerService.error('Error fetching my courses', e);
       return [];
     }
   }
@@ -217,7 +218,7 @@ class SupabaseLearningRepository {
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
-      print('Error fetching course enrollments: $e');
+      LoggerService.error('Error fetching course enrollments', e);
       return [];
     }
   }
@@ -233,7 +234,7 @@ class SupabaseLearningRepository {
 
       return List<Map<String, dynamic>>.from(response as List);
     } catch (e) {
-      print('Error fetching all enrollments: $e');
+      LoggerService.error('Error fetching all enrollments', e);
       return [];
     }
   }
@@ -248,7 +249,7 @@ class SupabaseLearningRepository {
 
       return (response as List).length;
     } catch (e) {
-      print('Error fetching enrollment count: $e');
+      LoggerService.error('Error fetching enrollment count', e);
       return 0;
     }
   }
@@ -742,7 +743,7 @@ class SupabaseLearningRepository {
 
       return pendingAssessments;
     } catch (e) {
-      print('Error fetching pending assessments: $e');
+      LoggerService.error('Error fetching pending assessments', e);
       return [];
     }
   }
@@ -793,7 +794,7 @@ class SupabaseLearningRepository {
           .eq('student_id', userId)
           .eq('course_id', courseId);
     } catch (e) {
-      print('Error syncing course progress: $e');
+      LoggerService.error('Error syncing course progress', e);
     }
   }
 

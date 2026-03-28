@@ -5,6 +5,7 @@ import '../domain/job_application.dart';
 import '../domain/job_round.dart';
 import '../domain/round_submission.dart';
 import '../domain/offer.dart';
+import '../../../core/utils/logger_service.dart';
 
 final hiringPipelineProvider = Provider(
   (ref) => HiringPipelineRepository(Supabase.instance.client),
@@ -313,7 +314,7 @@ class HiringPipelineRepository {
         ? 'failed'
         : 'reviewed';
 
-    print('Updating submission $submissionId to status: $newStatus');
+    LoggerService.debug('Updating submission $submissionId to status: $newStatus');
 
     final updateResponse = await _supabase
         .from('application_round_submissions')
@@ -322,7 +323,7 @@ class HiringPipelineRepository {
         .select()
         .single();
 
-    print('Update response: $updateResponse');
+    LoggerService.debug('Update response: $updateResponse');
 
     // AUTO-PROGRESSION LOGIC
     if (decision == 'pass') {

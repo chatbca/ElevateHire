@@ -31,7 +31,7 @@ class _ManageMocksScreenState extends ConsumerState<ManageMocksScreen> {
                     Icon(
                       Icons.assignment_outlined,
                       size: 64,
-                      color: Colors.grey.withOpacity(0.2),
+                      color: Colors.grey.withValues(alpha: 0.2),
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -165,7 +165,7 @@ class _MockCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),

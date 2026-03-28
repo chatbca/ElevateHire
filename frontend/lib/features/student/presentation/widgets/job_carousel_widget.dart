@@ -111,12 +111,12 @@ class JobCarouselWidget extends ConsumerWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.withOpacity(0.08), // Colored shadow
+            color: Colors.blue.withValues(alpha: 0.08), // Colored shadow
             blurRadius: 15,
             offset: const Offset(0, 8),
           ),
         ],
-        border: Border.all(color: Colors.blue.withOpacity(0.1)),
+        border: Border.all(color: Colors.blue.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,11 +146,11 @@ class JobCarouselWidget extends ConsumerWidget {
                               Colors
                                   .primaries[job.title.hashCode %
                                       Colors.primaries.length]
-                                  .withOpacity(0.8),
+                                  .withValues(alpha: 0.8),
                               Colors
                                   .primaries[(job.title.hashCode + 1) %
                                       Colors.primaries.length]
-                                  .withOpacity(0.6),
+                                  .withValues(alpha: 0.6),
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -229,9 +229,9 @@ class JobCarouselWidget extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15), // Slightly stronger background
+        color: color.withValues(alpha: 0.15), // Slightly stronger background
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3)), // Add border
+        border: Border.all(color: color.withValues(alpha: 0.3)), // Add border
       ),
       child: Text(
         text,

@@ -233,7 +233,7 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -255,7 +255,7 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -369,10 +369,10 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
 
     // Generate dynamic color based on title hash
     final colorSeed = title.hashCode;
-    final color1 = Color((colorSeed * 0xFFFFFF).toInt()).withOpacity(0.85);
+    final color1 = Color((colorSeed * 0xFFFFFF).toInt()).withValues(alpha: 0.85);
     final color2 = Color(
       ((colorSeed + 1) * 0xFFFFFF).toInt(),
-    ).withOpacity(0.65);
+    ).withValues(alpha: 0.65);
 
     return Container(
       decoration: BoxDecoration(
@@ -381,7 +381,7 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
         border: Border.all(color: Colors.grey.shade100, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -409,7 +409,7 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
                   Container(
                     height: 120,
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.05),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.05),
                     ),
                     child: (mediaUrls != null && mediaUrls.isNotEmpty)
                         ? Image.network(
@@ -428,7 +428,7 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
                                 child: Center(
                                   child: Icon(
                                     Icons.code_rounded,
-                                    color: Colors.white.withOpacity(0.6),
+                                    color: Colors.white.withValues(alpha: 0.6),
                                     size: 40,
                                   ),
                                 ),
@@ -446,7 +446,7 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
                             child: Center(
                               child: Icon(
                                 Icons.code_rounded,
-                                color: Colors.white.withOpacity(0.6),
+                                color: Colors.white.withValues(alpha: 0.6),
                                 size: 40,
                               ),
                             ),
@@ -464,11 +464,11 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.95),
+                          color: Colors.white.withValues(alpha: 0.95),
                           borderRadius: BorderRadius.circular(12),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
+                              color: Colors.black.withValues(alpha: 0.1),
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                             ),
@@ -543,7 +543,7 @@ class _StudentProjectsScreenState extends State<StudentProjectsScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppTheme.primaryColor.withOpacity(0.08),
+                                color: AppTheme.primaryColor.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(

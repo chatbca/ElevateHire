@@ -250,18 +250,18 @@ class _StatCard extends StatelessWidget {
             end: Alignment.bottomRight,
             colors: [
               Colors.white,
-              color.withOpacity(0.1), // Subtle tint of the card's theme color
+              color.withValues(alpha: 0.1), // Subtle tint of the card's theme color
             ],
           ),
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: color.withOpacity(0.1), // Colored shadow
+              color: color.withValues(alpha: 0.1), // Colored shadow
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
           ],
-          border: Border.all(color: color.withOpacity(0.1)),
+          border: Border.all(color: color.withValues(alpha: 0.1)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

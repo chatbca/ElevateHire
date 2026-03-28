@@ -204,7 +204,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withOpacity(0.1),
+                  color: Colors.blue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -263,6 +263,9 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                           ),
                           FilledButton(
                             onPressed: () async {
+                              final scaffoldMessenger = ScaffoldMessenger.of(
+                                context,
+                              );
                               Navigator.pop(context);
 
                               // Optimistically remove
@@ -280,7 +283,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                                     .read(collegeRepositoryProvider)
                                     .deleteAssessment(test.testId);
                                 if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  scaffoldMessenger.showSnackBar(
                                     const SnackBar(
                                       content: Text('Assessment deleted'),
                                     ),
@@ -294,7 +297,7 @@ class _QuestionBankScreenState extends ConsumerState<QuestionBankScreen> {
                                   setState(() {
                                     _assessments = previousList;
                                   });
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  scaffoldMessenger.showSnackBar(
                                     SnackBar(content: Text('Error: $e')),
                                   );
                                 }

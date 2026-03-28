@@ -201,7 +201,7 @@ class _TeamManagementScreenState extends ConsumerState<TeamManagementScreen>
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: member['color'].withOpacity(0.1),
+                  backgroundColor: member['color'].withValues(alpha: 0.1),
                   child: Text(
                     member['initials'],
                     style: GoogleFonts.outfit(

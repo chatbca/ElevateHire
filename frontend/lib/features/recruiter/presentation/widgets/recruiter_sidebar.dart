@@ -53,11 +53,11 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.white, Colors.orange.shade50.withOpacity(0.3)],
+          colors: [Colors.white, Colors.orange.shade50.withValues(alpha: 0.3)],
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.orange.withOpacity(0.08),
+            color: Colors.orange.withValues(alpha: 0.08),
             blurRadius: 30,
             offset: const Offset(4, 0),
             spreadRadius: 0,
@@ -260,14 +260,14 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
           elevation: isHovered ? 4 : 0,
           borderRadius: BorderRadius.circular(16),
           shadowColor: isDestructive
-              ? Colors.red.withOpacity(0.2)
-              : Colors.orange.withOpacity(0.2),
+              ? Colors.red.withValues(alpha: 0.2)
+              : Colors.orange.withValues(alpha: 0.2),
           child: InkWell(
             onTap: () => widget.onItemSelected(index),
             borderRadius: BorderRadius.circular(24),
             splashColor: isDestructive
-                ? Colors.red.withOpacity(0.1)
-                : Colors.orange.withOpacity(0.1),
+                ? Colors.red.withValues(alpha: 0.1)
+                : Colors.orange.withValues(alpha: 0.1),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 300),
               curve: Curves.easeInOut,
@@ -289,7 +289,7 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
                     ? null
                     : Border.all(
                         color: isHovered
-                            ? Colors.orange.withOpacity(0.2)
+                            ? Colors.orange.withValues(alpha: 0.2)
                             : Colors.transparent,
                         width: 1,
                       ),
@@ -352,7 +352,7 @@ class _RecruiterSidebarState extends State<RecruiterSidebar>
                             width: 8,
                             height: 8,
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.8),
+                              color: Colors.white.withValues(alpha: 0.8),
                               shape: BoxShape.circle,
                             ),
                           ),

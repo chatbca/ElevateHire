@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw; // Still used in templates
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/utils/logger_service.dart';
 import '../domain/resume_template.dart';
 import '../domain/resume_model.dart';
 
@@ -50,7 +51,7 @@ class ModernTemplate extends ResumeTemplate {
         }
       }
     } catch (e) {
-      debugPrint('Error loading PDF image: $e');
+      LoggerService.error('Error loading PDF image', e);
     }
 
     pdf.addPage(
@@ -472,7 +473,7 @@ class CreativeTemplate extends ResumeTemplate {
           }
         }
       } catch (e) {
-        print(e);
+        LoggerService.error('Error in PDF generation fallback', e);
       }
     }
 
@@ -1155,7 +1156,7 @@ class ResumeRepository {
       // await _supabase.from('resumes').upsert(resumeData);
       debugPrint('Saving project ${project.title} (Mock)');
     } catch (e) {
-      debugPrint('Error saving resume project: $e');
+      LoggerService.error('Error saving resume project', e);
       rethrow;
     }
   }

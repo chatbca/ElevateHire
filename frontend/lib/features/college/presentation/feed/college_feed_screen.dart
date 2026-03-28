@@ -160,7 +160,7 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
                   border: Border.all(color: Colors.grey[200]!),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 5,
                       offset: const Offset(0, 2),
                     ),
@@ -274,7 +274,7 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -286,7 +286,7 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                 backgroundImage: orgLogoUrl != null
                     ? NetworkImage(orgLogoUrl)
                     : null,
@@ -421,7 +421,7 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -437,7 +437,7 @@ class _CollegeFeedScreenState extends ConsumerState<CollegeFeedScreen> {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                  backgroundColor: AppTheme.primaryColor.withValues(alpha: 0.1),
                   backgroundImage: displayImage != null
                       ? NetworkImage(displayImage)
                       : null,
@@ -810,7 +810,7 @@ class _CommentSheetState extends ConsumerState<_CommentSheet> {
                             CircleAvatar(
                               radius: 16,
                               backgroundColor: isOfficial
-                                  ? AppTheme.primaryColor.withOpacity(0.1)
+                                  ? AppTheme.primaryColor.withValues(alpha: 0.1)
                                   : null,
                               backgroundImage: avatarUrl != null
                                   ? NetworkImage(avatarUrl)
@@ -1022,7 +1022,7 @@ class _StudentRankingWidgetState extends State<_StudentRankingWidget> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1219,7 +1219,7 @@ class _OrgNoticesWidgetState extends ConsumerState<_OrgNoticesWidget> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
