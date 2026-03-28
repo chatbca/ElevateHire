@@ -61,7 +61,7 @@ serve(async (req) => {
     // Choose validation method based on provider
     switch (provider.validation_method) {
       case 'api':
-        validationResult = await validateViaAPI(provider, certificateId, certificateUrl)
+        validationResult = await validateViaAPI(supabase, provider, certificateId, certificateUrl)
         break
       case 'pattern':
         validationResult = await validateViaPattern(provider, certificateName, certificateId, certificateUrl)
@@ -97,12 +97,12 @@ serve(async (req) => {
       },
     )
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Certificate validation error:', error)
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message
+        error: error instanceof Error ? error.message : String(error)
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -112,7 +112,7 @@ serve(async (req) => {
   }
 })
 
-async function validateViaAPI(provider: any, certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
+async function validateViaAPI(supabase: any, provider: any, certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
   console.log('Validating via API for provider:', provider.short_code)
   
   try {
@@ -131,17 +131,19 @@ async function validateViaAPI(provider: any, certificateId: string, certificateU
         return await validateAWS(certificateId, certificateUrl)
       case 'AZURE':
         return await validateAzure(certificateId, certificateUrl)
+      case 'ELEVATEHIRE':
+        return await validateElevateHire(supabase, certificateId, certificateUrl)
       default:
         return await validateGenericAPI(provider, certificateId, certificateUrl)
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('API validation failed:', error)
     return {
       isValid: false,
       confidence: 0,
       method: 'api_failed',
       extractedSkills: {},
-      validationDetails: { error: error.message }
+      validationDetails: { error: error instanceof Error ? error.message : String(error) }
     }
   }
 }
@@ -159,7 +161,8 @@ async function validateNPTEL(certificateId: string, certificateUrl?: string): Pr
   }
 
   // Simulate NPTEL API call (replace with actual API when available)
-  const isValidFormat = /^NPTEL\d{2}[A-Z]{2}\d{7}$/.test(certificateId.toUpperCase())
+  // Support newer format like NPTEL25CS103S862900461
+  const isValidFormat = /^NPTEL\d{2}[A-Z0-9]{2,10}\d{5,15}$/.test(certificateId.toUpperCase())
   
   if (certificateUrl) {
     const isValidUrl = certificateUrl.includes('nptel.ac.in') && certificateUrl.includes(certificateId)
@@ -211,7 +214,7 @@ async function validateCoursera(certificateId: string, certificateUrl?: string):
   if (certificateUrl && isValidUrl) {
     try {
       // Try to fetch the certificate page to verify it exists
-      const response = await fetch(certificateUrl, { method: 'HEAD' })
+      const response = await fetch(certificateUrl, { method: 'GET' })
       const exists = response.status === 200
 
       return {
@@ -504,10 +507,78 @@ function determineFinalStatus(validationResult: ValidationResult, provider: any)
   const adjustedConfidence = (confidence * trustScore) / 100
 
   if (adjustedConfidence >= 80) {
-    return 'validated'
+    return 'verified'
   } else if (adjustedConfidence >= 50) {
     return 'pending' // Requires manual review
   } else {
     return 'rejected'
+  }
+}
+
+async function validateElevateHire(supabase: any, certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
+  if (!certificateId) {
+    return {
+      isValid: false,
+      confidence: 0,
+      method: 'elevatehire_api',
+      extractedSkills: {},
+      validationDetails: { error: 'Missing certificate ID' }
+    }
+  }
+
+  // Determine if it represents the expected URL format
+  if (certificateUrl && !certificateUrl.includes('elevate-hire-app.vercel.app/verify/')) {
+    // Only warn if they provided a URL that points elsewhere
+    console.warn('ElevateHire URL is unusual:', certificateUrl);
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('student_course_certificates')
+      .select('id, course_id, is_verified, certificate_number, student_name')
+      .eq('certificate_number', certificateId)
+      .single()
+
+    if (error || !data) {
+      return {
+        isValid: false,
+        confidence: 0,
+        method: 'elevatehire_api',
+        extractedSkills: {},
+        validationDetails: { error: 'Certificate ID not found in database', db_error: error?.message }
+      }
+    }
+
+    // Must be marked as verified internally
+    if (!data.is_verified) {
+      return {
+        isValid: false,
+        confidence: 30, // Found but not verified internally
+        method: 'elevatehire_api',
+        extractedSkills: {},
+        validationDetails: { error: 'Certificate exists but is not completely internally verified' }
+      }
+    }
+
+    return {
+      isValid: true,
+      confidence: 100, // We have 100% confidence in our own certificates
+      method: 'elevatehire_api',
+      extractedSkills: {},
+      validationDetails: { 
+        message: 'Successfully verified against internal database',
+        course_id: data.course_id,
+        student_name: data.student_name
+      }
+    }
+  } catch (error: any) {
+    console.error('ElevateHire validation failed:', error);
+    return {
+      isValid: false,
+      confidence: 0,
+      method: 'elevatehire_api',
+      extractedSkills: {},
+      validationDetails: { error: error.message }
+    }
   }
 }

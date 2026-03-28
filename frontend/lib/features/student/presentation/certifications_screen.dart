@@ -22,7 +22,7 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -189,7 +189,6 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
                   Tab(text: 'All Certificates'),
                   Tab(text: 'Validated'),
                   Tab(text: 'Pending'),
-                  Tab(text: 'Skills Gained'),
                 ],
               ),
             ),
@@ -203,7 +202,6 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
                     _buildCertificationsList(certifications, 'all'),
                     _buildCertificationsList(certifications, 'validated'),
                     _buildCertificationsList(certifications, 'pending'),
-                    _buildSkillsView(),
                   ],
                 ),
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -313,17 +311,13 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
     final validatedCerts = certifications
         .where(
           (c) =>
-              c['validation_status'] == 'validated' ||
+              c['validation_status'] == 'verified' ||
               c['validation_status'] == 'college_verified',
         )
         .length;
     final pendingCerts = certifications
         .where((c) => c['validation_status'] == 'pending')
         .length;
-    final totalPoints = certifications.fold<int>(
-      0,
-      (sum, c) => sum + (c['skill_points_awarded'] as int? ?? 0),
-    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -366,16 +360,6 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
                       Colors.orange,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildStatCard(
-                      'Skill Points',
-                      totalPoints.toString(),
-                      'Total earned',
-                      Icons.stars_rounded,
-                      Colors.purple,
-                    ),
-                  ),
                 ],
               ),
             ],
@@ -412,16 +396,6 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
                 'Awaiting validation',
                 Icons.pending_rounded,
                 Colors.orange,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: _buildStatCard(
-                'Skill Points',
-                totalPoints.toString(),
-                'Total earned',
-                Icons.stars_rounded,
-                Colors.purple,
               ),
             ),
           ],
@@ -540,11 +514,11 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
     List<Map<String, dynamic>> filteredCertifications;
 
     switch (filter) {
-      case 'validated':
+      case 'verified':
         filteredCertifications = allCertifications
             .where(
               (c) =>
-                  c['validation_status'] == 'validated' ||
+                  c['validation_status'] == 'verified' ||
                   c['validation_status'] == 'college_verified',
             )
             .toList();
@@ -626,195 +600,6 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
             },
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildSkillsView() {
-    final skillsAsync = ref.watch(studentSkillsProvider);
-
-    return skillsAsync.when(
-      data: (skills) {
-        if (skills.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.psychology_outlined,
-                  size: 64,
-                  color: Colors.grey[400],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'No skills gained yet',
-                  style: GoogleFonts.outfit(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey[600],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Upload and validate certificates to gain skill points',
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    color: Colors.grey[500],
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        return Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                children: [
-                  Text(
-                    'Skills Gained from Certifications',
-                    style: GoogleFonts.outfit(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textColor,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${skills.length} skills',
-                    style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 2.5,
-                  ),
-                  itemCount: skills.length,
-                  itemBuilder: (context, index) {
-                    final skill = skills[index];
-                    return _buildSkillCard(skill);
-                  },
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (err, stack) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text('Error loading skills: $err'),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSkillCard(Map<String, dynamic> skill) {
-    final skillName = skill['skill_name'] ?? 'Unknown Skill';
-    final totalPoints = skill['total_points'] ?? 0;
-    final proficiencyLevel = skill['proficiency_level'] ?? 'beginner';
-    final isVerified = skill['is_verified'] ?? false;
-
-    Color levelColor;
-    switch (proficiencyLevel) {
-      case 'expert':
-        levelColor = Colors.purple;
-        break;
-      case 'advanced':
-        levelColor = Colors.green;
-        break;
-      case 'intermediate':
-        levelColor = Colors.orange;
-        break;
-      default:
-        levelColor = Colors.blue;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: levelColor.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  skillName,
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textColor,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (isVerified)
-                Icon(
-                  Icons.verified_rounded,
-                  size: 16,
-                  color: Colors.green[600],
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: levelColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  proficiencyLevel.toUpperCase(),
-                  style: GoogleFonts.outfit(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: levelColor,
-                  ),
-                ),
-              ),
-              Text(
-                '${totalPoints}pts',
-                style: GoogleFonts.outfit(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey[600],
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

@@ -267,7 +267,7 @@ class CertificationCard extends StatelessWidget {
                 ],
 
                 // Validation Score (if validated)
-                if (validationStatus == 'validated' && validationScore > 0) ...[
+                if (validationStatus == 'verified' && validationScore > 0) ...[
                   Row(
                     children: [
                       Icon(
@@ -415,7 +415,7 @@ class CertificationCard extends StatelessWidget {
 
   Color _getStatusColor(String status) {
     switch (status) {
-      case 'validated':
+      case 'verified':
       case 'college_verified':
         return Colors.green;
       case 'pending':
@@ -431,7 +431,7 @@ class CertificationCard extends StatelessWidget {
 
   IconData _getStatusIcon(String status) {
     switch (status) {
-      case 'validated':
+      case 'verified':
       case 'college_verified':
         return Icons.check_circle_rounded;
       case 'pending':
@@ -447,7 +447,7 @@ class CertificationCard extends StatelessWidget {
 
   String _getStatusLabel(String status) {
     switch (status) {
-      case 'validated':
+      case 'verified':
         return 'VERIFIED';
       case 'college_verified':
         return 'COLLEGE VERIFIED';

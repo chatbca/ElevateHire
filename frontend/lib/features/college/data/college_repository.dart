@@ -248,7 +248,7 @@ class CollegeRepository {
       final attemptsResponse = await _supabase
           .from('aptitude_attempts')
           .select('score, status')
-          .filter('test_id', 'in', testIds);
+          .inFilter('test_id', testIds);
 
       final attempts = List<Map<String, dynamic>>.from(attemptsResponse);
       final totalAttempts = attempts.length;
@@ -259,7 +259,7 @@ class CollegeRepository {
       if (totalAttempts > 0) {
         final totalScore = attempts.fold<double>(
           0,
-          (sum, item) => sum + (item['score'] as num).toDouble(),
+          (sum, item) => sum + (item['score'] as num? ?? 0).toDouble(),
         );
         averageScore = totalScore / totalAttempts;
 

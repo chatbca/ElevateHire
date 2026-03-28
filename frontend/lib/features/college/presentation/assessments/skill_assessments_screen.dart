@@ -18,10 +18,7 @@ class SkillAssessmentsScreen extends ConsumerStatefulWidget {
       _SkillAssessmentsScreenState();
 }
 
-class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-  String _searchQuery = '';
+class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen> {
 
   bool _isLoading = true;
   List<Map<String, dynamic>> _allAssessments = [];
@@ -30,7 +27,6 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
     _fetchAssessments();
   }
 
@@ -62,11 +58,6 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
     }
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -144,42 +135,6 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
                 const AssessmentStatsPanel(),
 
                 const SizedBox(height: 24),
-
-                // Search Bar
-                TextField(
-                  onChanged: (value) => setState(() => _searchQuery = value),
-                  decoration: InputDecoration(
-                    hintText:
-                        'Search assessments by skill, title, or category...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            onPressed: () => setState(() => _searchQuery = ''),
-                            icon: const Icon(Icons.clear_rounded),
-                          )
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Tab Bar
-          Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: AppTheme.primaryColor,
-              unselectedLabelColor: Colors.grey[600],
-              indicatorColor: AppTheme.primaryColor,
-              labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w600),
-              isScrollable: true,
-              tabs: const [
-                Tab(text: 'All Assessments'),
-                Tab(text: 'Programming'),
-                Tab(text: 'Aptitude'),
-                Tab(text: 'Domain Knowledge'),
-                Tab(text: 'Soft Skills'),
               ],
             ),
           ),
@@ -208,41 +163,15 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
                       ],
                     ),
                   )
-                : TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildAssessmentsGrid('all'),
-                      _buildAssessmentsGrid('programming'),
-                      _buildAssessmentsGrid('aptitude'),
-                      _buildAssessmentsGrid('domain'),
-                      _buildAssessmentsGrid('soft_skills'),
-                    ],
-                  ),
+                : _buildAssessmentsGrid(),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildAssessmentsGrid(String category) {
-    // Filter locally
-    final filteredByCategory = category == 'all'
-        ? _allAssessments
-        : _allAssessments.where((a) => a['category'] == category).toList();
-
-    // Apply search filter
-    final filteredAssessments = filteredByCategory.where((assessment) {
-      if (_searchQuery.isEmpty) return true;
-
-      final title = assessment['title']?.toString().toLowerCase() ?? '';
-      final description =
-          assessment['description']?.toString().toLowerCase() ?? '';
-      final query = _searchQuery.toLowerCase();
-
-      return title.contains(query) || description.contains(query);
-    }).toList();
-
-    if (filteredAssessments.isEmpty) {
+  Widget _buildAssessmentsGrid() {
+    if (_allAssessments.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -276,9 +205,9 @@ class _SkillAssessmentsScreenState extends ConsumerState<SkillAssessmentsScreen>
           mainAxisSpacing: 24,
           childAspectRatio: 1.3,
         ),
-        itemCount: filteredAssessments.length,
+        itemCount: _allAssessments.length,
         itemBuilder: (context, index) {
-          final assessment = filteredAssessments[index];
+          final assessment = _allAssessments[index];
           return AssessmentCard(
             assessment: assessment,
             onTap: () => _viewAssessmentDetails(assessment),

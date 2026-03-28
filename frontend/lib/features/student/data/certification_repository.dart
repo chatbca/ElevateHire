@@ -342,7 +342,7 @@ class CertificationRepository {
 
       String status;
       if (adjustedConfidence >= 70) {
-        status = 'validated';
+        status = 'verified';
       } else if (adjustedConfidence >= 40) {
         status = 'pending';
       } else {
@@ -502,7 +502,7 @@ class CertificationRepository {
 
     final totalCertifications = certifications.length;
     final validatedCertifications = certifications
-        .where((c) => c['validation_status'] == 'validated')
+        .where((c) => c['validation_status'] == 'verified')
         .length;
     final pendingCertifications = certifications
         .where((c) => c['validation_status'] == 'pending')

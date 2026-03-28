@@ -325,7 +325,7 @@ final skillsAnalyticsProvider = FutureProvider<Map<String, dynamic>>((
         skillsByCategory.length * 10, // Simple diversity metric
     'certification_success_rate': certifications.isNotEmpty
         ? (certifications
-                      .where((c) => c['validation_status'] == 'validated')
+                      .where((c) => c['validation_status'] == 'verified')
                       .length /
                   certifications.length *
                   100)
