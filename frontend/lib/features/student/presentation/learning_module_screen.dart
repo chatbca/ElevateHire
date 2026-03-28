@@ -267,14 +267,8 @@ class _LearningModuleScreenState extends ConsumerState<LearningModuleScreen> {
 
           const SizedBox(height: 32),
 
-          // Mark as complete button (Only for non-auto types)
-          if (!isCompleted &&
-              ![
-                'video',
-                'pdf',
-                'quiz',
-                'assignment',
-              ].contains(currentLecture.type.toLowerCase()))
+          // Mark as complete button - always shown for non-completed lectures
+          if (!isCompleted)
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(

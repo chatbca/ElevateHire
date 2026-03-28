@@ -756,45 +756,22 @@ class SupabaseLearningRepository {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return;
 
-    // 1. Mark as completed
-    await _client.from('student_lecture_progress').upsert({
-      'student_id': userId,
-      'lecture_id': lectureId,
-      'is_completed': true,
-      'watched_at': DateTime.now().toIso8601String(),
-      'completed_at': DateTime.now().toIso8601String(),
-    });
-
-    // 2. Trigger progress sync for the course
     try {
-      // Find course_id for this lecture
-      // (This requires a join or nested select. For efficiency, we might assume we know it,
-      // but simpler to fetch it to be safe)
-      final lectureRes = await _client
-          .from('learning_course_lectures')
-          .select('section:learning_course_sections(course_id)')
-          .eq('id', lectureId)
-          .single();
+      // Use a SECURITY DEFINER RPC to bypass RLS complexity on insert
+      final result = await _client.rpc(
+        'mark_lecture_complete',
+        params: {'p_lecture_id': lectureId},
+      );
 
-      final courseId = lectureRes['section']['course_id'] as String;
-
-      // Calculate new progress
-      final progressData = await getCourseProgress(courseId);
-      final percent = (progressData['progress_percent'] as double) * 100;
-      final isCompleted = percent >= 100;
-
-      // Update enrollment
-      await _client
-          .from('student_course_enrollments')
-          .update({
-            'progress_percent': percent,
-            'is_completed': isCompleted,
-            'last_accessed_at': DateTime.now().toIso8601String(),
-          })
-          .eq('student_id', userId)
-          .eq('course_id', courseId);
+      final data = result as Map<String, dynamic>;
+      if (data['success'] != true) {
+        LoggerService.error(
+          'mark_lecture_complete RPC failed',
+          data['error'],
+        );
+      }
     } catch (e) {
-      LoggerService.error('Error syncing course progress', e);
+      LoggerService.error('Error marking lecture complete', e);
     }
   }
 
@@ -817,34 +794,22 @@ class SupabaseLearningRepository {
     if (userId == null) return [];
 
     try {
-      // 1. Get Section IDs
-      final sectionsResponse = await _client
-          .from('learning_course_sections')
+      // 1. Get enrollment_id for this course
+      final enrollmentRes = await _client
+          .from('student_course_enrollments')
           .select('id')
-          .eq('course_id', courseId);
+          .eq('student_id', userId)
+          .eq('course_id', courseId)
+          .maybeSingle();
 
-      final sections = sectionsResponse as List<dynamic>;
-      if (sections.isEmpty) return [];
+      if (enrollmentRes == null) return [];
+      final enrollmentId = enrollmentRes['id'] as String;
 
-      final sectionIds = sections.map((s) => s['id']).toList();
-
-      // 2. Get Lecture IDs
-      final lecturesResponse = await _client
-          .from('learning_course_lectures')
-          .select('id')
-          .inFilter('section_id', sectionIds);
-
-      final lectures = lecturesResponse as List<dynamic>;
-      if (lectures.isEmpty) return [];
-
-      final lectureIds = lectures.map((l) => l['id']).toList();
-
-      // 3. Get Progress
+      // 2. Get Progress via enrollment_id (matches the unique constraint)
       final response = await _client
           .from('student_lecture_progress')
           .select('*')
-          .eq('student_id', userId)
-          .inFilter('lecture_id', lectureIds);
+          .eq('enrollment_id', enrollmentId);
 
       return (response as List)
           .map((json) => LectureProgress.fromJson(json))
@@ -1016,12 +981,22 @@ class SupabaseLearningRepository {
       if (allLectureIds.isEmpty)
         return true; // No content, technically completed
 
-      // Get completed lectures
+      // Get enrollment_id for this student + course
+      final enrollmentRes = await _client
+          .from('student_course_enrollments')
+          .select('id')
+          .eq('student_id', userId)
+          .eq('course_id', courseId)
+          .maybeSingle();
+
+      if (enrollmentRes == null) return false;
+      final enrollmentId = enrollmentRes['id'] as String;
+
       final completedLectures = await _client
           .from('student_lecture_progress')
           .select('lecture_id')
-          .eq('student_id', userId)
-          .eq('completed', true)
+          .eq('enrollment_id', enrollmentId)
+          .eq('is_completed', true)
           .inFilter('lecture_id', allLectureIds);
 
       return (completedLectures as List).length == allLectureIds.length;
