@@ -245,21 +245,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       },
                     ),
 
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {
-                          // TODO: Implement Forgot Password
-                        },
-                        child: Text(
-                          'Forgot password?',
-                          style: GoogleFonts.outfit(
-                            color: AppTheme.primaryColor,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
 
                     const SizedBox(height: 24),
 

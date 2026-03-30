@@ -348,46 +348,94 @@ class _CertificateVerificationScreenState
                 )
             else
               // Show status badge for non-pending certificates
+              _buildStatusBadge(cert['validation_status']),
+            if (cert['validation_status'] == 'rejected' &&
+                cert['rejection_reason'] != null) ...[
+              const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: cert['validation_status'] == 'college_verified'
-                      ? Colors.green.withValues(alpha: 0.1)
-                      : Colors.red.withValues(alpha: 0.1),
+                  color: Colors.red[50],
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.red[100]!),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      cert['validation_status'] == 'college_verified'
-                          ? Icons.check_circle
-                          : Icons.cancel,
-                      size: 16,
-                      color: cert['validation_status'] == 'college_verified'
-                          ? Colors.green
-                          : Colors.red,
-                    ),
-                    const SizedBox(width: 8),
                     Text(
-                      cert['validation_status'] == 'college_verified'
-                          ? 'Approved'
-                          : 'Rejected',
-                      style: TextStyle(
-                        color: cert['validation_status'] == 'college_verified'
-                            ? Colors.green
-                            : Colors.red,
-                        fontWeight: FontWeight.bold,
+                      'REJECTION REASON:',
+                      style: GoogleFonts.outfit(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.red[800],
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      cert['rejection_reason'],
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        color: Colors.red[900],
                       ),
                     ),
                   ],
                 ),
               ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildStatusBadge(String status) {
+    final bool isApproved = ['verified', 'approved', 'college_verified'].contains(status);
+    final Color baseColor = isApproved ? const Color(0xFF10B981) : const Color(0xFFEF4444);
+    final Color softBg = isApproved ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2);
+    final Color textColor = isApproved ? const Color(0xFF065F46) : const Color(0xFF991B1B);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: softBg,
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: [
+          // Outer Soft Shadow
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+          // Inner White "Clay" Highlight
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.8),
+            blurRadius: 10,
+            offset: const Offset(-4, -4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isApproved ? Icons.check_circle_rounded : Icons.cancel_rounded,
+            size: 18,
+            color: baseColor,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            isApproved ? 'APPROVED' : 'REJECTED',
+            style: GoogleFonts.outfit(
+              color: textColor,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -252,9 +252,8 @@ class CertificationCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          (certification['validation_details']
-                                  as Map<String, dynamic>?)?['message'] ??
-                              'Unable to verify authenticity.',
+                          certification['rejection_reason'] ??
+                              'Your certificate cannot be verified.',
                           style: GoogleFonts.outfit(
                             fontSize: 11,
                             color: Colors.red[800],

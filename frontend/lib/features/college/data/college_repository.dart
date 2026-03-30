@@ -810,7 +810,12 @@ class CollegeRepository {
           .eq('college_id', collegeId);
 
       if (status != null) {
-        query = query.eq('validation_status', status);
+        if (status == 'approved' || status == 'college_verified') {
+          // Both mean success. Use filter to include all confirmed statuses.
+          query = query.filter('validation_status', 'in', ['verified', 'approved', 'college_verified']);
+        } else {
+          query = query.eq('validation_status', status);
+        }
       }
 
       final response = await query;
