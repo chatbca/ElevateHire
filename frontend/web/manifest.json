@@ -1,11 +1,11 @@
 {
-    "name": "ElevateHire",
+    "name": "ElevateHire | AI-Powered Placement & Career Management",
     "short_name": "ElevateHire",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#6EC9F5",
     "theme_color": "#6EC9F5",
-    "description": "ElevateHire: Placement training and Networking system",
+    "description": "ElevateHire: AI-powered placement platform bridging the gap between academia and industry.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
