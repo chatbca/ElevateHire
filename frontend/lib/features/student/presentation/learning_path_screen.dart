@@ -9,7 +9,7 @@ import '../domain/learning_course.dart';
 import 'learning_module_screen.dart';
 import 'certificate_screen.dart';
 
-import 'package:uuid/uuid.dart';
+
 
 class LearningPathScreen extends ConsumerStatefulWidget {
   final LearningCourse course;
@@ -474,15 +474,12 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                               user?.userMetadata?['full_name'] ??
                                               'Student';
 
-                                          // 1. Generate/Save Certificate in Backend
-                                          final success = await ref
+                                          // 1. Generate/Save Certificate in Backend (returns stable cert ID)
+                                          final certId = await ref
                                               .read(learningRepositoryProvider)
                                               .generateCertificate(course.id);
 
-                                          if (success) {
-                                            // 2. Invalidate certifications provider to refresh profile list
-                                            // ref.invalidate(certificationsProvider); // If imported, otherwise user will see it next time
-
+                                          if (certId != null) {
                                             if (context.mounted) {
                                               ScaffoldMessenger.of(
                                                 context,
@@ -495,22 +492,16 @@ class _LearningPathScreenState extends ConsumerState<LearningPathScreen> {
                                                 ),
                                               );
 
-                                              // 3. Navigate to View
+                                              // 3. Navigate to View with stable cert ID
                                               Navigator.push(
                                                 context,
                                                 MaterialPageRoute(
                                                   builder: (_) =>
                                                       CertificateScreen(
                                                         studentName: userName,
-                                                        courseName:
-                                                            course.title,
-                                                        completionDate:
-                                                            DateTime.now(),
-                                                        certificateId:
-                                                            const Uuid()
-                                                                .v4()
-                                                                .substring(0, 8)
-                                                                .toUpperCase(),
+                                                        courseName: course.title,
+                                                        completionDate: DateTime.now(),
+                                                        certificateId: certId,
                                                       ),
                                                 ),
                                               );

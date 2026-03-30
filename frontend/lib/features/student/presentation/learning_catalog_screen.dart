@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:uuid/uuid.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../data/learning_repository.dart';
 import 'learning_module_screen.dart';
@@ -1145,11 +1144,11 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                       height: 32,
                       child: ElevatedButton.icon(
                         onPressed: () async {
-                          // Generate/Check Certificate
-                          final success = await ref
+                          // Generate/Check Certificate (returns stable cert ID)
+                          final certId = await ref
                               .read(learningRepositoryProvider)
                               .generateCertificate(course.id);
-                          if (success && context.mounted) {
+                          if (certId != null && context.mounted) {
                             final user =
                                 Supabase.instance.client.auth.currentUser;
                             final userName =
@@ -1162,10 +1161,7 @@ class _LearningCatalogScreenState extends ConsumerState<LearningCatalogScreen> {
                                   studentName: userName,
                                   courseName: course.title,
                                   completionDate: DateTime.now(),
-                                  certificateId: const Uuid()
-                                      .v4()
-                                      .substring(0, 8)
-                                      .toUpperCase(),
+                                  certificateId: certId,
                                 ),
                               ),
                             );

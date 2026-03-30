@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/certification_providers.dart';
+import 'certificate_screen.dart';
 import 'widgets/add_certification_dialog.dart';
 import 'widgets/certification_card.dart';
 
@@ -623,6 +625,40 @@ class _CertificationsScreenState extends ConsumerState<CertificationsScreen>
         certification['certificate_file_url'] ??
         certification['certificate_url'];
 
+    // ElevateHire-issued course certificates store "EH-XXXXXXXX" in certificate_url
+    // Navigate to the in-app viewer instead of trying to open as a URL
+    final isElevateHireCert =
+        certUrl != null &&
+        (certUrl as String).startsWith('EH-');
+
+    if (isElevateHireCert) {
+      if (!mounted) return;
+      final user = Supabase.instance.client.auth.currentUser;
+      final userName = user?.userMetadata?['full_name'] ?? 'Student';
+      final courseName =
+          certification['certificate_name'] ??
+          certification['issuer_name_snapshot'] ??
+          'ElevateHire Course';
+      final issuedAt =
+          certification['issue_date'] != null
+              ? DateTime.tryParse(certification['issue_date']) ?? DateTime.now()
+              : DateTime.now();
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CertificateScreen(
+            studentName: userName,
+            courseName: courseName,
+            completionDate: issuedAt,
+            certificateId: certUrl,
+          ),
+        ),
+      );
+      return;
+    }
+
+    // External certificates — open URL in browser
     if (certUrl != null && certUrl.isNotEmpty) {
       try {
         final url = Uri.parse(certUrl);

@@ -114,7 +114,7 @@ serve(async (req) => {
 
 async function validateViaAPI(supabase: any, provider: any, certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
   console.log('Validating via API for provider:', provider.short_code)
-  
+
   try {
     switch (provider.short_code) {
       case 'NPTEL':
@@ -163,7 +163,7 @@ async function validateNPTEL(certificateId: string, certificateUrl?: string): Pr
   // Simulate NPTEL API call (replace with actual API when available)
   // Support newer format like NPTEL25CS103S862900461
   const isValidFormat = /^NPTEL\d{2}[A-Z0-9]{2,10}\d{5,15}$/.test(certificateId.toUpperCase())
-  
+
   if (certificateUrl) {
     const isValidUrl = certificateUrl.includes('nptel.ac.in') && certificateUrl.includes(certificateId)
     return {
@@ -207,8 +207,8 @@ async function validateSWAYAM(certificateId: string, certificateUrl?: string): P
 
 async function validateCoursera(certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
   // Coursera certificate validation
-  const isValidUrl = certificateUrl ? 
-    (certificateUrl.includes('coursera.org/verify/') || certificateUrl.includes('coursera.org/account/accomplishments/')) : 
+  const isValidUrl = certificateUrl ?
+    (certificateUrl.includes('coursera.org/verify/') || certificateUrl.includes('coursera.org/account/accomplishments/')) :
     false
 
   if (certificateUrl && isValidUrl) {
@@ -250,7 +250,7 @@ async function validateCoursera(certificateId: string, certificateUrl?: string):
 async function validateEdX(certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
   // edX certificate validation
   const isValidUrl = certificateUrl ? certificateUrl.includes('courses.edx.org/certificates/') : false
-  
+
   return {
     isValid: isValidUrl,
     confidence: isValidUrl ? 80 : 10,
@@ -262,8 +262,8 @@ async function validateEdX(certificateId: string, certificateUrl?: string): Prom
 
 async function validateGCP(certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
   // Google Cloud Platform certificate validation
-  const isValidUrl = certificateUrl ? 
-    (certificateUrl.includes('google.com/') && certificateUrl.includes('credential')) : 
+  const isValidUrl = certificateUrl ?
+    (certificateUrl.includes('google.com/') && certificateUrl.includes('credential')) :
     false
 
   return {
@@ -277,8 +277,8 @@ async function validateGCP(certificateId: string, certificateUrl?: string): Prom
 
 async function validateAWS(certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
   // AWS certificate validation
-  const isValidUrl = certificateUrl ? 
-    (certificateUrl.includes('aws.amazon.com/verification') || certificateUrl.includes('credly.com')) : 
+  const isValidUrl = certificateUrl ?
+    (certificateUrl.includes('aws.amazon.com/verification') || certificateUrl.includes('credly.com')) :
     false
 
   return {
@@ -292,8 +292,8 @@ async function validateAWS(certificateId: string, certificateUrl?: string): Prom
 
 async function validateAzure(certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
   // Microsoft Azure certificate validation
-  const isValidUrl = certificateUrl ? 
-    (certificateUrl.includes('microsoft.com') || certificateUrl.includes('credly.com')) : 
+  const isValidUrl = certificateUrl ?
+    (certificateUrl.includes('microsoft.com') || certificateUrl.includes('credly.com')) :
     false
 
   return {
@@ -311,7 +311,7 @@ async function validateGenericAPI(provider: any, certificateId: string, certific
     try {
       const response = await fetch(`${provider.api_endpoint}/verify/${certificateId}`)
       const data = await response.json()
-      
+
       return {
         isValid: data.valid || false,
         confidence: data.confidence || 50,
@@ -341,7 +341,7 @@ async function validateGenericAPI(provider: any, certificateId: string, certific
 
 async function validateViaPattern(provider: any, certificateName: string, certificateId: string, certificateUrl?: string): Promise<ValidationResult> {
   console.log('Validating via pattern matching')
-  
+
   let confidence = 0
   const validationDetails: any = {}
 
@@ -453,7 +453,7 @@ async function validateViaOCR(fileUrl: string, provider: any): Promise<Validatio
   // OCR validation would require additional services like Google Vision API
   // For now, return a basic implementation
   console.log('OCR validation not yet implemented')
-  
+
   return {
     isValid: false,
     confidence: 0,
@@ -565,7 +565,7 @@ async function validateElevateHire(supabase: any, certificateId: string, certifi
       confidence: 100, // We have 100% confidence in our own certificates
       method: 'elevatehire_api',
       extractedSkills: {},
-      validationDetails: { 
+      validationDetails: {
         message: 'Successfully verified against internal database',
         course_id: data.course_id,
         student_name: data.student_name

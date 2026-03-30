@@ -944,18 +944,34 @@ class SupabaseLearningRepository {
     }
   }
 
-  Future<bool> generateCertificate(String courseId) async {
+  /// Generates (or retrieves existing) certificate for a course.
+  /// Returns the stable certificate ID (e.g. "EH-A3F72C1B") or null on failure.
+  Future<String?> generateCertificate(String courseId) async {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) return false;
+    if (userId == null) return null;
 
     try {
+      // Call the RPC to generate/ensure the cert exists
       await _client.rpc(
         'generate_certificate_for_student',
         params: {'p_student_id': userId, 'p_course_id': courseId},
       );
-      return true;
+
+      // Always re-fetch from DB to get the exact stored value
+      // This guarantees the QR code always matches what's in the database
+      final enrollment = await _client
+          .from('student_course_enrollments')
+          .select('certificate_url')
+          .eq('student_id', userId)
+          .eq('course_id', courseId)
+          .maybeSingle();
+
+      final certId = enrollment?['certificate_url'] as String?;
+      LoggerService.info('Certificate ID for course $courseId: $certId');
+      return certId;
     } catch (e) {
-      return false;
+      LoggerService.error('Error generating certificate', e);
+      return null;
     }
   }
 

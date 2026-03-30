@@ -226,7 +226,7 @@ class CertificateViewerWidget extends StatelessWidget {
                                 ),
                                 child: QrImageView(
                                   data:
-                                      'https://elevatehire.com/verify/${certificate.certificateNumber}',
+                                      'https://elevate-hire-app.vercel.app/verify?id=${certificate.certificateNumber}',
                                   version: QrVersions.auto,
                                   size: 50,
                                   padding: EdgeInsets.zero,

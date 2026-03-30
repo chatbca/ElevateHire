@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -24,6 +25,7 @@ import 'features/shared/presentation/widgets/ai_assistant_widget.dart';
 import 'core/navigation/navigation_service.dart';
 import 'features/college/presentation/profile/college_public_profile_screen.dart';
 import 'features/recruiter/presentation/events/recruiter_events_screen.dart';
+import 'features/student/presentation/certificate_verify_page.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'core/navigation/route_tracking_observer.dart';
@@ -76,6 +78,12 @@ class ElevateHireApp extends ConsumerWidget {
       },
       routes: {
         '/': (context) => const AuthWrapper(),
+        // Public route — no auth required. QR codes point here.
+        '/verify': (context) {
+          final args = ModalRoute.of(context)?.settings.arguments;
+          final certId = args is String ? args : null;
+          return CertificateVerifyPage(certId: certId);
+        },
         '/login': (context) => const LoginScreen(),
         '/role-selection': (context) => const RoleSelectionScreen(),
         '/student-register': (context) => const StudentRegistrationScreen(),
@@ -169,6 +177,20 @@ class AuthWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On Flutter Web: if the URL has ?id=..., show the public verify page immediately
+    if (kIsWeb) {
+      try {
+        final certId = Uri.base.queryParameters['id'];
+        if (certId != null && certId.isNotEmpty) {
+          return CertificateVerifyPage(certId: certId);
+        }
+        // Also handle /verify path directly
+        if (Uri.base.path.contains('verify')) {
+          return CertificateVerifyPage(certId: certId);
+        }
+      } catch (_) {}
+    }
+
     return StreamBuilder<AuthState>(
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {
