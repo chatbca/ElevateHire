@@ -20,9 +20,26 @@ class Job with _$Job {
     @JsonKey(name: 'is_featured') @Default(false) bool isFeatured,
     @Default('open') String status,
     @JsonKey(name: 'created_at') required DateTime createdAt,
-    @JsonKey(name: 'screening_questions') List<String>? screeningQuestions,
+    @JsonKey(name: 'screening_questions', fromJson: normalizeScreeningQuestions) List<Map<String, dynamic>>? screeningQuestions,
     Map<String, dynamic>? organization, // For joined data
   }) = _Job;
 
   factory Job.fromJson(Map<String, dynamic> json) => _$JobFromJson(json);
+}
+
+List<Map<String, dynamic>>? normalizeScreeningQuestions(dynamic json) {
+  if (json == null) return null;
+  if (json is List) {
+    return json.map((item) {
+      if (item is String) {
+        // Backward compatibility for old string-based questions
+        return {'question': item, 'type': 'text'};
+      }
+      if (item is Map) {
+        return Map<String, dynamic>.from(item);
+      }
+      return {'question': item.toString(), 'type': 'text'};
+    }).toList();
+  }
+  return null;
 }

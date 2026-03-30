@@ -39,8 +39,9 @@ mixin _$Job {
   String get status => throw _privateConstructorUsedError;
   @JsonKey(name: 'created_at')
   DateTime get createdAt => throw _privateConstructorUsedError;
-  @JsonKey(name: 'screening_questions')
-  List<String>? get screeningQuestions => throw _privateConstructorUsedError;
+  @JsonKey(name: 'screening_questions', fromJson: normalizeScreeningQuestions)
+  List<Map<String, dynamic>>? get screeningQuestions =>
+      throw _privateConstructorUsedError;
   Map<String, dynamic>? get organization => throw _privateConstructorUsedError;
 
   /// Serializes this Job to a JSON map.
@@ -70,7 +71,8 @@ abstract class $JobCopyWith<$Res> {
     @JsonKey(name: 'is_featured') bool isFeatured,
     String status,
     @JsonKey(name: 'created_at') DateTime createdAt,
-    @JsonKey(name: 'screening_questions') List<String>? screeningQuestions,
+    @JsonKey(name: 'screening_questions', fromJson: normalizeScreeningQuestions)
+    List<Map<String, dynamic>>? screeningQuestions,
     Map<String, dynamic>? organization,
   });
 }
@@ -157,7 +159,7 @@ class _$JobCopyWithImpl<$Res, $Val extends Job> implements $JobCopyWith<$Res> {
             screeningQuestions: freezed == screeningQuestions
                 ? _value.screeningQuestions
                 : screeningQuestions // ignore: cast_nullable_to_non_nullable
-                      as List<String>?,
+                      as List<Map<String, dynamic>>?,
             organization: freezed == organization
                 ? _value.organization
                 : organization // ignore: cast_nullable_to_non_nullable
@@ -187,7 +189,8 @@ abstract class _$$JobImplCopyWith<$Res> implements $JobCopyWith<$Res> {
     @JsonKey(name: 'is_featured') bool isFeatured,
     String status,
     @JsonKey(name: 'created_at') DateTime createdAt,
-    @JsonKey(name: 'screening_questions') List<String>? screeningQuestions,
+    @JsonKey(name: 'screening_questions', fromJson: normalizeScreeningQuestions)
+    List<Map<String, dynamic>>? screeningQuestions,
     Map<String, dynamic>? organization,
   });
 }
@@ -271,7 +274,7 @@ class __$$JobImplCopyWithImpl<$Res> extends _$JobCopyWithImpl<$Res, _$JobImpl>
         screeningQuestions: freezed == screeningQuestions
             ? _value._screeningQuestions
             : screeningQuestions // ignore: cast_nullable_to_non_nullable
-                  as List<String>?,
+                  as List<Map<String, dynamic>>?,
         organization: freezed == organization
             ? _value._organization
             : organization // ignore: cast_nullable_to_non_nullable
@@ -297,8 +300,8 @@ class _$JobImpl extends _Job {
     @JsonKey(name: 'is_featured') this.isFeatured = false,
     this.status = 'open',
     @JsonKey(name: 'created_at') required this.createdAt,
-    @JsonKey(name: 'screening_questions')
-    final List<String>? screeningQuestions,
+    @JsonKey(name: 'screening_questions', fromJson: normalizeScreeningQuestions)
+    final List<Map<String, dynamic>>? screeningQuestions,
     final Map<String, dynamic>? organization,
   }) : _screeningQuestions = screeningQuestions,
        _organization = organization,
@@ -338,10 +341,10 @@ class _$JobImpl extends _Job {
   @override
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
-  final List<String>? _screeningQuestions;
+  final List<Map<String, dynamic>>? _screeningQuestions;
   @override
-  @JsonKey(name: 'screening_questions')
-  List<String>? get screeningQuestions {
+  @JsonKey(name: 'screening_questions', fromJson: normalizeScreeningQuestions)
+  List<Map<String, dynamic>>? get screeningQuestions {
     final value = _screeningQuestions;
     if (value == null) return null;
     if (_screeningQuestions is EqualUnmodifiableListView)
@@ -448,8 +451,8 @@ abstract class _Job extends Job {
     @JsonKey(name: 'is_featured') final bool isFeatured,
     final String status,
     @JsonKey(name: 'created_at') required final DateTime createdAt,
-    @JsonKey(name: 'screening_questions')
-    final List<String>? screeningQuestions,
+    @JsonKey(name: 'screening_questions', fromJson: normalizeScreeningQuestions)
+    final List<Map<String, dynamic>>? screeningQuestions,
     final Map<String, dynamic>? organization,
   }) = _$JobImpl;
   const _Job._() : super._();
@@ -487,8 +490,8 @@ abstract class _Job extends Job {
   @JsonKey(name: 'created_at')
   DateTime get createdAt;
   @override
-  @JsonKey(name: 'screening_questions')
-  List<String>? get screeningQuestions;
+  @JsonKey(name: 'screening_questions', fromJson: normalizeScreeningQuestions)
+  List<Map<String, dynamic>>? get screeningQuestions;
   @override
   Map<String, dynamic>? get organization;
 

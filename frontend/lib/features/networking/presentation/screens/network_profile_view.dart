@@ -112,7 +112,9 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
   }
 
   Future<void> _loadProfileData({bool silent = false}) async {
-    if (!silent) setState(() => _isLoading = true);
+    if (!silent) {
+      setState(() => _isLoading = true);
+    }
     try {
       // 1. Fetch Basic Profile Details
       // Don't join immediately to avoid errors if relationship is broken
@@ -120,7 +122,14 @@ class _NetworkProfileViewState extends ConsumerState<NetworkProfileView>
           .from('profiles')
           .select()
           .eq('id', widget.userId)
-          .single();
+          .maybeSingle();
+
+      if (profileResponse == null) {
+        if (!silent && mounted) {
+          setState(() => _isLoading = false);
+        }
+        return;
+      }
 
       _profileData = profileResponse;
 

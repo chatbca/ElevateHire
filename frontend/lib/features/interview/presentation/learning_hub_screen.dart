@@ -1,16 +1,13 @@
-import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
-import 'package:http/http.dart' as http;
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:frontend/core/utils/logger_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'; // Added missing import
+import 'package:supabase_flutter/supabase_flutter.dart'; 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import 'package:chewie/chewie.dart';
 import 'package:video_player/video_player.dart';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'interview_providers.dart';
 import '../domain/interview_models.dart';
 import 'student/student_mocks_screen.dart';
@@ -615,10 +612,9 @@ class _PdfViewerDialog extends StatefulWidget {
 }
 
 class _PdfViewerDialogState extends State<_PdfViewerDialog> {
-  Uint8List? _pdfBytes;
   bool _isLoading = true;
   String? _errorMessage;
-  String? _signedUrl; // To allow external open on failure
+  String? _signedUrl; 
 
   @override
   void initState() {
@@ -628,49 +624,24 @@ class _PdfViewerDialogState extends State<_PdfViewerDialog> {
 
   Future<void> _loadPdf() async {
     try {
-      LoggerService.debug("_PdfViewerDialog: Resolving URL for ${widget.path}");
-
       if (widget.path.startsWith('http')) {
         _signedUrl = widget.path;
       } else {
-        LoggerService.debug("_PdfViewerDialog: Generating Signed URL...");
         _signedUrl = await Supabase.instance.client.storage
             .from('learning-content')
             .createSignedUrl(widget.path, 3600);
       }
 
-      LoggerService.debug("Signed URL: $_signedUrl");
-
-      // 2. Try to download bytes via HTTP (to catch CORS issues)
-      LoggerService.debug("Attempting HTTP GET...");
-      final response = await http
-          .get(Uri.parse(_signedUrl!))
-          .timeout(const Duration(seconds: 10));
-
-      if (response.statusCode == 200) {
-        LoggerService.debug("Download Success. Size: ${response.bodyBytes.length}");
-
-        // Sanity Check: Is it a PDF?
-        final header = String.fromCharCodes(response.bodyBytes.take(5));
-        if (header != "%PDF-") {
-          LoggerService.warning("File header '$header' does not look like a PDF.");
-          // We won't throw, just warn, in case some PDFs differ.
-        }
-
-        if (mounted) {
-          setState(() {
-            _pdfBytes = response.bodyBytes;
-            _isLoading = false;
-          });
-        }
-      } else {
-        throw "HTTP Error: ${response.statusCode}";
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
       }
     } catch (e) {
       LoggerService.error("PDF Load Error", e);
       if (mounted) {
         setState(() {
-          _errorMessage = "Could not load In-App.\nError: $e";
+          _errorMessage = "Could not resolve document: $e";
           _isLoading = false;
         });
       }
@@ -737,20 +708,49 @@ class _PdfViewerDialogState extends State<_PdfViewerDialog> {
                       ),
                     )
                   : _errorMessage != null
-                  ? Center(
-                      child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(color: Colors.red),
-                      ),
-                    )
-                  : Container(
-                      color: Colors.white,
-                      child: HtmlWidget(
-                        // Iframe embedded solution for Web
-                        '<div style="width:100%; height:100%; display:flex; justify-content:center; align-items:center;"><iframe src="$_signedUrl" width="100%" height="100%" frameborder="0"></iframe></div>',
-                        key: ValueKey(_signedUrl),
-                      ),
-                    ),
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                              const SizedBox(height: 16),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 24),
+                                child: Text(
+                                  _errorMessage!,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.red),
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              ElevatedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _errorMessage = null;
+                                    _isLoading = true;
+                                  });
+                                  _loadPdf();
+                                },
+                                child: const Text("Retry"),
+                              ),
+                              const SizedBox(height: 10),
+                              TextButton(
+                                onPressed: () => launchUrl(
+                                  Uri.parse("https://docs.google.com/viewer?url=${Uri.encodeComponent(_signedUrl!)}"),
+                                  mode: LaunchMode.externalApplication,
+                                ),
+                                child: const Text("Try Google Docs Viewer"),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Container(
+                          color: Colors.white,
+                          child: HtmlWidget(
+                            '<iframe src="https://docs.google.com/viewer?url=${Uri.encodeComponent(_signedUrl!)}&embedded=true" width="100%" height="100%" style="border: none;"></iframe>',
+                            key: ValueKey(_signedUrl),
+                          ),
+                        ),
             ),
           ],
         ),

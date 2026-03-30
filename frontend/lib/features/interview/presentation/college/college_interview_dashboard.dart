@@ -7,6 +7,7 @@ import 'student_analytics_screen.dart';
 import 'manage_categories_screen.dart';
 import 'manage_questions_screen.dart';
 import 'manage_content_screen.dart';
+import 'mock_video_gallery_screen.dart';
 
 import '../../domain/interview_models.dart';
 import '../interview_providers.dart';
@@ -176,6 +177,21 @@ class CollegeInterviewDashboard extends ConsumerWidget {
                           context,
                           'Manage Practice Mocks',
                           const ManageMocksScreen(),
+                        ),
+                      ),
+                      _buildActionTile(
+                        context,
+                        title: 'Mock Video Gallery',
+                        subtitle: 'Browse all student interview recordings',
+                        icon: Icons.video_library_rounded,
+                        colors: [
+                          const Color(0xFF667EEA),
+                          const Color(0xFF764BA2),
+                        ],
+                        onTap: () => _showManagementSheet(
+                          context,
+                          'Mock Interview Gallery',
+                          const MockVideoGalleryScreen(),
                         ),
                       ),
                       _buildActionTile(

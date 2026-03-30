@@ -62,6 +62,14 @@ final mockSubmissionsProvider =
       return repo.getSubmissionsForMock(mockId);
     });
 
+// 6. Fetch ALL Mock Submissions (Across all mocks)
+final allMockSubmissionsProvider = FutureProvider.autoDispose<List<MockAttempt>>((
+  ref,
+) async {
+  final repo = ref.watch(mockRepositoryProvider);
+  return repo.getAllSubmissions();
+});
+
 // 3. Mock Management Repository
 class MockRepository {
   final SupabaseClient _client;
@@ -116,20 +124,29 @@ class MockRepository {
         .order('submitted_at', ascending: false);
 
     return (response as List).map((e) {
-      // Flatten the profile data into metadata if needed, or rely on a modified model
-      // For now, let's assume MockAttempt has studentName or we extend it.
-      // Actually MockAttempt model might need a 'studentName' field if we want to show it easily.
-      // Let's modify the model or just map it here to a DTO.
-      // Checking MockAttempt model... it likely doesn't have studentName.
-      // I'll attach it dynamically or use a DTO.
-      // Let's rely on fromJson handling extra keys or ignore it for now and handle in UI?
-      // Better: Extend JSON map before parsing if model allows, OR update model.
-
-      // Let's check MockAttempt model first. If I can't see it, I'll just return MockAttempt and handle name separately?
-      // No, let's inject it.
       final data = Map<String, dynamic>.from(e);
       if (e['profiles'] != null) {
         data['student_name'] = e['profiles']['full_name'];
+      }
+      return MockAttempt.fromJson(data);
+    }).toList();
+  }
+
+  // Fetch ALL submissions across all mocks
+  Future<List<MockAttempt>> getAllSubmissions() async {
+    final response = await _client
+        .from('mock_attempts')
+        .select('*, profiles(full_name, email), mock_definitions(title)')
+        .not('video_path', 'is', null) // Only show those with videos for the gallery
+        .order('submitted_at', ascending: false);
+
+    return (response as List).map((e) {
+      final data = Map<String, dynamic>.from(e);
+      if (e['profiles'] != null) {
+        data['student_name'] = e['profiles']['full_name'];
+      }
+      if (e['mock_definitions'] != null) {
+        data['mock_title'] = e['mock_definitions']['title'];
       }
       return MockAttempt.fromJson(data);
     }).toList();

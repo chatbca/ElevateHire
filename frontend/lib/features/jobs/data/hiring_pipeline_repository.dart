@@ -76,7 +76,11 @@ class HiringPipelineRepository {
           'evaluation_criteria': evaluationCriteria,
         })
         .select()
-        .single();
+        .maybeSingle();
+
+    if (response == null) {
+      throw Exception('Failed to add job round');
+    }
 
     return JobRound.fromJson(response);
   }
@@ -141,7 +145,11 @@ class HiringPipelineRepository {
           offer:offers(*)
         ''')
         .eq('id', applicationId)
-        .single();
+        .maybeSingle();
+
+    if (response == null) {
+      throw Exception('Application not found');
+    }
 
     return JobApplication.fromJson(response);
   }
@@ -173,7 +181,12 @@ class HiringPipelineRepository {
         .from('job_applications')
         .select('current_round, job_id')
         .eq('id', applicationId)
-        .single();
+        .maybeSingle();
+
+    if (app == null) {
+      LoggerService.error('Application $applicationId not found for progression');
+      return;
+    }
 
     final currentRound = app['current_round'] as int;
     final jobId = app['job_id'] as String;
@@ -238,7 +251,11 @@ class HiringPipelineRepository {
           'code_submission': codingResponse,
         })
         .select()
-        .single();
+        .maybeSingle();
+
+    if (response == null) {
+      throw Exception('Failed to submit response');
+    }
 
     // Update application last activity checks removed as column doesn't exist
 
@@ -321,9 +338,13 @@ class HiringPipelineRepository {
         .update({'status': newStatus})
         .eq('id', submissionId)
         .select()
-        .single();
+        .maybeSingle();
 
-    LoggerService.debug('Update response: $updateResponse');
+    if (updateResponse == null) {
+      LoggerService.error('Failed to update submission $submissionId status. Record may not exist or permission denied.');
+    } else {
+      LoggerService.debug('Update response: $updateResponse');
+    }
 
     // AUTO-PROGRESSION LOGIC
     if (decision == 'pass') {
@@ -332,7 +353,12 @@ class HiringPipelineRepository {
           .from('application_round_submissions')
           .select('application_id, round_id')
           .eq('id', submissionId)
-          .single();
+          .maybeSingle();
+
+      if (submission == null) {
+        LoggerService.error('Submission $submissionId not found for passing logic');
+        return;
+      }
 
       final applicationId = submission['application_id'] as String;
       final currentRoundId = submission['round_id'] as String;
@@ -342,7 +368,12 @@ class HiringPipelineRepository {
           .from('job_rounds')
           .select('round_number, job_id')
           .eq('id', currentRoundId)
-          .single();
+          .maybeSingle();
+
+      if (currentRound == null) {
+        LoggerService.error('Round $currentRoundId not found for progression');
+        return;
+      }
 
       final roundNumber = currentRound['round_number'] as int;
       final jobId = currentRound['job_id'] as String;
@@ -374,7 +405,12 @@ class HiringPipelineRepository {
           .from('application_round_submissions')
           .select('application_id')
           .eq('id', submissionId)
-          .single();
+          .maybeSingle();
+
+      if (submission == null) {
+        LoggerService.error('Submission $submissionId not found for failing logic');
+        return;
+      }
 
       await _supabase
           .from('job_applications')
@@ -416,7 +452,11 @@ class HiringPipelineRepository {
           'expiry_date': expiryDate?.toIso8601String(),
         })
         .select()
-        .single();
+        .maybeSingle();
+
+    if (response == null) {
+      throw Exception('Failed to create offer');
+    }
 
     // TODO: Send notification to student
     return Offer.fromJson(response);

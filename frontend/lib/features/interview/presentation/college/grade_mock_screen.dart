@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'mock_interview_providers.dart';
 import '../../domain/mock_interview_models.dart';
 import '../../domain/interview_models.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class GradeMockScreen extends ConsumerStatefulWidget {
   final MockAttempt attempt;
@@ -48,6 +49,7 @@ class _GradeMockScreenState extends ConsumerState<GradeMockScreen> {
   }
 
   Future<void> _initVideo(String pathOrUrl) async {
+    if (mounted) setState(() => _errorMsg = null);
     try {
       String playUrl = pathOrUrl;
       if (!pathOrUrl.startsWith('http')) {
@@ -57,12 +59,38 @@ class _GradeMockScreenState extends ConsumerState<GradeMockScreen> {
             .createSignedUrl(pathOrUrl, 3600);
       }
 
-      _videoCtrl = VideoPlayerController.networkUrl(Uri.parse(playUrl));
+      final controller = VideoPlayerController.networkUrl(Uri.parse(playUrl));
+      _videoCtrl = controller;
       await _videoCtrl!.initialize();
       if (mounted) setState(() {});
     } catch (e) {
-      if (mounted)
-        setState(() => _errorMsg = "Video initialization failed: $e");
+      if (mounted) {
+        setState(() {
+          _errorMsg = "Video initialization failed: The browser or device may not support this video format natively.";
+          _videoCtrl = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _downloadVideo() async {
+    if (widget.attempt.videoPath == null) return;
+    try {
+      final supabase = Supabase.instance.client;
+      final playUrl = await supabase.storage
+          .from('interview-videos')
+          .createSignedUrl(widget.attempt.videoPath!, 3600);
+      
+      final uri = Uri.parse(playUrl);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Could not generate download link: $e")),
+        );
+      }
     }
   }
 
@@ -163,22 +191,54 @@ class _GradeMockScreenState extends ConsumerState<GradeMockScreen> {
                         )
                       : Center(
                           child: _errorMsg != null
-                              ? Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.error_outline_rounded,
-                                      color: Colors.white54,
-                                      size: 48,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      _errorMsg!,
-                                      style: GoogleFonts.outfit(
-                                        color: Colors.white70,
+                              ? Padding(
+                                  padding: const EdgeInsets.all(24.0),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.error_outline_rounded,
+                                        color: Color(0xFFFF6584),
+                                        size: 48,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        _errorMsg!,
+                                        textAlign: TextAlign.center,
+                                        style: GoogleFonts.outfit(
+                                          color: Colors.white70,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 24),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          OutlinedButton.icon(
+                                            onPressed: () => _initVideo(widget.attempt.videoPath!),
+                                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                                            label: const Text("Retry"),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: Colors.white,
+                                              side: const BorderSide(color: Colors.white38),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          ElevatedButton.icon(
+                                            onPressed: _downloadVideo,
+                                            icon: const Icon(Icons.download_rounded, size: 18),
+                                            label: const Text("Download"),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: const Color(0xFF5A6ACF),
+                                              foregroundColor: Colors.white,
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 )
                               : const CircularProgressIndicator(
                                   color: Color(0xFF5A6ACF),

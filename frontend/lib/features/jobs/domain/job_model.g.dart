@@ -19,9 +19,7 @@ _$JobImpl _$$JobImplFromJson(Map<String, dynamic> json) => _$JobImpl(
   isFeatured: json['is_featured'] as bool? ?? false,
   status: json['status'] as String? ?? 'open',
   createdAt: DateTime.parse(json['created_at'] as String),
-  screeningQuestions: (json['screening_questions'] as List<dynamic>?)
-      ?.map((e) => e as String)
-      .toList(),
+  screeningQuestions: normalizeScreeningQuestions(json['screening_questions']),
   organization: json['organization'] as Map<String, dynamic>?,
 );
 

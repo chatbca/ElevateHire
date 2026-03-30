@@ -27,6 +27,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
   // Video Interview Config
   bool _enableVideoInterview = false;
   final List<TextEditingController> _questionControllers = [];
+  final List<String> _questionTypes = []; // 'video' or 'text'
 
   // Hiring Rounds Configuration
   List<Map<String, dynamic>> _hiringRounds = [
@@ -81,6 +82,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
   void _addQuestion() {
     setState(() {
       _questionControllers.add(TextEditingController());
+      _questionTypes.add('video'); // Default to video
     });
   }
 
@@ -88,6 +90,7 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
     setState(() {
       final controller = _questionControllers[index];
       _questionControllers.removeAt(index);
+      _questionTypes.removeAt(index);
       controller.dispose();
     });
   }
@@ -106,17 +109,23 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
           .from('profiles')
           .select('organization_id')
           .eq('id', user.id)
-          .single();
+          .maybeSingle();
 
+      if (profile == null) throw Exception('Profile not found');
       final orgId = profile['organization_id'];
 
       // Prepare screening questions
-      List<String> questions = [];
+      List<Map<String, dynamic>> questions = [];
       if (_enableVideoInterview) {
-        questions = _questionControllers
-            .map((c) => c.text.trim())
-            .where((t) => t.isNotEmpty)
-            .toList();
+        for (int i = 0; i < _questionControllers.length; i++) {
+          final text = _questionControllers[i].text.trim();
+          if (text.isNotEmpty) {
+            questions.add({
+              'question': text,
+              'type': _questionTypes[i],
+            });
+          }
+        }
       }
 
       final jobData = {
@@ -350,25 +359,69 @@ class _JobPostingScreenState extends ConsumerState<JobPostingScreen> {
                     const SizedBox(height: 8),
                     ...List.generate(_questionControllers.length, (index) {
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: _buildTextField(
-                                'Question ${index + 1}',
-                                _questionControllers[index],
-                                'e.g. Tell us about a challenging project...',
-                                isDense: true,
-                              ),
-                            ),
-                            if (_questionControllers.length > 1)
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.red,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildTextField(
+                                    'Question ${index + 1}',
+                                    _questionControllers[index],
+                                    'e.g. Tell us about a challenging project...',
+                                    isDense: true,
+                                  ),
                                 ),
-                                onPressed: () => _removeQuestion(index),
-                              ),
+                                if (_questionControllers.length > 1)
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      color: Colors.red,
+                                    ),
+                                    onPressed: () => _removeQuestion(index),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Text(
+                                  'Response Type:',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 13,
+                                    color: Colors.grey[600],
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                SegmentedButton<String>(
+                                  segments: const [
+                                    ButtonSegment(
+                                      value: 'text',
+                                      label: Text('Text'),
+                                      icon: Icon(Icons.short_text, size: 16),
+                                    ),
+                                    ButtonSegment(
+                                      value: 'video',
+                                      label: Text('Video'),
+                                      icon: Icon(Icons.videocam, size: 16),
+                                    ),
+                                  ],
+                                  selected: {_questionTypes[index]},
+                                  onSelectionChanged: (Set<String> newSelection) {
+                                    setState(() {
+                                      _questionTypes[index] = newSelection.first;
+                                    });
+                                  },
+                                  style: SegmentedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    selectedBackgroundColor: AppTheme.primaryColor.withOpacity(0.1),
+                                    selectedForegroundColor: AppTheme.primaryColor,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       );

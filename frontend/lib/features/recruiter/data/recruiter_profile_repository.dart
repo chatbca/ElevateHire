@@ -13,7 +13,11 @@ class RecruiterProfileRepository {
           .from('profiles')
           .select('*')
           .eq('id', userId)
-          .single();
+          .maybeSingle();
+
+      if (profileResponse == null) {
+        throw Exception('Profile not found');
+      }
 
       Map<String, dynamic> enrichedProfile = Map<String, dynamic>.from(
         profileResponse,
@@ -32,7 +36,11 @@ class RecruiterProfileRepository {
                 industry, company_size, specialties, domains, headquarters
               ''')
               .eq('id', profileResponse['organization_id'])
-              .single();
+              .maybeSingle();
+
+          if (orgResponse == null) {
+            throw Exception('Organization not found');
+          }
           enrichedProfile['organization'] = orgResponse;
         } catch (e) {
           // Organization not found, continue without it

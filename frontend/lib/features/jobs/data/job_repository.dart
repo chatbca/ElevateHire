@@ -8,11 +8,45 @@ final jobRepositoryProvider = Provider(
 );
 
 final featuredJobsProvider = FutureProvider<List<Job>>((ref) async {
-  return ref.read(jobRepositoryProvider).getFeaturedJobs();
+  final repo = ref.read(jobRepositoryProvider);
+  
+  // Real-time listener: invalidate provider when jobs table changes
+  final channel = Supabase.instance.client
+      .channel('public:featured_jobs_realtime')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'jobs',
+        callback: (payload) {
+          ref.invalidateSelf();
+        },
+      )
+      .subscribe();
+
+  ref.onDispose(() => Supabase.instance.client.removeChannel(channel));
+  
+  return repo.getFeaturedJobs();
 });
 
 final allJobsProvider = FutureProvider<List<Job>>((ref) async {
-  return ref.read(jobRepositoryProvider).getAllJobs();
+  final repo = ref.read(jobRepositoryProvider);
+
+  // Real-time listener: invalidate provider when jobs table changes
+  final channel = Supabase.instance.client
+      .channel('public:all_jobs_realtime')
+      .onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'jobs',
+        callback: (payload) {
+          ref.invalidateSelf();
+        },
+      )
+      .subscribe();
+
+  ref.onDispose(() => Supabase.instance.client.removeChannel(channel));
+
+  return repo.getAllJobs();
 });
 
 class JobRepository {

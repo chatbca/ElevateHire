@@ -250,11 +250,21 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
     final rounds = List<JobRound>.from(_rounds!)
       ..sort((a, b) => a.roundNumber.compareTo(b.roundNumber));
 
-    return ListView.builder(
+    return ListView(
       padding: const EdgeInsets.all(24),
-      itemCount: rounds.length,
-      itemBuilder: (context, index) {
-        final round = rounds[index];
+      children: [
+        // 1. Initial Screening Responses
+        if (_application!.videoResponses != null &&
+            _application!.videoResponses!.isNotEmpty) ...[
+          _buildScreeningResponses(),
+          const SizedBox(height: 32),
+          const Divider(),
+          const SizedBox(height: 32),
+        ],
+
+        // 2. Rounds Timeline
+        ...rounds.map((round) {
+          final index = rounds.indexOf(round);
         final submission = _submissions?.firstWhere(
           (s) => s.roundId == round.id,
           orElse: () => RoundSubmission(
@@ -701,7 +711,104 @@ class _ApplicantDetailScreenState extends ConsumerState<ApplicantDetailScreen>
             ],
           ),
         );
-      },
+      }).toList(),
+      ],
+    );
+  }
+
+  Widget _buildScreeningResponses() {
+    final responses = _application!.videoResponses!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.assignment_turned_in,
+                color: AppTheme.primaryColor,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'Initial Screening',
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        ...responses.map((res) {
+          final type = res['type'] ?? 'text';
+          final question = res['question'] ?? 'No Question';
+          final answer = res['answer'] ?? '';
+          final videoUrl = res['video_url'] as String?;
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  question,
+                  style: GoogleFonts.outfit(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey[800],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (type == 'text')
+                  Text(
+                    answer,
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      color: Colors.grey[700],
+                      height: 1.5,
+                    ),
+                  )
+                else if (type == 'video' && videoUrl != null)
+                  ElevatedButton.icon(
+                    onPressed: () => _playVideo(videoUrl),
+                    icon: const Icon(Icons.play_circle_fill, size: 20),
+                    label: const Text('Watch Video Response'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red.withValues(alpha: 0.1),
+                      foregroundColor: Colors.red,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    'No response provided.',
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      fontStyle: FontStyle.italic,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+              ],
+            ),
+          );
+        }),
+      ],
     );
   }
 

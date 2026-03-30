@@ -15,6 +15,7 @@ import '../../resume/data/resume_data_service.dart';
 import '../data/job_repository.dart';
 import '../domain/job_model.dart';
 import '../domain/services/resume_matching_service.dart';
+import 'widgets/video_screening_dialog.dart';
 
 class JobListingScreen extends ConsumerStatefulWidget {
   const JobListingScreen({super.key});
@@ -1085,12 +1086,43 @@ class _JobListingScreenState extends ConsumerState<JobListingScreen> {
       final userId = Supabase.instance.client.auth.currentUser?.id;
       if (userId == null) return;
 
-      await ref.read(jobRepositoryProvider).applyForJob(job.id, userId);
+      List<Map<String, dynamic>>? videoResponses;
+
+      // Check for screening questions
+      if (job.screeningQuestions != null && job.screeningQuestions!.isNotEmpty) {
+        final responses = await showDialog<List<Map<String, dynamic>>>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => VideoScreeningDialog(
+            questions: job.screeningQuestions!,
+            jobTitle: job.title,
+          ),
+        );
+
+        if (responses == null) {
+          // User cancelled the screening dialog
+          return;
+        }
+        videoResponses = responses;
+      }
+
+      // Show applying indicator
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Submitting your application...')));
+      }
+
+      await ref.read(jobRepositoryProvider).applyForJob(
+        job.id,
+        userId,
+        videoResponses: videoResponses,
+      );
 
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Applied successfully!')));
+        ).showSnackBar(const SnackBar(content: Text('Applied successfully!')));
         _loadAppliedJobs();
       }
     } catch (e) {
