@@ -1,6 +1,6 @@
 <h1 align="center">
   <br>
-  🚀 ElevateHire
+  🚀 ElevateHire -AI Powered Placement and Netwroking system.
   <br>
 </h1>
 
